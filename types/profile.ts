@@ -11,6 +11,8 @@ export interface Profile {
   is_active: boolean;
   has_onboarded: boolean;
   is_reporting: boolean;
+  /** Left out of the attendance sheet, so leave doesn't apply to them. */
+  exclude_from_attendance?: boolean;
   designation: string | null;
   is_remote: boolean;
   employment_type: "full_time" | "part_time";

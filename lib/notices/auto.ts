@@ -268,7 +268,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
   // Leave balance
   if (on("over_balance")) {
     const mine = leaveLeft.get(me.id);
-    if (mine != null && mine < 0 && me.role !== "owner") {
+    if (mine != null && mine < 0 && me.role !== "owner" && !me.exclude_from_attendance) {
       push({
         key: "over_balance:self",
         rule: "over_balance",
@@ -304,7 +304,13 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
   const lowRule = on("leave_low");
   if (lowRule?.threshold) {
     const mine = leaveLeft.get(me.id);
-    if (mine != null && mine >= 0 && mine <= lowRule.threshold && me.role !== "owner") {
+    if (
+      mine != null &&
+      mine >= 0 &&
+      mine <= lowRule.threshold &&
+      me.role !== "owner" &&
+      !me.exclude_from_attendance
+    ) {
       push({
         key: `leave_low:${month}`,
         rule: "leave_low",

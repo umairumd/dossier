@@ -265,7 +265,8 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
 /** The viewer's own leave balance. Renders nothing without an active ledger. */
 async function LeaveBalanceSection() {
   const profile = await getCurrentProfile();
-  if (!profile) return null;
+  // Leave doesn't apply to someone left out of attendance.
+  if (!profile || profile.exclude_from_attendance) return null;
   const leaveBalance = await getActiveLeaveBalance(profile.id);
   return (
     <HomeLeaveBalance

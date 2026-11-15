@@ -93,6 +93,8 @@ export function ManagerDashboard({
 const HOME_PAIR = "grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch [&>*]:min-w-0";
 
 async function LeaveBalanceSection({ profile }: { profile: ProfileWithDepartment }) {
+  // Leave doesn't apply to someone left out of attendance.
+  if (profile.exclude_from_attendance) return null;
   const leaveBalance = await getActiveLeaveBalance(profile.id);
   return (
     <HomeLeaveBalance

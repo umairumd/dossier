@@ -102,8 +102,12 @@ export default async function DailyReportPage({
             {reportHistory.length === 0 && page === 1 && !viewReport ? (
               <EmptyState
                 illustration="reports"
-                title="No reports submitted yet."
-                description="Submit your first daily report above."
+                title={profile?.is_reporting === false ? "No reports here" : "No reports submitted yet."}
+                description={
+                  profile?.is_reporting === false
+                    ? "Reports you wrote earlier would show here."
+                    : "Submit your first daily report above."
+                }
                 className="py-8"
               />
             ) : reportHistory.length === 0 && !viewReport ? (

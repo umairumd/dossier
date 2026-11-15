@@ -213,7 +213,8 @@ async function EmployeeHero({
 // card takes the row.
 async function LeaveAndPeopleSection({ profile }: { profile: ProfileWithDepartment }) {
   const [leaveBalance, directory] = await Promise.all([
-    getActiveLeaveBalance(profile.id),
+    // Leave doesn't apply to someone left out of attendance.
+    profile.exclude_from_attendance ? null : getActiveLeaveBalance(profile.id),
     getMyPeopleDirectory(),
   ]);
   const people = <WhoToAskCard directory={directory} className="rise-in h-full" />;
