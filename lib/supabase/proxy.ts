@@ -53,6 +53,9 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/reset-password");
   const isAuthConfirmRoute =
     request.nextUrl.pathname.startsWith("/auth/confirm");
+  // The invitation landing page: reached signed out, with a one-time token.
+  const isAcceptInviteRoute =
+    request.nextUrl.pathname.startsWith("/accept-invite");
   // Cron routes authenticate via CRON_SECRET, not a user session.
   const isCronRoute = request.nextUrl.pathname.startsWith("/api/cron/");
 
@@ -62,6 +65,7 @@ export async function updateSession(request: NextRequest) {
     !isForgotPasswordRoute &&
     !isResetPasswordRoute &&
     !isAuthConfirmRoute &&
+    !isAcceptInviteRoute &&
     !isCronRoute
   ) {
     const url = request.nextUrl.clone();

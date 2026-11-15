@@ -90,7 +90,7 @@ export function InviteEmployeeDialog({
     "full_time" | "part_time"
   >("full_time");
   const [fieldErrors, setFieldErrors] = useState<EmployeeFieldErrors>({});
-  const [tempPassword, setTempPassword] = useState<string | null>(null);
+  const [invite, setInvite] = useState<{ emailSent: boolean; link: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -108,7 +108,7 @@ export function InviteEmployeeDialog({
     setIsRemote(false);
     setEmploymentType("full_time");
     setFieldErrors({});
-    setTempPassword(null);
+    setInvite(null);
     setCopied(false);
   };
 
@@ -150,29 +150,28 @@ export function InviteEmployeeDialog({
         return;
       }
 
-      toast.success(`Invitation created for ${email}.`);
-      setTempPassword(result.tempPassword ?? null);
+      const emailSent = result.emailSent === true;
+      if (emailSent) toast.success(`Invitation emailed to ${email}.`);
+      else toast.warning("Account created, but the email wasn't sent. Share the link instead.");
+      setInvite({ emailSent, link: result.inviteLink ?? null });
     });
   };
 
-  const copyPassword = async () => {
-    if (!tempPassword) {
+  const copyLink = async () => {
+    if (!invite?.link) {
       return;
     }
 
     try {
-      await navigator.clipboard.writeText(tempPassword);
-      toast.success("Password copied");
+      await navigator.clipboard.writeText(invite.link);
+      toast.success("Link copied");
     } catch {
       toast.error("Failed to copy to clipboard.");
     }
   };
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-  const siteHost = siteUrl.replace(/^https?:\/\//, "");
-
   const copyMessage = async () => {
-    if (!tempPassword) {
+    if (!invite?.link) {
       return;
     }
 
@@ -182,11 +181,10 @@ export function InviteEmployeeDialog({
       ``,
       `You've been invited to join ${organization} on Dossier.`,
       ``,
-      `Login at: ${siteUrl}`,
-      `Email: ${email}`,
-      `Temporary password: ${tempPassword}`,
+      `Open this link to choose your password and sign in:`,
+      invite.link,
       ``,
-      `You'll be asked to set a new password when you first log in.`,
+      `The link works once and expires in 24 hours.`,
       ``,
       `Welcome to the team!`,
     ].join("\n");
@@ -204,57 +202,57 @@ export function InviteEmployeeDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {tempPassword ? "Employee Invited" : "Invite Employee"}
+            {invite ? "Employee invited" : "Invite employee"}
           </DialogTitle>
           <DialogDescription>
-            {tempPassword
-              ? `Share these credentials with ${fullName}`
-              : "A temporary password will be generated. Share it with the employee so they can sign in and set their own password."}
+            {invite
+              ? invite.emailSent
+                ? `We emailed ${email} a link to choose a password and sign in.`
+                : `The account is ready, but the email to ${email} wasn't sent. Share the link below yourself.`
+              : "They get an email with a one-time link to choose a password and sign in."}
           </DialogDescription>
         </DialogHeader>
 
-        {tempPassword ? (
+        {invite ? (
           <>
             <DialogBody>
-              <div className="flex flex-col gap-2 rounded-lg bg-muted p-4 font-mono text-sm">
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Website</span>
-                  <span className="min-w-0 truncate">{siteHost}</span>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-muted-foreground">Email</span>
-                  <span className="min-w-0 truncate">{email}</span>
-                </div>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-muted-foreground">Password</span>
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="min-w-0 break-all">{tempPassword}</span>
+              {invite.link ? (
+                <div className="flex flex-col gap-2 rounded-lg bg-fill-subtle p-4 text-sm">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">
+                      {invite.emailSent ? "Or share this link" : "Invitation link"}
+                    </span>
                     <button
                       type="button"
-                      onClick={copyPassword}
+                      onClick={copyLink}
                       className="text-muted-foreground hover:text-foreground"
-                      aria-label="Copy password"
+                      aria-label="Copy link"
                     >
                       <Copy className="size-3.5" />
                     </button>
                   </div>
+                  <span className="min-w-0 break-all font-mono text-xs">{invite.link}</span>
                 </div>
-              </div>
+              ) : null}
               <p className="text-sm text-muted-foreground">
-                They&apos;ll be asked to change their password on first login.
+                The link works once and expires in 24 hours. You can send a new
+                one from Invitations.
               </p>
             </DialogBody>
             <DialogFooter>
+              {invite.link ? (
+                <Button
+                  type="button"
+                  variant={invite.emailSent ? "outline" : "default"}
+                  className="flex-1 sm:flex-none"
+                  onClick={copyMessage}
+                >
+                  {copied ? "Copied" : "Copy message"}
+                </Button>
+              ) : null}
               <Button
                 type="button"
-                className="flex-1 sm:flex-none"
-                onClick={copyMessage}
-              >
-                {copied ? "Copied!" : "Copy Message"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
+                variant={invite.emailSent ? "default" : "outline"}
                 onClick={() => handleOpenChange(false)}
               >
                 Done

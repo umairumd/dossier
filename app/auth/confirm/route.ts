@@ -18,7 +18,8 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
   const nextRaw = searchParams.get("next") ?? "/reset-password";
-  const next = nextRaw.startsWith("/") ? nextRaw : `/${nextRaw}`;
+  // Only a path on this site: "//host" and "/\\host" would leave it.
+  const next = /^\/(?![\/\\])/.test(nextRaw) ? nextRaw : "/reset-password";
 
   const successUrl = new URL(next, request.url);
   successUrl.search = "";

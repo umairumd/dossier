@@ -12,7 +12,8 @@
     "check:status": "npx tsx scripts/check-submission-status.ts",
     "seed-demo": "npx tsx scripts/seed-demo.ts",
     "seed-demo:reset": "npx tsx scripts/seed-demo.ts --reset",
-    "recovery": "npx tsx scripts/recovery-cli.ts"
+    "recovery": "npx tsx scripts/recovery-cli.ts",
+    "email:test": "npx tsx scripts/send-test-email.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",

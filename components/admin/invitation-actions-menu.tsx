@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Copy, Link2, Mail, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,10 +20,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { EditEmployeeDialog } from "./edit-employee-dialog";
 import {
   archiveEmployee,
   permanentlyDeleteEmployee,
+  resendInvitation,
 } from "@/lib/actions/admin/employees";
 import type { EmployeeListItem } from "@/types/employee";
 
@@ -39,6 +49,34 @@ export function InvitationActionsMenu({
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // A freshly made link, shown so it can be copied with a click.
+  const [link, setLink] = useState<string | null>(null);
+
+  const handleResend = (sendEmail: boolean) => {
+    startTransition(async () => {
+      const result = await resendInvitation(employee.id, { sendEmail });
+      if (!result.success) {
+        toast.error(result.error ?? "Couldn't create a new invitation.");
+        return;
+      }
+      if (sendEmail && result.emailSent) {
+        toast.success(`Invitation emailed to ${employee.email ?? employee.full_name}.`);
+        return;
+      }
+      if (sendEmail) toast.warning("The email wasn't sent. Share the link instead.");
+      setLink(result.inviteLink ?? null);
+    });
+  };
+
+  const copyLink = async () => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Failed to copy to clipboard.");
+    }
+  };
 
   const handleDelete = () => {
     startTransition(async () => {
@@ -75,6 +113,14 @@ export function InvitationActionsMenu({
             <Pencil className="size-4" />
             Edit
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => handleResend(true)} disabled={isPending}>
+            <Mail className="size-4" />
+            Email invitation again
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => handleResend(false)} disabled={isPending}>
+            <Link2 className="size-4" />
+            Get a new link
+          </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setDeleteOpen(true)}
             className="text-destructive focus:text-destructive"
@@ -92,6 +138,30 @@ export function InvitationActionsMenu({
         open={editOpen}
         onOpenChange={setEditOpen}
       />
+
+      <Dialog open={link !== null} onOpenChange={(open) => !open && setLink(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Invitation link</DialogTitle>
+            <DialogDescription>
+              Share it with {employee.full_name}. It works once and expires in
+              24 hours; any earlier link has stopped working.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <p className="break-all rounded-lg bg-fill-subtle p-4 font-mono text-xs">{link}</p>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setLink(null)}>
+              Done
+            </Button>
+            <Button type="button" onClick={copyLink}>
+              <Copy className="size-4" />
+              Copy link
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
