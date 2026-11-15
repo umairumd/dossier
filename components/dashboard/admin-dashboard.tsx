@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { LeaveBalanceCardSkeleton } from "@/components/attendance/skeletons";
 import { getOrganizationSummary } from "@/lib/supabase/queries/admin/overview";
 import { getDeptCompletionToday } from "@/lib/supabase/queries/admin/dept-completion";
 import { getAllDepartments } from "@/lib/supabase/queries/admin/departments";
@@ -47,6 +46,9 @@ import {
 
 const HOME_ACTIVITY_LIMIT = 40;
 
+// Two cards side by side from large screens up, equal height.
+const HOME_PAIR = "grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch [&>*]:min-w-0";
+
 // Rendered at both "/" (Home, for the admin role) and "/admin" (kept
 // reachable directly in case it's bookmarked) — one component, not two
 // parallel implementations of the same org overview.
@@ -68,23 +70,32 @@ export function AdminDashboard({ initialPanel }: { initialPanel: HeroPanelId | n
         fallback={
           <>
             <HomeHeroSkeleton />
-            <LeaveBalanceCardSkeleton />
-            {chart}
-            {departments}
+            <div className={HOME_PAIR}>
+              {chart}
+              {departments}
+            </div>
             {shortcuts}
             {activity}
           </>
         }
       >
+        {/* 1-3: header, today, for you */}
         <AdminHero initialPanel={initialPanel} />
-        <Suspense fallback={chart}>
-          <CompanyCompletionSection />
-        </Suspense>
-        <Suspense fallback={departments}>
-          <DepartmentsSection />
-        </Suspense>
+        {/* 4: trends */}
+        <div className={HOME_PAIR}>
+          <Suspense fallback={chart}>
+            <CompanyCompletionSection />
+          </Suspense>
+          <Suspense fallback={departments}>
+            <DepartmentsSection />
+          </Suspense>
+        </div>
+        {/* 5: around you */}
         <Suspense fallback={shortcuts}>
           <ShortcutsSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <LeaveBalanceSection />
         </Suspense>
         <Suspense fallback={activity}>
           <CompanyActivitySection />
@@ -122,7 +133,6 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
     template,
     leaveUntil,
     commentCounts,
-    leaveBalance,
     actorAvatars,
   ] = await Promise.all([
     dayP,
@@ -148,7 +158,6 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
     companyP.then((members) =>
       getReportCommentCounts(members.flatMap((member) => (member.report ? [member.report.id] : []))),
     ),
-    profileP.then((p) => (p ? getActiveLeaveBalance(p.id) : null)),
     forYouP.then((notes) =>
       getAvatarsByProfileIds(
         notes.flatMap((note) =>
@@ -242,40 +251,36 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
           viewerRole: profile?.role ?? "admin",
           currentUserId: profile?.id ?? "",
         }}
-        stats={
-          isOffDay
-            ? [
-                { label: "Total members", value: String(summary.totalMembers) },
-                { label: "Submitted today", value: String(summary.submittedToday) },
-              ]
-            : [
-                { label: "Total members", value: String(summary.totalMembers) },
-                { label: "Submitted today", value: String(summary.submittedToday) },
-                { label: "Missing today", value: String(summary.missingToday) },
-                {
-                  label: "Today's completion",
-                  value:
-                    summary.totalMembers === 0 ? "—" : `${summary.completionPercentageToday}%`,
-                },
-              ]
-        }
+        // Two figures the page shows nowhere else. Submitted, missing and
+        // completion are in the Company today tile right below.
+        stats={[
+          { label: "People reporting", value: String(summary.totalMembers) },
+          { label: "Pending invitations", value: String(summary.pendingInvites) },
+        ]}
       />
-      {profile ? (
-        <HomeLeaveBalance
-          balance={leaveBalance}
-          profileId={profile.id}
-          orgId={profile.organization_id ?? ""}
-          contractStart={profile.contract_start}
-        />
-      ) : null}
     </div>
+  );
+}
+
+/** The viewer's own leave balance. Renders nothing without an active ledger. */
+async function LeaveBalanceSection() {
+  const profile = await getCurrentProfile();
+  if (!profile) return null;
+  const leaveBalance = await getActiveLeaveBalance(profile.id);
+  return (
+    <HomeLeaveBalance
+      balance={leaveBalance}
+      profileId={profile.id}
+      orgId={profile.organization_id ?? ""}
+      contractStart={profile.contract_start}
+    />
   );
 }
 
 async function CompanyCompletionSection() {
   const [companyCompletion, day] = await Promise.all([getCompanyCompletion(), getHomeDay()]);
   return (
-    <div className="rise-in">
+    <div className="rise-in h-full [&>*]:h-full">
       <CompletionLineChart
         title="Company completion"
         trend={companyCompletion.trend}
@@ -289,7 +294,7 @@ async function CompanyCompletionSection() {
 async function DepartmentsSection() {
   const [deptCompletion, day] = await Promise.all([getDeptCompletionToday(), getHomeDay()]);
   return (
-    <div className="rise-in">
+    <div className="rise-in h-full [&>*]:h-full">
       <DeptCompletionCard
         initialDepartments={deptCompletion}
         timezone={day.settings.timezone}

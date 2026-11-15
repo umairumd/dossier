@@ -14,6 +14,10 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
+  // Development only: lets the dev server be opened at 127.0.0.1 as well as
+  // localhost. The two keep separate sign-ins, so two roles can be checked
+  // side by side.
+  allowedDevOrigins: ["127.0.0.1"],
   // The PDF renderer runs as a plain Node package on the server.
   serverExternalPackages: ["@react-pdf/renderer"],
   async headers() {

@@ -94,14 +94,29 @@ function ProgressStats({
   currentStreak,
   submissionRate,
   stats,
+  personal,
 }: {
   currentStreak: number;
   submissionRate: number;
   stats: RewardStats;
+  /** The header already shows streak and rate: show the longer-run figures. */
+  personal: boolean;
 }) {
   const onTimeRate =
     stats.totalReports > 0 ? Math.round((stats.onTimeReports / stats.totalReports) * 100) : 0;
-  const items: { icon: LucideIcon; value: string; unit?: string; label: ReactNode }[] = [
+  const items: { icon: LucideIcon; value: string; unit?: string; label: ReactNode }[] = personal
+    ? [
+        { icon: Clock, value: `${onTimeRate}%`, label: "On time" },
+        { icon: FileText, value: String(stats.totalReports), label: "Reports" },
+        {
+          icon: Flame,
+          value: String(stats.longestStreak),
+          unit: stats.longestStreak === 1 ? "day" : "days",
+          label: "Best streak",
+        },
+        { icon: CalendarCheck, value: String(stats.perfectWeeks), label: "Perfect weeks" },
+      ]
+    : [
     { icon: Flame, value: String(currentStreak), unit: currentStreak === 1 ? "day" : "days", label: "Streak" },
     {
       icon: CalendarCheck,
@@ -273,6 +288,7 @@ export function HeroProgressTile({
           currentStreak={currentStreak}
           submissionRate={submissionRate}
           stats={stats}
+          personal={wide}
         />
       </TileBody>
       <TileFooterAction

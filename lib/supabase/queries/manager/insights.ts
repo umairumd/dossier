@@ -132,8 +132,13 @@ export const getTeamInsights = cache(async (): Promise<TeamInsights> => {
       holidayCounts.set(date, (holidayCounts.get(date) ?? 0) + 1);
     }
   }
+  // A day only counts the people who had joined by then (see
+  // getCompanyCompletion): a new hire isn't "missing" before they started.
+  const rosterOn = (date: string) =>
+    roster.filter((member) => member.created_at.slice(0, 10) <= date);
   for (const [date, count] of holidayCounts) {
-    if (count === rosterIdList.length) holidayDates.add(date);
+    const expectedThatDay = rosterOn(date).length;
+    if (expectedThatDay > 0 && count >= expectedThatDay) holidayDates.add(date);
   }
 
   const series = buildCompletionTrend(
@@ -146,7 +151,7 @@ export const getTeamInsights = cache(async (): Promise<TeamInsights> => {
   ).map((point) => {
     const submitters = submittersByDate.get(point.date) ?? new Set();
     const partition = partitionReporters(
-      roster.map((member) => ({
+      rosterOn(point.date).map((member) => ({
         id: member.id,
         hasReport: submitters.has(member.id),
         attendanceStatus: attendanceByAuthor.get(member.id)?.get(point.date) ?? null,

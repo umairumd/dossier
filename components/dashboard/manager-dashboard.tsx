@@ -51,7 +51,7 @@ export function ManagerDashboard({
   initialPanel: HeroPanelId | null;
 }) {
   const chart = <CompletionChartSkeleton />;
-  const highlights = <TeamHighlightsSkeleton />;
+  const highlights = <TeamHighlightsSkeleton stacked />;
   const activity = <HomeActivitySkeleton />;
 
   return (
@@ -59,26 +59,48 @@ export function ManagerDashboard({
       <Suspense
         fallback={
           <>
-            <HomeHeroSkeleton />
+            <HomeHeroSkeleton stats={2} />
+            <div className={HOME_PAIR}>
+              {chart}
+              {highlights}
+            </div>
             <LeaveBalanceCardSkeleton />
-            {chart}
-            {highlights}
             {activity}
           </>
         }
       >
         <ManagerHero profile={profile} initialPanel={initialPanel} />
-        <Suspense fallback={chart}>
-          <TeamCompletionSection />
-        </Suspense>
-        <Suspense fallback={highlights}>
-          <TeamHighlightsSection />
+        <div className={HOME_PAIR}>
+          <Suspense fallback={chart}>
+            <TeamCompletionSection />
+          </Suspense>
+          <Suspense fallback={highlights}>
+            <TeamHighlightsSection />
+          </Suspense>
+        </div>
+        <Suspense fallback={<LeaveBalanceCardSkeleton />}>
+          <LeaveBalanceSection profile={profile} />
         </Suspense>
         <Suspense fallback={activity}>
           <TeamActivitySection profileId={profile.id} />
         </Suspense>
       </Suspense>
     </div>
+  );
+}
+
+// Two cards side by side on a wide screen, one above the other on a phone.
+const HOME_PAIR = "grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch [&>*]:min-w-0";
+
+async function LeaveBalanceSection({ profile }: { profile: ProfileWithDepartment }) {
+  const leaveBalance = await getActiveLeaveBalance(profile.id);
+  return (
+    <HomeLeaveBalance
+      balance={leaveBalance}
+      profileId={profile.id}
+      orgId={profile.organization_id ?? ""}
+      contractStart={profile.contract_start}
+    />
   );
 }
 
@@ -136,7 +158,6 @@ async function ManagerHero({
     attendanceSettings,
     commentCounts,
     leaveUntil,
-    leaveBalance,
     actorAvatars,
   ] = await Promise.all([
     dayP,
@@ -160,7 +181,6 @@ async function ManagerHero({
         d.todayDate,
       ),
     ),
-    getActiveLeaveBalance(profile.id),
     forYouP.then((notes) =>
       getAvatarsByProfileIds(
         notes.flatMap((note) =>
@@ -176,8 +196,6 @@ async function ManagerHero({
     members,
     isOffDay,
   );
-  const completionPercentage =
-    teamSize === 0 ? 0 : Math.round((submittedToday / teamSize) * 100);
   const isBirthday = profile.date_of_birth?.slice(5, 10) === todayDate.slice(5, 10);
   const reportStats = computeReportStats(statsRows, settings.timezone, {
     workingDays: settings.workingDays,
@@ -250,25 +268,10 @@ async function ManagerHero({
           viewerRole: profile.role,
           currentUserId: profile.id,
         }}
-        stats={
-          isOffDay
-            ? [
-                { label: "Team size", value: String(teamSize) },
-                { label: "Submitted", value: String(submittedToday) },
-              ]
-            : [
-                { label: "Team size", value: String(teamSize) },
-                { label: "Submitted", value: String(submittedToday) },
-                { label: "Missing", value: String(missingToday) },
-                { label: "Completion", value: `${completionPercentage}%` },
-              ]
-        }
-      />
-      <HomeLeaveBalance
-        balance={leaveBalance}
-        profileId={profile.id}
-        orgId={profile.organization_id ?? ""}
-        contractStart={profile.contract_start}
+        stats={[
+          { label: "Team size", value: String(members.length) },
+          { label: "Away today", value: String(awayToday) },
+        ]}
       />
     </div>
   );
@@ -277,7 +280,7 @@ async function ManagerHero({
 async function TeamCompletionSection() {
   const [insights, day] = await Promise.all([getTeamInsights(), getHomeDay()]);
   return (
-    <div className="rise-in">
+    <div className="rise-in h-full [&>*]:h-full">
       <CompletionLineChart
         title="Team completion"
         trend={insights.trend}
@@ -291,8 +294,9 @@ async function TeamCompletionSection() {
 async function TeamHighlightsSection() {
   const insights = await getTeamInsights();
   return (
-    <div className="rise-in">
+    <div className="rise-in h-full">
       <TeamHighlights
+        stacked
         longestStreaks={insights.longestStreaks}
         frequentlyMissing={insights.frequentlyMissing}
       />

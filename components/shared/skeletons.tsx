@@ -804,9 +804,9 @@ export function DeptCompletionSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 /** Longest streaks and Needs a nudge on the manager home. */
-export function TeamHighlightsSkeleton() {
+export function TeamHighlightsSkeleton({ stacked = false }: { stacked?: boolean }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className={cn("grid gap-6", stacked ? "h-full grid-rows-2 [&>*]:h-full" : "sm:grid-cols-2")}>
       <CardSkeleton label="Longest streaks" aside="Consecutive days">
         <PeopleRowsSkeleton />
       </CardSkeleton>

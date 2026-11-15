@@ -1,3 +1,4 @@
+import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { Suspense } from "react";
 import { LeaveBalanceCardSkeleton } from "@/components/attendance/skeletons";
 import { getReportHistory, getReportStatsData, getTodayReport } from "@/lib/supabase/queries/reports";
@@ -19,7 +20,8 @@ import { getMyRewardStats, getMyUnlocks } from "@/lib/actions/avatar";
 import { buildAttendanceStatusMap, computeReportStats } from "@/lib/helpers/report-stats";
 import { HomeActivityCard } from "@/components/dashboard/home-activity-card";
 import { HomeLeaveBalance } from "@/components/dashboard/home-leave-balance";
-import { HandbookLinkRow } from "@/components/dashboard/handbook-link-row";
+import { WhoToAskCard } from "@/components/handbook/who-to-ask-card";
+import { getMyPeopleDirectory } from "@/lib/supabase/queries/member/people";
 import { ActivityStrip } from "@/components/dashboard/activity-strip";
 import { DashboardHero } from "@/components/dashboard/dashboard-hero";
 import type { HeroPanelId } from "@/components/dashboard/hero-controller";
@@ -54,9 +56,9 @@ export function EmployeeDashboard({
       <Suspense
         fallback={
           <>
-            <HomeHeroSkeleton stats={3} team={false} />
-            <LeaveBalanceCardSkeleton />
+            <HomeHeroSkeleton stats={2} team={false} />
             {strip}
+            <LeaveBalanceCardSkeleton />
             {recent}
             {activity}
           </>
@@ -65,6 +67,9 @@ export function EmployeeDashboard({
         <EmployeeHero profile={profile} initialPanel={initialPanel} />
         <Suspense fallback={strip}>
           <ActivityStripSection />
+        </Suspense>
+        <Suspense fallback={<LeaveBalanceCardSkeleton />}>
+          <LeaveAndPeopleSection profile={profile} />
         </Suspense>
         <Suspense fallback={recent}>
           <RecentReportsSection profile={profile} />
@@ -99,7 +104,6 @@ async function EmployeeHero({
     rewardStats,
     unlocks,
     attendanceSettings,
-    leaveBalance,
     actorAvatars,
   ] = await Promise.all([
     getHomeDay(),
@@ -112,7 +116,6 @@ async function EmployeeHero({
     getMyRewardStats(),
     getMyUnlocks(),
     getAttendanceSettings(),
-    getActiveLeaveBalance(profile.id),
     forYouP.then((notes) =>
       getAvatarsByProfileIds(
         notes.flatMap((note) =>
@@ -195,31 +198,52 @@ async function EmployeeHero({
         template={template ?? undefined}
         shiftFulltimeStart={attendanceSettings.shiftFulltimeStart}
         stats={[
-          { label: "Current streak", value: `${stats.currentStreak} days` },
-          { label: "This month", value: `${stats.reportsThisMonth} reports` },
+          {
+            label: "Current streak",
+            value: `${stats.currentStreak} ${stats.currentStreak === 1 ? "day" : "days"}`,
+          },
           { label: "30-day rate", value: `${stats.completionPercentage}%` },
         ]}
       />
-      <HomeLeaveBalance
-        balance={leaveBalance}
-        profileId={profile.id}
-        orgId={profile.organization_id ?? ""}
-        contractStart={profile.contract_start}
-      />
-      {settings.handbookLaunchedAt ? <HandbookLinkRow /> : null}
+    </div>
+  );
+}
+
+// Leave balance beside the people to go to. With no leave ledger the people
+// card takes the row.
+async function LeaveAndPeopleSection({ profile }: { profile: ProfileWithDepartment }) {
+  const [leaveBalance, directory] = await Promise.all([
+    getActiveLeaveBalance(profile.id),
+    getMyPeopleDirectory(),
+  ]);
+  const people = <WhoToAskCard directory={directory} className="rise-in h-full" />;
+  if (!leaveBalance) return people;
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch [&>*]:min-w-0">
+      <div className="h-full [&>*]:h-full [&>*>*]:h-full">
+        <HomeLeaveBalance
+          balance={leaveBalance}
+          profileId={profile.id}
+          orgId={profile.organization_id ?? ""}
+          contractStart={profile.contract_start}
+        />
+      </div>
+      {people}
     </div>
   );
 }
 
 async function ActivityStripSection() {
-  const [statsRows, attendanceRows, day] = await Promise.all([
+  const [statsRows, attendanceRows, day, me] = await Promise.all([
     getReportStatsData(),
     getMyAttendanceHistory(),
     getHomeDay(),
+    getCurrentProfile(),
   ]);
   return (
     <div className="rise-in">
       <ActivityStrip
+        joinedOn={me?.created_at}
         reports={statsRows}
         timezone={day.settings.timezone}
         workingDays={day.settings.workingDays}

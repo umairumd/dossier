@@ -87,7 +87,7 @@ export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> =
     await Promise.all([
       admin
         .from("profiles")
-        .select("id, full_name")
+        .select("id, full_name, created_at")
         .match(REPORTING_MATCH)
         .is("archived_at", null),
       admin.from("daily_reports").select("author_id, report_date").gte("report_date", since),
@@ -95,7 +95,12 @@ export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> =
   if (employeesError || reportsError) {
     throw new Error("Failed to load company completion.");
   }
-  const roster = employees ?? [];
+  const roster = (employees ?? []) as { id: string; full_name: string; created_at: string }[];
+  // A day only counts the people who had joined by then. Without this, a new
+  // hire is "missing" on every day before they started, and one person
+  // without a holiday record hides a company holiday.
+  const rosterOn = (date: string) =>
+    roster.filter((person) => person.created_at.slice(0, 10) <= date);
   const ids = new Set(roster.map((person) => person.id));
   const rosterIdList = [...ids];
   const { data: attendance, error: attendanceError } =
@@ -126,7 +131,8 @@ export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> =
   }
   const holidays = new Set<string>();
   for (const [date, count] of holidayCounts) {
-    if (roster.length > 0 && count === roster.length) holidays.add(date);
+    const expectedThatDay = rosterOn(date).length;
+    if (expectedThatDay > 0 && count >= expectedThatDay) holidays.add(date);
   }
   const series = buildCompletionTrend(
     60,
@@ -139,7 +145,7 @@ export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> =
     const submitters = submittersByDate.get(point.date) ?? new Set();
     const dayAttendance = attendanceByDate.get(point.date) ?? new Map();
     const partition = partitionReporters(
-      roster.map((person) => ({
+      rosterOn(point.date).map((person) => ({
         id: person.id,
         hasReport: submitters.has(person.id),
         attendanceStatus: dayAttendance.get(person.id) ?? null,

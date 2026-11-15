@@ -155,7 +155,7 @@ export function DeptCompletionCard({
             className={
               isOffDay
                 ? "flex flex-col"
-                : "-mx-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2"
+                : "-mx-2 grid grid-cols-1 gap-y-1"
             }
           >
             {departments.map((dept) => {

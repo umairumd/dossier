@@ -29,8 +29,14 @@ function dayTone(
   submittedDates: Set<string>,
   workingDays: number[],
   attendanceByDate?: Map<string, AttendanceStatus>,
+  joinedOn?: string | null,
 ): DayTone {
   const status = attendanceByDate?.get(date);
+
+  // Days before the person joined are not theirs to miss.
+  if (joinedOn && date < joinedOn && !submittedDates.has(date)) {
+    return "weekend";
+  }
 
   if (status && LEAVE_STATUSES.has(status)) {
     return "leave";
@@ -71,11 +77,14 @@ export function ActivityStrip({
   timezone,
   workingDays = DEFAULT_WORKING_DAYS,
   attendanceByDate,
+  joinedOn,
 }: {
   reports: Pick<DailyReport, "report_date">[];
   timezone: string;
   workingDays?: number[];
   attendanceByDate?: Map<string, AttendanceStatus>;
+  /** When the person joined (YYYY-MM-DD or ISO). Earlier days show as off. */
+  joinedOn?: string | null;
 }) {
   const today = todayInTimezone(timezone);
   const submittedDates = new Set(reports.map((report) => report.report_date));
@@ -83,7 +92,7 @@ export function ActivityStrip({
     shiftReportDate(today, -(STRIP_DAYS - 1 - index)),
   );
   const tones = days.map((date) =>
-    dayTone(date, today, submittedDates, workingDays, attendanceByDate),
+    dayTone(date, today, submittedDates, workingDays, attendanceByDate, joinedOn?.slice(0, 10)),
   );
   const submittedCount = tones.filter((tone) => tone === "submitted").length;
   const dueCount = submittedCount + tones.filter((tone) => tone === "missed").length;

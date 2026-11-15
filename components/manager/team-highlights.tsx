@@ -72,17 +72,20 @@ function StandingList({
 export function TeamHighlights({
   longestStreaks,
   frequentlyMissing,
+  stacked = false,
 }: {
   longestStreaks: TeamMemberStanding[];
   frequentlyMissing: TeamMemberStanding[];
+  /** One above the other, for a half-width column. */
+  stacked?: boolean;
 }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className={cn("grid gap-6", stacked ? "h-full grid-rows-2 [&>*]:h-full" : "sm:grid-cols-2")}>
       <Card>
         <CardTitleHeader title="Longest streaks" aside="Consecutive days" />
         <CardContent>
           <StandingList
-            items={longestStreaks}
+            items={longestStreaks.filter((item) => item.streak > 0)}
             emptyMessage="No active streaks yet."
             metric={(item) => `${item.streak} ${item.streak === 1 ? "day" : "days"}`}
           />
