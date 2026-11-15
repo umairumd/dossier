@@ -111,6 +111,9 @@ export async function inviteEmployee(
         fieldErrors: { email: "An account with this email already exists." },
       };
     }
+    // Keep the cause in the server logs: a database error here usually
+    // means the signup trigger (handle_new_user) could not insert the profile.
+    console.error("[invite] createUser failed:", error.code, error.message);
     return { success: false, error: "Failed to create the invitation." };
   }
 
