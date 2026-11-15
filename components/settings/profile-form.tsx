@@ -14,9 +14,12 @@ export function ProfileForm({
   email,
   role,
   departmentName,
+  canChangeDob,
 }: {
   initialFullName: string;
   initialDob?: string | null;
+  /** Owners and admins can always change their birthday; others set it once. */
+  canChangeDob: boolean;
   email: string | null;
   role: string;
   departmentName: string;
@@ -55,6 +58,8 @@ export function ProfileForm({
   };
 
   const dirty = fullName.trim() !== saved.fullName || dateOfBirth !== saved.dob;
+  // Set once: locked as soon as a birthday has been saved.
+  const dobLocked = !canChangeDob && saved.dob !== "";
 
   return (
     <SettingsSection
@@ -95,13 +100,20 @@ export function ProfileForm({
       <Field
         label="Date of birth"
         htmlFor="dob"
-        hint="Optional. Used to celebrate your birthday."
+        hint={
+          dobLocked
+            ? "Ask an owner or admin if this needs to change."
+            : canChangeDob
+              ? "Optional. Used to celebrate your birthday."
+              : "Optional. Used to celebrate your birthday. It can be set once."
+        }
       >
         <DateField
           id="dob"
           name="date_of_birth"
           birthday
-          clearable
+          clearable={!dobLocked}
+          disabled={dobLocked}
           placeholder="Add your birthday"
           value={dateOfBirth}
           onChange={setDateOfBirth}

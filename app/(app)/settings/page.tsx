@@ -71,6 +71,7 @@ export default async function SettingsPage() {
       <ProfileForm
         initialFullName={profile.full_name}
         initialDob={profile.date_of_birth ?? null}
+        canChangeDob={profile.role === "owner" || profile.role === "admin"}
         email={email}
         role={getRoleLabel(profile.role)}
         departmentName={profile.department_names.join(", ") || "Unassigned"}
