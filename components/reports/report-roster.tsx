@@ -10,11 +10,7 @@ import {
 } from "@/components/shared/data-list";
 import type { SegmentedOption } from "@/components/shared/segmented-filter";
 import { LocalTime } from "@/components/shared/local-time";
-import {
-  ManagerIndicator,
-  PartTimeIndicator,
-  RemoteIndicator,
-} from "@/components/shared/employee-indicators";
+import { PersonTags } from "@/components/shared/person-tags";
 import { ReportDetailSheet } from "@/components/manager/report-detail-sheet";
 import { SubmissionStatusBadge } from "@/components/manager/submission-status-badge";
 import {
@@ -172,9 +168,11 @@ export function ReportRoster({
                     href={`/employees/${member.employeeId}`}
                     addon={
                       <>
-                        {section.managerId === member.employeeId && <ManagerIndicator />}
-                        {member.isRemote && <RemoteIndicator />}
-                        {member.employment_type === "part_time" && <PartTimeIndicator />}
+                        <PersonTags
+                          manager={section.managerId === member.employeeId}
+                          remote={member.isRemote}
+                          partTime={member.employment_type === "part_time"}
+                        />
                       </>
                     }
                     detail={

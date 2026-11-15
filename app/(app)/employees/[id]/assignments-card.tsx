@@ -9,6 +9,7 @@ import { AssignTemplateDialog } from "@/components/admin/assign-template-dialog"
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { formatDate } from "@/lib/helpers/dates";
 import type { ShiftAssignment } from "@/types/attendance";
 import { SHIFT_TYPE_LABELS } from "@/types/attendance";
 import type { DepartmentOption } from "@/types/department";
@@ -186,7 +187,7 @@ export function AssignmentsCard(
                     {SHIFT_TYPE_LABELS[currentShift.shift_type]}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Since {currentShift.effective_from}
+                    Since {formatDate(currentShift.effective_from)}
                   </span>
                 </div>
               ) : (

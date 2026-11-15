@@ -67,7 +67,7 @@ export function AddDepartmentMemberDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add Member</DialogTitle>
+          <DialogTitle>Add member</DialogTitle>
           <DialogDescription>
             Add an existing employee to this department. Their other department
             assignments are kept.

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName } from "@/lib/helpers/text";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Megaphone, MoreHorizontal, Pin, Plus } from "lucide-react";
@@ -244,7 +245,7 @@ export function AnnouncementsView({
               I understand
             </Button>
             <span className="text-xs text-muted-foreground max-md:hidden">
-              {notice.createdByName?.split(" ")[0] ?? "They"} asked everyone to confirm they{"'"}ve read this
+              {firstName(notice.createdByName) || "They"} asked everyone to confirm they{"'"}ve read this
             </span>
           </div>
         ) : iConfirmed ? (

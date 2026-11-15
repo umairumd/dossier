@@ -126,12 +126,19 @@ export function partitionReporters<T extends PartitionableReporter>(
   };
 }
 
-/** "3 of 5 in", or "On leave" when nobody is expected and someone is away. */
+/**
+ * "3 of 5 in". When nobody is expected: "Day off" on an organization day
+ * off, "On leave" when everyone is away on a working day.
+ */
 export function formatInCount(
   submitted: number,
   expected: number,
   awayCount: number,
+  options?: { orgOffDay?: boolean },
 ): string {
+  if (expected === 0 && options?.orgOffDay) {
+    return "Day off";
+  }
   if (expected === 0 && awayCount > 0) {
     return "On leave";
   }
@@ -161,6 +168,21 @@ export function countWorkingDaysBetween(
   }
 
   return count;
+}
+
+/**
+ * A day a report was expected: a working day without leave or a holiday.
+ * The submission rates count reports on these days only, so a voluntary
+ * report on a day off or during leave can't push a rate above 100%.
+ */
+function isExpectedReportingDay(
+  dateStr: string,
+  workingDays: number[],
+  attendanceByDate?: Map<string, AttendanceStatus>,
+): boolean {
+  if (!isWorkingDay(dateStr, workingDays)) return false;
+  const status = attendanceByDate?.get(dateStr);
+  return !(status && EXEMPT_FROM_EXPECTED.has(status));
 }
 
 function countExpectedReportingDays(
@@ -230,7 +252,7 @@ export function computeTenureSubmissionRate(
         (report) =>
           report.report_date >= clampedStart &&
           report.report_date <= today &&
-          isWorkingDay(report.report_date, workingDays),
+          isExpectedReportingDay(report.report_date, workingDays, attendanceByDate),
       )
       .map((report) => report.report_date),
   ).size;
@@ -238,7 +260,7 @@ export function computeTenureSubmissionRate(
   return {
     submitted,
     expected,
-    rate: expected === 0 ? 0 : Math.round((submitted / expected) * 100),
+    rate: expected === 0 ? 0 : Math.min(100, Math.round((submitted / expected) * 100)),
   };
 }
 
@@ -325,8 +347,18 @@ export function computeReportStats(
   const reportsInWindow = reports.filter(
     (report) => report.report_date >= windowStartStr,
   );
+  // With the working days known, only reports on expected days count toward
+  // the rate (the same days the denominator counts).
   const distinctDatesInWindow = new Set(
-    reportsInWindow.map((report) => report.report_date),
+    reportsInWindow
+      .filter(
+        (report) =>
+          !workingDays ||
+          workingDays.length === 0 ||
+          (report.report_date <= todayStr &&
+            isExpectedReportingDay(report.report_date, workingDays, attendanceByDate)),
+      )
+      .map((report) => report.report_date),
   ).size;
 
   const expected =
@@ -346,7 +378,7 @@ export function computeReportStats(
     completionPercentage:
       expected === 0
         ? 0
-        : Math.round((distinctDatesInWindow / expected) * 100),
+        : Math.min(100, Math.round((distinctDatesInWindow / expected) * 100)),
     averageSubmissionTime: averageSubmissionTime(
       reportsInWindow.map((report) => report.submitted_at),
     ),

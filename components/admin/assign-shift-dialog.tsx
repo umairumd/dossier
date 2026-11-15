@@ -75,7 +75,7 @@ export function AssignShiftDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign Shift</DialogTitle>
+          <DialogTitle>Assign shift</DialogTitle>
           <DialogDescription>
             Set the employee&apos;s shift type and when it takes effect.
           </DialogDescription>
@@ -83,7 +83,7 @@ export function AssignShiftDialog({
 
         <DialogBody className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="shift-type">Shift Type</Label>
+            <Label htmlFor="shift-type">Shift type</Label>
             <Select
               value={shiftType}
               onValueChange={(value) => setShiftType(value as ShiftType)}
@@ -104,7 +104,7 @@ export function AssignShiftDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="effective-from">Effective From</Label>
+            <Label htmlFor="effective-from">Effective from</Label>
             <DateField id="effective-from" value={effectiveFrom} onChange={setEffectiveFrom} />
           </div>
         </DialogBody>

@@ -63,6 +63,8 @@ function TemplateRow({
   );
 }
 
+export const metadata = { title: "Report templates" };
+
 export default async function TemplatesPage() {
   const templates = await getOrgTemplates();
   const activeTemplates = templates.filter((template) => !template.archivedAt);

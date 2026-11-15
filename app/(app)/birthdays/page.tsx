@@ -6,6 +6,8 @@ import { safeTimeZone, todayInTimezone } from "@/lib/helpers/dates";
 import { BirthdayList } from "@/components/birthdays/birthday-list";
 import { PageHeader } from "@/components/shared/page-header";
 
+export const metadata = { title: "Birthdays" };
+
 export default async function BirthdaysPage() {
   await requireAdminUser();
   const profile = await getCurrentProfile();

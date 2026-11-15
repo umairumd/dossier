@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName as firstNameOf } from "@/lib/helpers/text";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Award } from "lucide-react";
@@ -58,7 +59,7 @@ export function AwardItemDialog({
   const [reason, setReason] = useState("");
   const [confirmTakeBack, setConfirmTakeBack] = useState(false);
   const [pending, startTransition] = useTransition();
-  const firstName = name.split(" ")[0] ?? name;
+  const firstName = firstNameOf(name) || name;
 
   if (GRANTABLE_IDS.length === 0) return null;
 

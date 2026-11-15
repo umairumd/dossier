@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/helpers/text";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { matchesHandbookAudience, type AudiencePerson } from "@/lib/handbook/audience";
 import type { Notice, NoticeProgress } from "@/types/notice";
@@ -127,7 +128,7 @@ export async function getNoticeProgress(
       total: people.length,
       seen: people.filter((person) => states.get(person.id)?.seen).length,
       acknowledged: people.filter((person) => states.get(person.id)?.acked).length,
-      waitingNames: waiting.slice(0, 3).map((person) => person.full_name.trim().split(/\s+/)[0]),
+      waitingNames: waiting.slice(0, 3).map((person) => firstName(person.full_name)),
       waitingCount: waiting.length,
     };
   }

@@ -1,5 +1,6 @@
 "use server";
 
+import { firstName } from "@/lib/helpers/text";
 import { cache } from "react";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -317,7 +318,7 @@ export async function addReportComment(
 
       // Admins follow every conversation, one grouped row per report so a
       // busy thread doesn't flood the bell.
-      const authorFirst = author?.full_name?.split(" ")[0] ?? "someone";
+      const authorFirst = firstName(author?.full_name) || "someone";
       const preview = trimmed.length > 100 ? `${trimmed.slice(0, 97)}...` : trimmed;
       await notifyGrouped(adminClient, {
         orgId,

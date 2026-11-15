@@ -14,6 +14,8 @@ import type { Profile } from "@/types/profile";
 
 const ACTIVITY_PAGE_LIMIT = 30;
 
+export const metadata = { title: "Activity" };
+
 export default async function ActivityPage() {
   const profile = await getCurrentProfile();
   const isOwnerOrAdmin =

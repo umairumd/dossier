@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName as firstNameOf } from "@/lib/helpers/text";
 import { useState } from "react";
 import { Check, Clock, Plus } from "lucide-react";
 import { ComposeNoticeDialog } from "@/components/notices/compose-notice-dialog";
@@ -34,7 +35,7 @@ export function ProfileNoticesCard({
   notices: Row[];
 }) {
   const [open, setOpen] = useState(false);
-  const firstName = person.full_name.split(" ")[0];
+  const firstName = firstNameOf(person.full_name);
   return (
     <Card id="notices" className="scroll-mt-20">
       <CardTitleHeader

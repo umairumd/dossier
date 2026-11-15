@@ -3,6 +3,8 @@ import { getTemplateWithFields } from "@/lib/supabase/queries/templates";
 import { TemplateEditor } from "@/components/admin/template-editor";
 import { BreadcrumbLabel } from "@/components/layout/breadcrumb-label";
 
+export const metadata = { title: "Edit report template" };
+
 export default async function EditTemplatePage({
   params,
 }: {

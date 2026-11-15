@@ -1,6 +1,6 @@
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { PersonCard, PersonCardStats } from "@/components/shared/person-card";
-import { Badge } from "@/components/ui/badge";
+import { PersonTags } from "@/components/shared/person-tags";
 import { formatShortLastReport } from "@/lib/helpers/dates";
 import type { TeamRosterMember } from "@/lib/supabase/queries/manager/team";
 
@@ -33,11 +33,17 @@ export function TeamMemberCard({
       }
       name={member.full_name}
       detail={member.designation}
-      meta={[
-        member.employment_type === "part_time" ? "Part-time" : "Full-time",
-        member.is_remote ? "Remote" : "On-site",
-      ].join(" · ")}
-      tag={isManager ? <Badge variant="neutral">Manager</Badge> : undefined}
+      meta={
+        member.employment_type === "part_time" || member.is_remote ? (
+          <PersonTags
+            variant="badges"
+            remote={member.is_remote}
+            partTime={member.employment_type === "part_time"}
+            className="justify-center"
+          />
+        ) : undefined
+      }
+      tag={isManager ? <PersonTags variant="badges" manager /> : undefined}
       footer={
         <PersonCardStats
           items={[

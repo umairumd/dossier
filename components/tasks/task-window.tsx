@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName } from "@/lib/helpers/text";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -631,7 +632,7 @@ export function TaskWindow({
                       {task.helpers.map((helper) => (
                         <span key={helper.id} className="inline-flex items-center gap-1 text-foreground">
                           <MemberAvatar name={helper.name} userId={helper.id} avatar={helper.avatar} size="xs" />
-                          {helper.id === viewerId ? "You" : helper.name.split(" ")[0]}
+                          {helper.id === viewerId ? "You" : firstName(helper.name)}
                           <span className="text-muted-foreground">(helping)</span>
                           {can.edit ? (
                             <button
@@ -654,7 +655,7 @@ export function TaskWindow({
                       {subtaskPeople.map(({ person: member, open }) => (
                         <span key={member.id} className="inline-flex items-center gap-1 text-foreground" title="Has subtasks on this task">
                           <MemberAvatar name={member.name} userId={member.id} avatar={member.avatar} size="xs" />
-                          {member.id === viewerId ? "You" : member.name.split(" ")[0]}
+                          {member.id === viewerId ? "You" : firstName(member.name)}
                           <span className="text-muted-foreground">({open ? `${open} ${open === 1 ? "subtask" : "subtasks"}` : "subtasks done"})</span>
                         </span>
                       ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName } from "@/lib/helpers/text";
 import { useState } from "react";
 import {
   BookOpenCheck,
@@ -167,7 +168,7 @@ export function NoticeBand({
           <p className="text-sm font-semibold">{notice.title}</p>
           <span className="rounded-md bg-fill-active px-1.5 py-0.5 text-[11px] text-muted-foreground">
             {personal
-              ? `Personal, only you${notice.createdByName ? ` and ${notice.createdByName.split(" ")[0]}` : ""} can see this`
+              ? `Personal, only you${notice.createdByName ? ` and ${firstName(notice.createdByName)}` : ""} can see this`
               : "Please confirm you've read this"}
           </span>
           {waiting > 1 ? (

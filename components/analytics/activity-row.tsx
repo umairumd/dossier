@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName as sharedFirstName } from "@/lib/helpers/text";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -147,8 +148,7 @@ export function activityDetailLine(entry: ActivityLogEntry): string | null {
 }
 
 export function firstName(name: string | null): string | null {
-  const first = name?.trim().split(/\s+/)[0];
-  return first ? first : null;
+  return sharedFirstName(name) || null;
 }
 
 /** "Bushra, Wasif, Umer and 2 more" / "Bushra and Wasif". */

@@ -135,7 +135,7 @@ export function DeptTemplateActions({
             onClick={() => setCreateOpen(true)}
           >
             <Plus className="mr-1.5 size-4" />
-            Create Template
+            Create template
           </Button>
         )}
       </div>
@@ -144,7 +144,7 @@ export function DeptTemplateActions({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Assign Template</DialogTitle>
+            <DialogTitle>Assign template</DialogTitle>
             <DialogDescription>
               {departmentName} · choose a report template
             </DialogDescription>

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName } from "@/lib/helpers/text";
 import { DateRangeField } from "@/components/shared/date-picker";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Download, FileText, Loader2 } from "lucide-react";
@@ -169,13 +170,13 @@ export function ExportRecordDialog({
   const message = period.error
     ? period.error
     : beforeJoin
-      ? `${name.split(" ")[0]} joined on ${formatDay(joinedOn)}. Pick a later period.`
+      ? `${firstName(name)} joined on ${formatDay(joinedOn)}. Pick a later period.`
       : fresh?.error
         ? fresh.error
         : empty
           ? "Nothing to export for these dates."
           : period.from < joinedOn
-            ? `Starts on ${formatDay(joinedOn)}, the day ${name.split(" ")[0]} joined.`
+            ? `Starts on ${formatDay(joinedOn)}, the day ${firstName(name)} joined.`
             : period.to > today
               ? `In progress: the record runs to today, ${formatDay(today)}.`
               : null;

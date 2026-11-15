@@ -87,7 +87,7 @@ export function AssignTemplateDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign Template</DialogTitle>
+          <DialogTitle>Assign template</DialogTitle>
           <DialogDescription>
             {personName} · choose a report template override
             {sourceHint ? ` ${sourceHint}` : ""}

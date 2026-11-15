@@ -14,6 +14,8 @@ import {
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { designationOptions, pickerPeople } from "../editor-data";
 
+export const metadata = { title: "Edit handbook document" };
+
 export default async function EditHandbookDocPage({
   params,
 }: {

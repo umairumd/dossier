@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
 
 
+export const metadata = { title: "My Reports" };
+
 export default async function DailyReportPage({
   searchParams,
 }: {

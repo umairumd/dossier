@@ -1,17 +1,12 @@
 "use client";
 
 import { Pencil } from "lucide-react";
-import {
-  PartTimeIndicator,
-  RemoteIndicator,
-} from "@/components/shared/employee-indicators";
+import { PersonTags } from "@/components/shared/person-tags";
+import { Badge } from "@/components/ui/badge";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { RoleChip } from "@/components/shared/role-chip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-const filledPillClassName =
-  "inline-flex max-w-full items-center rounded-full bg-foreground px-2.5 py-0.5 text-xs font-medium text-background";
 
 export function ProfileHeader({
   userId,
@@ -102,26 +97,19 @@ export function ProfileHeader({
             {name}
           </h2>
           {showDetailPills && roleLabel && <RoleChip label={roleLabel} />}
-          {!showDetailPills && isRemote && <RemoteIndicator />}
-          {!showDetailPills && employmentType === "part_time" && (
-            <PartTimeIndicator />
+          {!showDetailPills && (
+            <PersonTags remote={isRemote} partTime={employmentType === "part_time"} />
           )}
         </div>
         {showDetailPills ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {designation && (
-              <span className={filledPillClassName}>{designation}</span>
-            )}
+            {designation && <Badge variant="neutral">{designation}</Badge>}
             {departmentNames?.map((department) => (
-              <span key={department} className={filledPillClassName}>
+              <Badge key={department} variant="neutral">
                 {department}
-              </span>
+              </Badge>
             ))}
-            {employmentType && (
-              <span className={filledPillClassName}>
-                {employmentType === "part_time" ? "Part-time" : "Full-time"}
-              </span>
-            )}
+            <PersonTags variant="badges" remote={isRemote} partTime={employmentType === "part_time"} />
             {joinedLabel && (
               <span className="ml-auto text-xs text-muted-foreground">
                 {joinedLabel}

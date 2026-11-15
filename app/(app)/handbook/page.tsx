@@ -1,3 +1,4 @@
+import { firstName as firstNameOf } from "@/lib/helpers/text";
 import { HandbookComingSoon } from "@/components/handbook/coming-soon";
 import { HandbookHome } from "@/components/handbook/handbook-home";
 import { HandbookLaunchBanner } from "@/components/handbook/launch-banner";
@@ -27,6 +28,8 @@ import {
 } from "@/lib/supabase/queries/member/people";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
+
+export const metadata = { title: "Handbook" };
 
 export default async function HandbookPage({
   searchParams,
@@ -68,7 +71,7 @@ export default async function HandbookPage({
       getDepartmentNameMap(),
       getHandbookPeoplePool(),
     ]);
-    const firstName = viewAs.full_name.split(" ")[0] ?? viewAs.full_name;
+    const firstName = firstNameOf(viewAs.full_name) || viewAs.full_name;
     const view = buildHandbookHome({
       docs: docsVisibleTo(viewAs, allDocs),
       reads,

@@ -117,7 +117,7 @@ export function EditEmployeeDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Employee</DialogTitle>
+          <DialogTitle>Edit employee</DialogTitle>
           <DialogDescription>
             <span className="flex items-center gap-2">
               {employee.email ?? employee.full_name}

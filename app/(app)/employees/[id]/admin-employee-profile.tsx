@@ -1,3 +1,4 @@
+import { firstName as firstNameOf } from "@/lib/helpers/text";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Calendar, Flame, TrendingUp } from "lucide-react";
@@ -127,7 +128,7 @@ export async function AdminEmployeeProfile({
   const today = todayInTimezone(settings.timezone);
   const currentMonth = today.slice(0, 7);
   const firstName =
-    employee.full_name.trim().split(/\s+/)[0] || employee.full_name;
+    firstNameOf(employee.full_name) || employee.full_name;
 
   return (
     <div className="flex flex-col gap-6">

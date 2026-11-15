@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
-import { PartTimeIndicator, RemoteIndicator } from "@/components/shared/employee-indicators";
+import { PersonTags } from "@/components/shared/person-tags";
 import { cn } from "@/lib/utils";
 import type { OrgNode } from "@/lib/helpers/org-tree";
 import type { DepartmentOption } from "@/types/department";
@@ -48,8 +48,7 @@ function PersonCard({
           <span className="truncate text-[13px] font-medium" title={person.full_name}>
             {person.full_name}
           </span>
-          {person.is_remote ? <RemoteIndicator /> : null}
-          {person.employment_type === "part_time" ? <PartTimeIndicator /> : null}
+          <PersonTags remote={person.is_remote} partTime={person.employment_type === "part_time"} />
         </span>
         {person.designation ? (
           <span className="truncate text-[11.5px] text-muted-foreground">{person.designation}</span>

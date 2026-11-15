@@ -8,6 +8,8 @@ import { TeamEmployeeProfile } from "./team-employee-profile";
 
 // The role branch must stay first: AdminEmployeeProfile calls loaders that
 // throw for non-admins and uses the service-role client.
+export const metadata = { title: "Employee" };
+
 export default async function EmployeeDetailPage({
   params,
   searchParams,

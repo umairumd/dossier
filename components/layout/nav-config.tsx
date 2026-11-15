@@ -4,13 +4,16 @@ import {
   Cake,
   CalendarCheck,
   FileText,
+  Files,
   Home,
+  Landmark,
   LayoutList,
   ListTodo,
   Mail,
   Megaphone,
   Settings,
   Users,
+  UsersRound,
   Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -104,14 +107,14 @@ export const navSections: NavSection[] = [
       {
         label: "Team Reports",
         href: "/team-reports",
-        icon: <FileText className="size-4" />,
+        icon: <Files className="size-4" />,
         roles: ALL_ROLES,
         requiresTeam: true,
       },
       {
         label: "Team Members",
         href: "/team",
-        icon: <Users className="size-4" />,
+        icon: <UsersRound className="size-4" />,
         roles: ALL_ROLES,
         requiresTeam: true,
       },
@@ -176,7 +179,7 @@ export const navSections: NavSection[] = [
       {
         label: "Organization",
         href: "/organization",
-        icon: <Building2 className="size-4" />,
+        icon: <Landmark className="size-4" />,
         roles: ["owner", "admin"],
       },
     ],

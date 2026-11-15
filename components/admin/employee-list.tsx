@@ -8,22 +8,13 @@ import { DataList, DataListRow, PersonCell } from "@/components/shared/data-list
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
 import { SegmentedFilter, type SegmentedOption } from "@/components/shared/segmented-filter";
-import {
-  PartTimeIndicator,
-  RemoteIndicator,
-} from "@/components/shared/employee-indicators";
+import { PersonTags } from "@/components/shared/person-tags";
+import { getRoleLabel } from "@/lib/helpers/role-labels";
 import type { DepartmentOption } from "@/types/department";
 import type { EmployeeListItem, EmployeeStatus } from "@/types/employee";
 import type { ReportTemplate } from "@/types/template";
 
 type StatusFilter = "all" | EmployeeStatus;
-
-const ROLE_LABEL: Record<string, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  manager: "Manager",
-  member: "Member",
-};
 
 const COLUMNS = "minmax(0,1.3fr) minmax(0,1fr) 5.5rem 6.5rem 2rem";
 
@@ -181,8 +172,10 @@ export function EmployeeList({
                   avatar={employee.avatar}
                   addon={
                     <>
-                      {employee.is_remote && <RemoteIndicator />}
-                      {employee.employment_type === "part_time" && <PartTimeIndicator />}
+                      <PersonTags
+                        remote={employee.is_remote}
+                        partTime={employee.employment_type === "part_time"}
+                      />
                       {employee.status !== "active" && (
                         <EmployeeStatusBadge status={employee.status} />
                       )}
@@ -199,7 +192,7 @@ export function EmployeeList({
                   {employee.department_names.join(", ") || "—"}
                 </span>
                 <span className="hidden text-[13px] text-foreground/80 md:block">
-                  {ROLE_LABEL[employee.role] ?? employee.role}
+                  {getRoleLabel(employee.role)}
                 </span>
                 <span className="hidden text-[13px] text-muted-foreground md:block">
                   {seen}

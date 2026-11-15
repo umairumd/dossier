@@ -22,11 +22,14 @@ export function DepartmentList({
   departments,
   managerCandidates,
   completion,
+  offDay = false,
 }: {
   departments: DepartmentListItem[];
   managerCandidates: ManagerCandidate[];
   /** Today's reports by department: submitted of expected. */
   completion?: Record<string, { submitted: number; total: number }>;
+  /** Today is a day off: no bar, no "0 of N". */
+  offDay?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
@@ -151,10 +154,19 @@ export function DepartmentList({
                   <div className="flex items-baseline justify-between text-[13px]">
                     <span className="text-muted-foreground">Reported today</span>
                     <span className="tabular-nums">
-                      {today && today.total > 0 ? `${today.submitted} of ${today.total}` : "None expected"}
+                      {offDay && !(today && today.submitted > 0)
+                        ? "Day off"
+                        : today && today.total > 0
+                          ? `${today.submitted} of ${today.total}`
+                          : "None expected"}
                     </span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-fill-active">
+                  <div
+                    className={cn(
+                      "h-1.5 overflow-hidden rounded-full bg-fill-active",
+                      offDay && !(today && today.submitted > 0) && "invisible",
+                    )}
+                  >
                     <div
                       className={cn("h-full rounded-full", pct === 100 ? "bg-ok" : "bg-foreground/50")}
                       style={{ width: `${pct}%` }}

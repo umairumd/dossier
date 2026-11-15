@@ -12,6 +12,8 @@ import { InviteEmployeeDialog } from "@/components/admin/invite-employee-dialog"
 import { PageHeader } from "@/components/shared/page-header";
 import { buildOrgTree } from "@/lib/helpers/org-tree";
 
+export const metadata = { title: "Employees" };
+
 export default async function EmployeesPage() {
   const profile = await getCurrentProfile();
 

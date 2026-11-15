@@ -32,6 +32,8 @@ import { PageHeader } from "@/components/shared/page-header";
 import { GroupHeading } from "@/components/shared/person-card";
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Attendance" };
+
 export default async function AttendancePage({
   searchParams,
 }: {
@@ -150,7 +152,7 @@ export default async function AttendancePage({
     const remoteEmployees = activeEmployees.filter((e) => e.is_remote);
 
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6" data-page-wide>
         <PageHeader
           title="Attendance"
           description={`You and ${activeEmployees.length} ${activeEmployees.length === 1 ? "teammate" : "teammates"}`}
@@ -243,7 +245,7 @@ export default async function AttendancePage({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" data-page-wide>
       <PageHeader
         title="Attendance"
         description={`${activeEmployees.length} ${activeEmployees.length === 1 ? "person" : "people"}${remoteEmployees.length > 0 ? ` · ${remoteEmployees.length} remote` : ""}`}

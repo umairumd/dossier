@@ -27,6 +27,8 @@ import type { HandbookDoc } from "@/types/handbook";
 
 const COLUMNS = "minmax(0,1fr) 8rem 11rem 6rem 5rem 2rem";
 
+export const metadata = { title: "Handbook documents" };
+
 export default async function HandbookAdminPage() {
   const [docs, people, acks, departments, settings, launchAudience] = await Promise.all([
     getOrgHandbookDocs(),

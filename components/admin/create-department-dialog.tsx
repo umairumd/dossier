@@ -67,7 +67,7 @@ export function CreateDepartmentDialog({
   const dialogContent = (
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New Department</DialogTitle>
+          <DialogTitle>New department</DialogTitle>
           <DialogDescription>
             Create a department to assign employees to.
           </DialogDescription>
@@ -118,7 +118,7 @@ export function CreateDepartmentDialog({
       <DialogTrigger asChild>
         <Button>
           <Plus className="size-4" />
-          New Department
+          New department
         </Button>
       </DialogTrigger>
       {dialogContent}

@@ -19,6 +19,8 @@ import { OrgDailyReports } from "@/components/admin/org-daily-reports";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export const metadata = { title: "Track Reports" };
+
 export default async function TrackReportsPage({
   searchParams,
 }: {
@@ -64,6 +66,7 @@ export default async function TrackReportsPage({
     partition.submitted.length,
     partition.expected,
     partition.away.length,
+    { orgOffDay: isOrgOffDay },
   );
   // At most one middle dot: who, then today's numbers.
   const description = `${members.length} ${members.length === 1 ? "person" : "people"} in ${departments.length} ${departments.length === 1 ? "department" : "departments"} · ${[

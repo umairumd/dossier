@@ -187,7 +187,7 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
   } else if (summary.completionPercentageToday === 100) {
     contextLine = `All ${summary.totalMembers} employees have submitted today`;
   } else if (summary.pendingInvites > 0) {
-    contextLine = `${summary.pendingInvites} employee${summary.pendingInvites === 1 ? "" : "s"} haven't accepted their invitation yet`;
+    contextLine = `${summary.pendingInvites} ${summary.pendingInvites === 1 ? "employee hasn't" : "employees haven't"} accepted their invitation yet`;
   } else if (summary.missingToday > 0) {
     contextLine = `${summary.submittedToday} of ${summary.totalMembers} employees have submitted today`;
   } else {

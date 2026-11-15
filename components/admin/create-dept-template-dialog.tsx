@@ -158,7 +158,7 @@ export function CreateDeptTemplateDialog({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Create Template</DialogTitle>
+            <DialogTitle>Create template</DialogTitle>
             <DialogDescription>
               For {departmentName} department
             </DialogDescription>
