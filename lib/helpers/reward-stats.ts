@@ -299,7 +299,9 @@ export function computeRewardStats(input: RewardStatsInput): RewardStats {
           if (onTime.has(date)) {
             onTimeRun += 1;
             if (onTimeRun > longestOnTimeStreak) longestOnTimeStreak = onTimeRun;
-          } else {
+          } else if (!isAttendanceExempt(attendanceByDate.get(date))) {
+            // A report filed on leave, half leave or a day off was never due
+            // by the deadline, so it neither adds to nor breaks the run.
             onTimeRun = 0;
           }
         } else if (step === "break") {

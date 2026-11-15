@@ -135,7 +135,8 @@ const halfLeave = computeRewardStats(
   ),
 );
 assert.equal(halfLeave.onTimeStreak, 1, "late report on half leave does not break");
-assert.equal(halfLeave.currentStreak, 1, "half leave is skipped before the report counts");
+// A day with a report always counts toward the streak, whatever the attendance.
+assert.equal(halfLeave.currentStreak, 2, "a report on a half-leave day still counts");
 
 const lateDay = computeRewardStats(
   input(
