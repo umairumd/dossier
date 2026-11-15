@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ChoiceButtons, Field, FieldRow } from "@/components/shared/form-field";
 import {
   Select,
   SelectContent,
@@ -31,34 +31,8 @@ import {
 import type { DepartmentOption } from "@/types/department";
 import type { EmployeeListItem } from "@/types/employee";
 import type { UserRole } from "@/types/profile";
-import { cn } from "@/lib/utils";
 
 const NONE = "__none__";
-
-function SegmentedOption({
-  selected,
-  onSelect,
-  children,
-}: {
-  selected: boolean;
-  onSelect: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={cn(
-        "flex-1 rounded-md border px-3 py-2 text-sm",
-        selected
-          ? "border-primary bg-primary/10 text-primary"
-          : "border-border text-muted-foreground",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 function unsetIfSentinel(value: string): string | undefined {
   if (!value || value.startsWith("__")) {
@@ -262,44 +236,37 @@ export function InviteEmployeeDialog({
         ) : (
           <form onSubmit={handleSubmit}>
             <DialogBody>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="invite-name">Full name</Label>
+              <FieldRow>
+                <Field label="Full name" htmlFor="invite-name" error={fieldErrors.fullName}>
                   <Input
                     id="invite-name"
+                    autoFocus
+                    autoComplete="off"
                     value={fullName}
                     onChange={(event) => setFullName(event.target.value)}
                     aria-invalid={!!fieldErrors.fullName}
                   />
-                  {fieldErrors.fullName && (
-                    <p className="text-sm text-destructive">
-                      {fieldErrors.fullName}
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="invite-email">Email</Label>
+                </Field>
+                <Field label="Email" htmlFor="invite-email" error={fieldErrors.email}>
                   <Input
                     id="invite-email"
                     type="email"
+                    autoComplete="off"
+                    placeholder="name@company.com"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     aria-invalid={!!fieldErrors.email}
                   />
-                  {fieldErrors.email && (
-                    <p className="text-sm text-destructive">{fieldErrors.email}</p>
-                  )}
-                </div>
-              </div>
+                </Field>
+              </FieldRow>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label>Role</Label>
+              <FieldRow>
+                <Field label="Role" htmlFor="invite-role">
                   <Select
                     value={role}
                     onValueChange={(value) => setRole(value as UserRole)}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger id="invite-role" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -308,69 +275,51 @@ export function InviteEmployeeDialog({
                       <SelectItem value="admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Employment type</Label>
-                  <div className="flex gap-2">
-                    <SegmentedOption
-                      selected={employmentType === "full_time"}
-                      onSelect={() => setEmploymentType("full_time")}
-                    >
-                      Full-time
-                    </SegmentedOption>
-                    <SegmentedOption
-                      selected={employmentType === "part_time"}
-                      onSelect={() => setEmploymentType("part_time")}
-                    >
-                      Part-time
-                    </SegmentedOption>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label>
-                    Designation{" "}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      (optional)
-                    </span>
-                  </Label>
+                </Field>
+                <Field label="Designation" htmlFor="invite-designation" optional>
                   <Input
-                    placeholder="e.g. Graphic Designer, Senior Developer"
+                    id="invite-designation"
+                    placeholder="e.g. Graphic Designer"
                     value={designation}
                     onChange={(event) => setDesignation(event.target.value)}
                   />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Work location</Label>
-                  <div className="flex gap-2">
-                    <SegmentedOption
-                      selected={!isRemote}
-                      onSelect={() => setIsRemote(false)}
-                    >
-                      On-site
-                    </SegmentedOption>
-                    <SegmentedOption
-                      selected={isRemote}
-                      onSelect={() => setIsRemote(true)}
-                    >
-                      Remote
-                    </SegmentedOption>
-                  </div>
-                </div>
-              </div>
+                </Field>
+              </FieldRow>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label>
-                    Department{" "}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      (optional)
-                    </span>
-                  </Label>
+              <FieldRow>
+                <Field label="Employment type">
+                  <ChoiceButtons
+                    label="Employment type"
+                    value={employmentType}
+                    onChange={setEmploymentType}
+                    options={[
+                      { value: "full_time", label: "Full-time" },
+                      { value: "part_time", label: "Part-time" },
+                    ]}
+                  />
+                </Field>
+                <Field label="Work location">
+                  <ChoiceButtons
+                    label="Work location"
+                    value={isRemote ? "remote" : "onsite"}
+                    onChange={(value) => setIsRemote(value === "remote")}
+                    options={[
+                      { value: "onsite", label: "On-site" },
+                      { value: "remote", label: "Remote" },
+                    ]}
+                  />
+                </Field>
+              </FieldRow>
+
+              <FieldRow>
+                <Field
+                  label="Department"
+                  htmlFor="invite-department"
+                  optional
+                  hint={selectedDept?.manager_name ? `Manager: ${selectedDept.manager_name}` : undefined}
+                >
                   <Select value={departmentId} onValueChange={setDepartmentId}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger id="invite-department" className="w-full">
                       <SelectValue placeholder="No department" />
                     </SelectTrigger>
                     <SelectContent>
@@ -382,21 +331,10 @@ export function InviteEmployeeDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                  {selectedDept?.manager_name && (
-                    <p className="text-xs text-muted-foreground">
-                      Manager: {selectedDept.manager_name}
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>
-                    Supervisor{" "}
-                    <span className="text-xs font-normal text-muted-foreground">
-                      (optional)
-                    </span>
-                  </Label>
+                </Field>
+                <Field label="Supervisor" htmlFor="invite-supervisor" optional>
                   <Select value={supervisorId} onValueChange={setSupervisorId}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger id="invite-supervisor" className="w-full">
                       <SelectValue placeholder="None" />
                     </SelectTrigger>
                     <SelectContent>
@@ -413,8 +351,8 @@ export function InviteEmployeeDialog({
                         ))}
                     </SelectContent>
                   </Select>
-                </div>
-              </div>
+                </Field>
+              </FieldRow>
             </DialogBody>
             <DialogFooter>
               <Button

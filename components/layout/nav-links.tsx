@@ -51,7 +51,8 @@ export function NavLinks({
                     ? "size-9 justify-center"
                     : "h-9 gap-2.5 px-2.5 hover:translate-x-0.5 motion-reduce:hover:translate-x-0",
                   isActive
-                    ? "bg-fill-active font-medium text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_6%,transparent)]"
+                    ? // Dark: a soft fill. Light: a white, lifted pill on the grey frame.
+                      "bg-fill-active font-medium text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_6%,transparent)] not-dark:bg-card not-dark:shadow-(--card-shadow)"
                     : "text-foreground/70 hover:bg-fill-hover hover:text-foreground",
                 )}
               >

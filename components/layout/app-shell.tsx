@@ -86,7 +86,7 @@ export async function AppShell({
             stretching the window, which would let it scroll past the app. */}
         <div
           data-app-panel
-          className="relative flex min-h-0 flex-1 flex-col bg-background md:overflow-y-auto md:rounded-xl md:border md:border-edge"
+          className="relative flex min-h-0 flex-1 flex-col bg-background md:overflow-y-auto md:rounded-xl md:border md:border-edge md:shadow-(--panel-shadow)"
         >
         <TopNav
           mainSections={mainSections}

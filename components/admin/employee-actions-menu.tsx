@@ -212,15 +212,15 @@ export function EmployeeActionsMenu({
               <>
                 <DropdownMenuItem onSelect={() => setAssignDeptOpen(true)}>
                   <Building2 className="size-4" />
-                  Edit Departments
+                  Edit departments
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setAssignSupervisorsOpen(true)}>
                   <UserCheck className="size-4" />
-                  Edit Supervisor
+                  Edit supervisor
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setAssignTemplateOpen(true)}>
                   <FileStack className="size-4" />
-                  Edit Report Template
+                  Edit report template
                 </DropdownMenuItem>
               </>
             )}

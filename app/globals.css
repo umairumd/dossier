@@ -70,9 +70,11 @@
 :root {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  /* Light: a soft grey base with white cards (same depth rule as dark). */
-  --background: oklch(0.97 0 0);
-  --foreground: oklch(0.145 0 0);
+  /* Light: three steps of depth, like dark. A cool grey frame, a near-white
+   * page panel lifted off it, and pure white cards with a soft shadow. The
+   * greys carry a trace of blue so white reads crisp instead of chalky. */
+  --background: oklch(0.985 0.002 255);
+  --foreground: oklch(0.2 0.006 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -81,13 +83,13 @@
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.955 0 0);
-  --muted-foreground: oklch(0.52 0 0);
+  --muted: oklch(0.96 0.003 255);
+  --muted-foreground: oklch(0.5 0.01 260);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: oklch(0.925 0.004 255);
+  --input: oklch(0.9 0.005 255);
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -95,7 +97,7 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.97 0 0);
+  --sidebar: oklch(0.955 0.004 255);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -105,14 +107,18 @@
   --sidebar-ring: oklch(0.708 0 0);
   /* Design language: surfaces, skeletons (docs/design/PLAN.md) */
   /* App frame behind the page panel and under the sidebar (desktop). */
-  --shell: var(--background);
+  --shell: oklch(0.955 0.004 255);
   --surface-border: oklch(0 0 0 / 0.08);
   --surface-border-hover: oklch(0 0 0 / 0.16);
   --surface-highlight: transparent;
   --overlay-surface: oklch(1 0 0);
   --overlay-surface-top: oklch(1 0 0);
   --overlay-border: oklch(0 0 0 / 0.1);
-  --overlay-shadow: 0 24px 64px -16px oklch(0 0 0 / 0.25);
+  --overlay-shadow: 0 0 0 1px oklch(0.2 0.02 260 / 0.04), 0 8px 20px -8px oklch(0.2 0.02 260 / 0.12),
+    0 32px 72px -20px oklch(0.2 0.02 260 / 0.28);
+  /* Cards and the page panel sit on soft, two-layer shadows in light. */
+  --card-shadow: 0 1px 2px oklch(0.2 0.02 260 / 0.05), 0 6px 20px -10px oklch(0.2 0.02 260 / 0.1);
+  --panel-shadow: 0 1px 3px oklch(0.2 0.02 260 / 0.06), 0 12px 40px -18px oklch(0.2 0.02 260 / 0.14);
   --skeleton: oklch(0 0 0 / 0.06);
   /* Fills and lines, relative to the text colour. */
   --fill-subtle: color-mix(in oklab, var(--foreground) 3%, transparent);
@@ -123,7 +129,7 @@
   --line-strong: color-mix(in oklab, var(--foreground) 15%, transparent);
   /* Card treatment: diagonal sheen and edge. */
   --surface-sheen: transparent;
-  --card-edge: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --card-edge: color-mix(in oklab, var(--foreground) 7%, transparent);
   /* Status colours: on time / success, late / warning / day off, absent /
    * missed / error, very late, leave, remote / info, holiday. */
   --status-ok: #047857;
@@ -178,6 +184,8 @@
   --overlay-surface: #18181b;
   --overlay-surface-top: #1c1c1f;
   --overlay-border: rgb(255 255 255 / 0.1);
+  --card-shadow: none;
+  --panel-shadow: none;
   --overlay-shadow: 0 32px 80px -16px oklch(0 0 0 / 0.8);
   --skeleton: rgb(255 255 255 / 0.05);
   --fill-subtle: rgb(255 255 255 / 0.035);
@@ -250,6 +258,7 @@
 @utility surface-card {
   background-image: linear-gradient(to bottom right in oklab, var(--surface-sheen), transparent);
   border: 1px solid var(--card-edge);
+  box-shadow: var(--card-shadow);
 }
 
 /* The dashboard hero: no fill of its own, a slightly wider sheen. */

@@ -1,6 +1,5 @@
 "use client";
 
-import { Crown, Hourglass, HouseWifi, MailCheck, ShieldCheck, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -16,47 +15,49 @@ import { cn } from "@/lib/utils";
 
 export type PersonTagKey = "manager" | "supervisor" | "remote" | "part_time" | "invited";
 
-// Each tag has its own colour as well as its own shape, so it can be told
-// apart at a glance in a long list. Remote is the same blue as the "R" day
-// in the attendance sheet.
+// Tags are short letter codes, the same language the attendance sheet
+// already speaks (P, R, OFF): a drawing is unreadable at 12px, a letter is
+// not. Each has its own colour too, and Remote is the same blue as the "R"
+// day in the attendance sheet.
 export const PERSON_TAGS: Record<
   PersonTagKey,
-  { label: string; hint: string; icon: LucideIcon; tone: string }
+  { label: string; hint: string; code: string; tone: string }
 > = {
   manager: {
     label: "Manager",
     hint: "Manages this department",
-    icon: Crown,
-    tone: "bg-warn/15 text-warn ring-warn/30",
+    code: "M",
+    tone: "bg-warn/15 text-warn ring-warn/35",
   },
   supervisor: {
     label: "Supervisor",
     hint: "Supervises people on the team",
-    icon: ShieldCheck,
-    tone: "bg-leave/15 text-leave ring-leave/30",
+    code: "S",
+    tone: "bg-leave/15 text-leave ring-leave/35",
   },
   remote: {
     label: "Remote",
     hint: "Works remotely",
-    icon: HouseWifi,
-    tone: "bg-info/15 text-info ring-info/30",
+    code: "R",
+    tone: "bg-info/15 text-info ring-info/35",
   },
   part_time: {
     label: "Part-time",
     hint: "Works part-time",
-    icon: Hourglass,
-    tone: "bg-holiday/15 text-holiday ring-holiday/30",
+    code: "PT",
+    tone: "bg-holiday/15 text-holiday ring-holiday/35",
   },
   invited: {
     label: "Invited",
     hint: "Invited, hasn't signed in yet",
-    icon: MailCheck,
+    code: "NEW",
     tone: "bg-fill-active text-neutral-700 ring-line-strong dark:text-neutral-300",
   },
 };
 
-/** The small coloured square an icon sits in. */
-const CHIP = "inline-flex size-5 shrink-0 items-center justify-center rounded-md ring-1 ring-inset";
+/** The small coloured block a code sits in: as tall as the name's capitals. */
+const CHIP =
+  "inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] px-1 text-[10px] leading-none font-bold tracking-wide ring-1 ring-inset select-none";
 
 /** Always this order, whatever order the flags are passed in. */
 export const PERSON_TAG_ORDER: PersonTagKey[] = ["manager", "supervisor", "remote", "part_time", "invited"];
@@ -92,10 +93,9 @@ export function PersonTags({
     return (
       <span className={cn("inline-flex flex-wrap items-center gap-1.5", className)}>
         {tags.map((key) => {
-          const { label, icon: Icon, tone } = PERSON_TAGS[key];
+          const { label, tone } = PERSON_TAGS[key];
           return (
             <Badge key={key} className={cn("border-transparent ring-1 ring-inset", tone)}>
-              <Icon aria-hidden />
               {label}
             </Badge>
           );
@@ -107,7 +107,7 @@ export function PersonTags({
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-1.5", className)}>
       {tags.map((key) => {
-        const { hint, icon: Icon, tone } = PERSON_TAGS[key];
+        const { hint, code, tone } = PERSON_TAGS[key];
         return (
           <Tooltip key={key}>
             <TooltipTrigger asChild>
@@ -118,7 +118,7 @@ export function PersonTags({
                 // Above a row's full-width link, so hover and tap reach it.
                 className={cn(CHIP, tone, "relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring")}
               >
-                <Icon className="size-3" strokeWidth={2.25} aria-hidden />
+                {code}
               </span>
             </TooltipTrigger>
             <TooltipContent>
@@ -142,11 +142,11 @@ export function PersonTagLegend({
   return (
     <ul className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground", className)}>
       {tags.map((key) => {
-        const { label, icon: Icon, tone } = PERSON_TAGS[key];
+        const { label, code, tone } = PERSON_TAGS[key];
         return (
           <li key={key} className="inline-flex items-center gap-1.5">
-            <span className={cn(CHIP, tone)}>
-              <Icon className="size-3" strokeWidth={2.25} aria-hidden />
+            <span aria-hidden className={cn(CHIP, tone)}>
+              {code}
             </span>
             {label}
           </li>

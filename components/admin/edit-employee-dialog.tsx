@@ -4,7 +4,6 @@ import { DateField, toDateKey } from "@/components/shared/date-picker";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { ChoiceButtons, Field, FieldRow, ToggleRow } from "@/components/shared/form-field";
 import {
   Select,
   SelectContent,
@@ -77,6 +76,17 @@ export function EditEmployeeDialog({
     }
   };
 
+  // Nothing to save until something differs from what is stored.
+  const dirty =
+    email !== (employee.email ?? "") ||
+    fullName !== employee.full_name ||
+    role !== employee.role ||
+    designation !== (employee.designation ?? "") ||
+    isRemote !== (employee.is_remote ?? false) ||
+    excludeFromAttendance !== (employee.exclude_from_attendance ?? false) ||
+    excludeFromReporting !== !(employee.is_reporting ?? true) ||
+    dateOfBirth !== (employee.date_of_birth ?? "");
+
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -115,7 +125,7 @@ export function EditEmployeeDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Edit employee</DialogTitle>
           <DialogDescription>
@@ -127,30 +137,26 @@ export function EditEmployeeDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <DialogBody>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`edit-name-${employee.id}`}>Full name</Label>
+            <FieldRow>
+              <Field label="Full name" htmlFor={`edit-name-${employee.id}`} error={fieldErrors.fullName}>
                 <Input
                   id={`edit-name-${employee.id}`}
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
                   aria-invalid={!!fieldErrors.fullName}
                 />
-                {fieldErrors.fullName && (
-                  <p className="text-sm text-destructive">
-                    {fieldErrors.fullName}
-                  </p>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label>Role</Label>
+              </Field>
+              <Field
+                label="Role"
+                htmlFor={`edit-role-${employee.id}`}
+                hint={isSelf ? "You can't change your own role." : undefined}
+              >
                 <Select
                   value={role}
                   onValueChange={(value) => setRole(value as UserRole)}
                   disabled={isSelf}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger id={`edit-role-${employee.id}`} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -162,16 +168,10 @@ export function EditEmployeeDialog({
                     <SelectItem value="admin">Admin</SelectItem>
                   </SelectContent>
                 </Select>
-                {isSelf && (
-                  <p className="text-xs text-muted-foreground">
-                    You cannot change your own role.
-                  </p>
-                )}
-              </div>
-            </div>
+              </Field>
+            </FieldRow>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`edit-email-${employee.id}`}>Email</Label>
+            <Field label="Email" htmlFor={`edit-email-${employee.id}`} error={fieldErrors.email}>
               <Input
                 id={`edit-email-${employee.id}`}
                 type="email"
@@ -179,34 +179,18 @@ export function EditEmployeeDialog({
                 onChange={(event) => setEmail(event.target.value)}
                 aria-invalid={!!fieldErrors.email}
               />
-              {fieldErrors.email && (
-                <p className="text-sm text-destructive">{fieldErrors.email}</p>
-              )}
-            </div>
+            </Field>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`edit-designation-${employee.id}`}>
-                  Designation
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    (optional)
-                  </span>
-                </Label>
+            <FieldRow>
+              <Field label="Designation" htmlFor={`edit-designation-${employee.id}`} optional>
                 <Input
                   id={`edit-designation-${employee.id}`}
                   placeholder="e.g. Graphic Designer"
                   value={designation}
                   onChange={(event) => setDesignation(event.target.value)}
                 />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`edit-dob-${employee.id}`}>
-                  Date of birth
-                  <span className="ml-1 text-xs font-normal text-muted-foreground">
-                    (optional)
-                  </span>
-                </Label>
+              </Field>
+              <Field label="Date of birth" htmlFor={`edit-dob-${employee.id}`} optional>
                 <DateField
                   id={`edit-dob-${employee.id}`}
                   birthday
@@ -216,63 +200,34 @@ export function EditEmployeeDialog({
                   onChange={setDateOfBirth}
                   max={toDateKey(new Date())}
                 />
-              </div>
-            </div>
+              </Field>
+            </FieldRow>
 
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id={`edit_is_remote-${employee.id}`}
-                checked={isRemote}
-                onCheckedChange={(value) => setIsRemote(!!value)}
+            <Field label="Work location">
+              <ChoiceButtons
+                label="Work location"
+                value={isRemote ? "remote" : "onsite"}
+                onChange={(value) => setIsRemote(value === "remote")}
+                options={[
+                  { value: "onsite", label: "On-site" },
+                  { value: "remote", label: "Remote" },
+                ]}
               />
-              <Label
-                htmlFor={`edit_is_remote-${employee.id}`}
-                className="font-normal"
-              >
-                Remote employee
-              </Label>
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id={`edit_exclude_attendance-${employee.id}`}
-                  checked={excludeFromAttendance}
-                  onCheckedChange={(value) =>
-                    setExcludeFromAttendance(!!value)
-                  }
-                />
-                <Label
-                  htmlFor={`edit_exclude_attendance-${employee.id}`}
-                  className="font-normal"
-                >
-                  Exclude from attendance
-                </Label>
-              </div>
-              <p className="pl-6 text-xs text-muted-foreground">
-                This employee will not appear in the attendance grid
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id={`edit_exclude_reporting-${employee.id}`}
-                  checked={excludeFromReporting}
-                  onCheckedChange={(value) =>
-                    setExcludeFromReporting(!!value)
-                  }
-                />
-                <Label
-                  htmlFor={`edit_exclude_reporting-${employee.id}`}
-                  className="font-normal"
-                >
-                  Exclude from reporting
-                </Label>
-              </div>
-              <p className="pl-6 text-xs text-muted-foreground">
-                This employee will not be tracked for daily report submissions
-              </p>
+            <div className="flex flex-col divide-y divide-line rounded-lg border border-line px-3 py-3">
+              <ToggleRow
+                label="Leave out of attendance"
+                description="They won't appear in the attendance sheet."
+                checked={excludeFromAttendance}
+                onCheckedChange={setExcludeFromAttendance}
+              />
+              <ToggleRow
+                label="Leave out of daily reports"
+                description="They won't be expected to submit a report or counted in completion."
+                checked={excludeFromReporting}
+                onCheckedChange={setExcludeFromReporting}
+              />
             </div>
           </DialogBody>
           <DialogFooter>
@@ -284,7 +239,7 @@ export function EditEmployeeDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending || !dirty}>
               {isPending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>

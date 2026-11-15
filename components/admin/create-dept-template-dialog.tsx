@@ -200,7 +200,7 @@ export function CreateDeptTemplateDialog({
                   }}
                 >
                   <Plus className="mr-1.5 size-4" />
-                  Add Field
+                  Add field
                 </Button>
               </div>
 

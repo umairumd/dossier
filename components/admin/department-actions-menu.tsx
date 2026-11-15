@@ -162,7 +162,7 @@ export function DepartmentActionsMenu({
           <DropdownMenuItem asChild>
             <Link href={`/departments/${department.id}`}>
               <Eye className="size-4" />
-              View Department
+              View department
             </Link>
           </DropdownMenuItem>
 
