@@ -21,7 +21,8 @@ export async function requireAdminUser() {
   // The cached profile of the signed-in user: no extra query during a render.
   const profile = await getCurrentProfile();
 
-  if (!isOwnerOrAdmin(profile?.role)) {
+  // A deactivated account can still hold a valid token for a while.
+  if (!profile?.is_active || !isOwnerOrAdmin(profile.role)) {
     throw new Error("Not authorized.");
   }
 
@@ -38,7 +39,7 @@ export async function requireOwnerUser() {
   // The cached profile of the signed-in user: no extra query during a render.
   const profile = await getCurrentProfile();
 
-  if (profile?.role !== "owner") {
+  if (!profile?.is_active || profile.role !== "owner") {
     throw new Error("Not authorized.");
   }
 
@@ -83,6 +84,10 @@ export async function requireManagerUser(): Promise<{
   const profile = await getCurrentProfile();
   if (!profile) {
     redirect("/login");
+  }
+
+  if (!profile.is_active) {
+    redirect("/deactivated");
   }
 
   if (!["owner", "admin", "manager"].includes(profile.role)) {
