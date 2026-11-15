@@ -9,7 +9,10 @@ import {
   countActiveAdmins,
   countAllAdmins,
 } from "@/lib/supabase/queries/admin/employees";
-import { generateTempPassword } from "@/lib/helpers/temp-password";
+import { randomBytes } from "node:crypto";
+import { sendInvitation } from "@/lib/invites/link";
+import { getCurrentProfile } from "@/lib/supabase/queries/profile";
+import { getOrganizationName } from "@/lib/supabase/queries/organization";
 import {
   getActorLogContext,
   logActivity,
@@ -30,7 +33,10 @@ export interface InviteEmployeeResult {
   success: boolean;
   error?: string;
   fieldErrors?: EmployeeFieldErrors;
-  tempPassword?: string;
+  /** True when the invitation email went out. */
+  emailSent?: boolean;
+  /** One-time link to share by hand; a new one replaces it. */
+  inviteLink?: string | null;
 }
 
 export interface EmployeeActionResult {
@@ -64,7 +70,10 @@ export async function inviteEmployee(
   const { email, fullName, role, designation, departmentId, supervisorId, isRemote, employmentType } =
     validation.value;
   const adminClient = createAdminClient();
-  const tempPassword = generateTempPassword();
+  // Nobody ever sees this password: the person signs in with the emailed
+  // one-time link and chooses their own on /onboarding. The suffix satisfies
+  // any password rule set in Supabase.
+  const initialPassword = `${randomBytes(32).toString("base64url")}aA1!`;
 
   // Resolve org before createUser so the invitee profile can be stamped
   // with organization_id (handle_new_user does not set it).
@@ -91,12 +100,12 @@ export async function inviteEmployee(
     };
   }
 
-  // createUser with a confirmed email and temp password: no invite token,
-  // no shareable link, no WhatsApp-preview expiry. The employee logs in
-  // normally and is sent to /onboarding until they set a permanent password.
+  // createUser with a confirmed email, so the account and its profile exist
+  // before the link is made. The employee opens the emailed link and is
+  // sent to /onboarding until they set a permanent password.
   const { data, error } = await adminClient.auth.admin.createUser({
     email,
-    password: tempPassword,
+    password: initialPassword,
     email_confirm: true,
     user_metadata: { full_name: fullName },
   });
@@ -239,10 +248,79 @@ export async function inviteEmployee(
     });
   }
 
+  const invitation = await sendInvitation(adminClient, {
+    email,
+    fullName,
+    organizationId: orgId,
+    organizationName: await getOrganizationName(),
+    inviterName: adminProfile?.full_name ?? null,
+    profileId: userId,
+    deliver: true,
+  });
+
   revalidatePath("/employees");
   revalidatePath("/invitations");
 
-  return { success: true, tempPassword };
+  return { success: true, emailSent: invitation.emailSent, inviteLink: invitation.link };
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A fresh one-time link for someone who hasn't finished onboarding, emailed
+ * again or only returned for copying. The previous link stops working.
+ */
+export async function resendInvitation(
+  employeeId: string,
+  options: { sendEmail: boolean },
+): Promise<InviteEmployeeResult> {
+  await requireAdminUser();
+  if (!UUID_PATTERN.test(employeeId)) {
+    return { success: false, error: "Invitation not found." };
+  }
+
+  const me = await getCurrentProfile();
+  if (!me?.organization_id) {
+    return { success: false, error: "Not authenticated." };
+  }
+
+  const adminClient = createAdminClient();
+  const { data: profile } = await adminClient
+    .from("profiles")
+    .select("id, full_name, organization_id, has_onboarded, is_active, archived_at")
+    .eq("id", employeeId)
+    .maybeSingle();
+
+  if (!profile || profile.organization_id !== me.organization_id) {
+    return { success: false, error: "Invitation not found." };
+  }
+  if (profile.has_onboarded) {
+    return { success: false, error: "They have already joined. Use Forgot password on the sign-in page instead." };
+  }
+  if (!profile.is_active || profile.archived_at) {
+    return { success: false, error: "This account is deactivated." };
+  }
+
+  const { data: account, error: accountError } = await adminClient.auth.admin.getUserById(employeeId);
+  const email = account?.user?.email;
+  if (accountError || !email) {
+    return { success: false, error: "Couldn't find their email address." };
+  }
+
+  const invitation = await sendInvitation(adminClient, {
+    email,
+    fullName: profile.full_name ?? "",
+    organizationId: me.organization_id,
+    organizationName: await getOrganizationName(),
+    inviterName: me.full_name ?? null,
+    profileId: employeeId,
+    deliver: options?.sendEmail === true,
+  });
+
+  if (!invitation.link) {
+    return { success: false, error: "Couldn't create a new link. Try again." };
+  }
+  return { success: true, emailSent: invitation.emailSent, inviteLink: invitation.link };
 }
 
 export async function updateEmployee(

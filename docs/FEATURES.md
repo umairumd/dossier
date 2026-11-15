@@ -119,7 +119,8 @@ development (404 in production).
 ## People and organization
 
 - **Employees** (`/employees`, admins): table and org chart, invite with a
-  temporary password, edit, deactivate, archive, restore. Last seen is
+  emailed one-time link (`lib/invites/link.ts`, resend or copy a new link from
+  Invitations), edit, deactivate, archive, restore. Last seen is
   written on page loads (at most every 5 minutes).
 - **Employee profile** (`/employees/[id]`): admins get
   `AdminEmployeeProfile` (service role, `requireAdminUser`); managers and

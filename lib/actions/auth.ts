@@ -33,6 +33,29 @@ export async function login(
   redirect("/");
 }
 
+const INVITE_TOKEN = /^[A-Za-z0-9_-]{16,200}$/;
+
+/**
+ * Spends an invitation link's one-time token and starts the session. Called
+ * only from the Continue button on /accept-invite, never by opening the
+ * link, so link previews and mail scanners can't use the token up.
+ */
+export async function acceptInvite(formData: FormData): Promise<void> {
+  const token = formData.get("token");
+  if (typeof token !== "string" || !INVITE_TOKEN.test(token)) {
+    redirect("/accept-invite?error=1");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: token });
+  if (error) {
+    redirect("/accept-invite?error=1");
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/onboarding");
+}
+
 export async function markOnboarded(): Promise<{
   success: boolean;
   error?: string;
