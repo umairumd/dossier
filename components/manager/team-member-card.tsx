@@ -22,6 +22,7 @@ export function TeamMemberCard({
   const shortLast = formatShortLastReport(stats?.lastSubmittedDate);
   return (
     <PersonCard
+      compact
       href={`/employees/${member.id}`}
       avatar={
         <MemberAvatar
@@ -39,7 +40,7 @@ export function TeamMemberCard({
             variant="badges"
             remote={member.is_remote}
             partTime={member.employment_type === "part_time"}
-            className="justify-center"
+            className="justify-center max-sm:justify-start"
           />
         ) : undefined
       }

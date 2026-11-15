@@ -508,7 +508,7 @@ export function AttendanceGrid({
           <p className="mb-1 text-[9px] font-semibold tracking-widest text-muted-foreground uppercase">
             Attendance
           </p>
-          <div className="grid grid-cols-11 gap-1">
+          <div className="grid grid-cols-10 gap-x-1 gap-y-2">
             {visibleDays.map((day) => {
               const date = dateString(day);
               const cell = monthCell(emp, day);
@@ -523,10 +523,23 @@ export function AttendanceGrid({
               );
               const openEditor = () =>
                 handleDayCellClick(emp.id, new Date(year, month - 1, day));
+              // The date under each block: without it a phone shows a row of
+              // letters with no way to tell which day is which.
+              const dayWrap = "flex min-w-0 flex-col items-center gap-0.5";
+              const dayLabel = (
+                <span
+                  className={cn(
+                    "text-[9px] leading-none tabular-nums text-muted-foreground",
+                    date === todayStr && "font-semibold text-foreground",
+                  )}
+                >
+                  {day}
+                </span>
+              );
 
               if (!emp.is_remote && !isReadOnly) {
                 return (
-                  <div key={day} className="contents" onClick={openEditor}>
+                  <div key={day} className={dayWrap} onClick={openEditor}>
                     <AttendanceCellPopover
                       profileId={emp.id}
                       orgId={emp.org_id || orgId}
@@ -537,6 +550,7 @@ export function AttendanceGrid({
                       isWeeklyOff={off}
                       triggerClassName={cn(cellClass, "h-auto cursor-pointer")}
                     />
+                    {dayLabel}
                   </div>
                 );
               }
@@ -550,7 +564,7 @@ export function AttendanceGrid({
 
               if (remoteEditable) {
                 return (
-                  <div key={day} className="contents" onClick={openEditor}>
+                  <div key={day} className={dayWrap} onClick={openEditor}>
                   <RemoteDayCellPopover
                     profileId={emp.id}
                     orgId={emp.org_id || orgId}
@@ -570,13 +584,15 @@ export function AttendanceGrid({
                     triggerLabel={cell.label}
                     triggerClassName={cn(cellClass, "cursor-pointer")}
                   />
+                  {dayLabel}
                   </div>
                 );
               }
 
               return (
-                <div key={day} className={cellClass} onClick={openEditor}>
-                  {cell.label}
+                <div key={day} className={dayWrap} onClick={openEditor}>
+                  <div className={cellClass}>{cell.label}</div>
+                  {dayLabel}
                 </div>
               );
             })}
@@ -584,7 +600,7 @@ export function AttendanceGrid({
         </div>
         <div className="mt-3 flex flex-col gap-2">
           <p className="text-[10px] font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase">
-            Stats This Month
+            Stats this month
           </p>
           <div
             className={cn(
@@ -655,7 +671,7 @@ export function AttendanceGrid({
           renderMobileCard(emp, summarizeOnSite(emp)),
         )}
         {remoteEmployees.length > 0 && (
-          <p className="label-eyebrow">Remote Employees</p>
+          <p className="label-eyebrow">Remote employees</p>
         )}
         {remoteEmployees.map((emp) =>
           renderMobileCard(emp, summarizeRemote(emp)),
