@@ -95,12 +95,8 @@ export async function TeamEmployeeProfile({
           employmentType={overview.employment_type}
           avatar={overview.avatar}
           avatarSize="2xl"
+          departmentNames={overview.department_names}
         />
-        {overview.department_names.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {overview.department_names.join(", ")}
-          </p>
-        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

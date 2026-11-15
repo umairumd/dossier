@@ -62,7 +62,14 @@ export default async function DailyReportPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="My Reports" />
+      <PageHeader
+        title="My Reports"
+        description={
+          profile && !profile.is_reporting
+            ? "You aren't expected to submit daily reports. Anything you wrote before stays here."
+            : undefined
+        }
+      />
 
       {/* People excluded from reporting keep their history (old links and
           comments still open here) but have nothing to write today. */}

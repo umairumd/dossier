@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/shared/form-field";
 import { createDepartment } from "@/lib/actions/admin/departments";
 import {
   validateDepartmentName,
@@ -74,18 +74,17 @@ export function CreateDepartmentDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <DialogBody>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="department-name">Name</Label>
+            <Field label="Name" htmlFor="department-name" error={fieldErrors.name}>
               <Input
                 id="department-name"
+                autoFocus
+                autoComplete="off"
+                placeholder="e.g. Marketing"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 aria-invalid={!!fieldErrors.name}
               />
-              {fieldErrors.name && (
-                <p className="text-sm text-destructive">{fieldErrors.name}</p>
-              )}
-            </div>
+            </Field>
           </DialogBody>
           <DialogFooter>
             <Button

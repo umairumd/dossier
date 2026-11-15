@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/shared/form-field";
 import {
   Select,
   SelectContent,
@@ -82,13 +82,12 @@ export function AssignShiftDialog({
         </DialogHeader>
 
         <DialogBody className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="shift-type">Shift type</Label>
+          <Field label="Shift type" htmlFor="shift-type">
             <Select
               value={shiftType}
               onValueChange={(value) => setShiftType(value as ShiftType)}
             >
-              <SelectTrigger id="shift-type">
+              <SelectTrigger id="shift-type" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -101,12 +100,15 @@ export function AssignShiftDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Field>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="effective-from">Effective from</Label>
+          <Field
+            label="Effective from"
+            htmlFor="effective-from"
+            hint="Attendance from this date is judged against the new shift."
+          >
             <DateField id="effective-from" value={effectiveFrom} onChange={setEffectiveFrom} />
-          </div>
+          </Field>
         </DialogBody>
 
         <DialogFooter>

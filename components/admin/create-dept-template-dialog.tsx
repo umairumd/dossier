@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Field } from "@/components/shared/form-field";
 import {
   createTemplate,
   type TemplateFieldInput,
@@ -164,28 +165,24 @@ export function CreateDeptTemplateDialog({
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-1 flex-col gap-4 overflow-y-auto">
-            <div className="flex flex-col gap-1.5">
-              <Label>Template Name *</Label>
+            <Field label="Template name" htmlFor="dept-template-name">
               <Input
+                id="dept-template-name"
+                autoFocus
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="e.g. Design Daily Template"
+                placeholder="e.g. Design daily report"
               />
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <Label>
-                Description
-                <span className="ml-1 font-normal text-muted-foreground">
-                  (optional)
-                </span>
-              </Label>
+            <Field label="Description" htmlFor="dept-template-description" optional>
               <Input
+                id="dept-template-description"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="For the design team daily reports"
+                placeholder="For the design team's daily reports"
               />
-            </div>
+            </Field>
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">

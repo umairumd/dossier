@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/shared/form-field";
 import {
   Select,
   SelectContent,
@@ -110,23 +110,27 @@ export function EditDepartmentDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <DialogBody>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`department-name-${department.id}`}>Name</Label>
+            <Field label="Name" htmlFor={`department-name-${department.id}`} error={fieldErrors.name}>
               <Input
                 id={`department-name-${department.id}`}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 aria-invalid={!!fieldErrors.name}
               />
-              {fieldErrors.name && (
-                <p className="text-sm text-destructive">{fieldErrors.name}</p>
-              )}
-            </div>
+            </Field>
 
-            <div className="flex flex-col gap-1.5">
-              <Label>Manager</Label>
+            <Field
+              label="Manager"
+              htmlFor={`department-manager-${department.id}`}
+              hint={
+                managerNote ||
+                (managerCandidates.length === 0
+                  ? "No one has the Manager role yet. Give someone that role on the Employees page first."
+                  : undefined)
+              }
+            >
               <Select value={managerId} onValueChange={setManagerId}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id={`department-manager-${department.id}`} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -138,16 +142,7 @@ export function EditDepartmentDialog({
                   ))}
                 </SelectContent>
               </Select>
-              {managerNote && (
-                <p className="text-xs text-muted-foreground">{managerNote}</p>
-              )}
-              {!managerNote && managerCandidates.length === 0 && (
-                <p className="text-xs text-muted-foreground">
-                  No one has the Manager role yet. Give someone that role on
-                  the Employees page first.
-                </p>
-              )}
-            </div>
+            </Field>
           </DialogBody>
           <DialogFooter>
             <Button

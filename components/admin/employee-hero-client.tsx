@@ -3,6 +3,7 @@ import { AwardItemDialog } from "@/components/admin/award-item-dialog";
 import { ExportRecordDialog } from "@/components/admin/export-record-dialog";
 import type { AwardedItem } from "@/lib/supabase/queries/admin/awards";
 import { ProfileHeader } from "@/components/shared/profile-header";
+import { getRoleLabel } from "@/lib/helpers/role-labels";
 import type { DepartmentOption } from "@/types/department";
 import type { EmployeeListItem } from "@/types/employee";
 import type { ReportTemplate } from "@/types/template";
@@ -51,6 +52,15 @@ export function EmployeeHeroClient({
           employmentType={employmentType}
           avatar={avatar}
           avatarSize="2xl"
+          departmentNames={employee.department_names}
+          roleBadge={getRoleLabel(employee.role)}
+          notes={[
+            employee.status === "invited" ? "Invited, hasn't signed in yet" : null,
+            employee.status === "disabled" ? "Deactivated" : null,
+            employee.status === "archived" ? "Archived" : null,
+            employee.is_reporting ? null : "Not in daily reports",
+            employee.exclude_from_attendance ? "Not in attendance" : null,
+          ].filter((note): note is string => Boolean(note))}
         />
       </div>
 

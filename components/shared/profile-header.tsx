@@ -19,6 +19,8 @@ export function ProfileHeader({
   avatarSize = "lg",
   roleLabel,
   joinedLabel,
+  roleBadge,
+  notes,
   interactive,
   onCustomise,
   onCustomisePrefetch,
@@ -33,6 +35,10 @@ export function ProfileHeader({
   avatarSize?: "md" | "lg" | "xl" | "2xl";
   roleLabel?: string;
   joinedLabel?: string;
+  /** Profile pages: the person's role, shown as the first badge. */
+  roleBadge?: string;
+  /** Profile pages: short facts worth a badge ("Invited", "Not in daily reports"). */
+  notes?: string[];
   interactive?: boolean;
   /** Settings only: the avatar opens Customise buddy. */
   onCustomise?: () => void;
@@ -97,9 +103,6 @@ export function ProfileHeader({
             {name}
           </h2>
           {showDetailPills && roleLabel && <RoleChip label={roleLabel} />}
-          {!showDetailPills && (
-            <PersonTags remote={isRemote} partTime={employmentType === "part_time"} />
-          )}
         </div>
         {showDetailPills ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -118,11 +121,21 @@ export function ProfileHeader({
           </div>
         ) : (
           <>
-            {designation && (
+            {(designation || departmentNames?.length) && (
               <p className="truncate text-sm text-muted-foreground">
-                {designation}
+                {[designation, departmentNames?.join(", ")].filter(Boolean).join(" · ")}
               </p>
             )}
+            {/* Words, not letter codes: a profile has the room. */}
+            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
+              {roleBadge && <Badge variant="neutral">{roleBadge}</Badge>}
+              <PersonTags variant="badges" remote={isRemote} partTime={employmentType === "part_time"} />
+              {notes?.map((note) => (
+                <Badge key={note} variant="outline" className="text-muted-foreground">
+                  {note}
+                </Badge>
+              ))}
+            </div>
           </>
         )}
       </div>
