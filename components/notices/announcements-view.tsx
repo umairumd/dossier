@@ -10,6 +10,16 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { RichText } from "@/components/shared/rich-text";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -76,6 +86,7 @@ export function AnnouncementsView({
   const [composeOpen, setComposeOpen] = useState(false);
   const [seenBy, setSeenBy] = useState<Notice | null>(null);
   const [editing, setEditing] = useState<Notice | null>(null);
+  const [removing, setRemoving] = useState<Notice | null>(null);
   const [acked, setAcked] = useState<string[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -93,7 +104,12 @@ export function AnnouncementsView({
   const lookups = { departmentNames: new Map(Object.entries(departmentNames)) };
   const isPinned = (notice: Notice) => Boolean(notice.pinnedUntil && notice.pinnedUntil >= today);
   const needsMe = (notice: Notice) =>
-    notice.requiresAck && notice.createdBy !== viewerId && !notice.acknowledgedAt && !acked.includes(notice.id);
+    notice.requiresAck &&
+    notice.createdBy !== viewerId &&
+    // Owners and admins see every post; only ask those it was sent to.
+    notice.addressedToMe !== false &&
+    !notice.acknowledgedAt &&
+    !acked.includes(notice.id);
   const newest = (a: Notice, b: Notice) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "");
 
   const filtered = notices.filter((notice) =>
@@ -142,7 +158,8 @@ export function AnnouncementsView({
         : "Personal, to you"
       : describeAudience(notice.audiences, lookups);
     const stats = manage ? progress[notice.id] : undefined;
-    const iConfirmed = notice.requiresAck && !mine && !needsMe(notice);
+    const iConfirmed =
+      notice.requiresAck && !mine && (Boolean(notice.acknowledgedAt) || acked.includes(notice.id));
     return (
       <li
         key={notice.id}
@@ -193,12 +210,12 @@ export function AnnouncementsView({
                   <MoreHorizontal className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-44">
                 {personal ? null : <DropdownMenuItem onSelect={() => setEditing(notice)}>Edit</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => setSeenBy(notice)}>
                   {notice.requiresAck ? "Who acknowledged" : "Who has seen it"}
                 </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onSelect={() => remove(notice.id)}>
+                <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(notice)}>
                   Remove
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -326,6 +343,33 @@ export function AnnouncementsView({
           if (!open) setEditing(null);
         }}
       />
+      <AlertDialog
+        open={removing != null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this {removing?.kind === "personal" ? "notice" : "announcement"}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              “{removing?.title}” will disappear from Announcements and from Home for everyone it was sent to.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (removing) remove(removing.id);
+                setRemoving(null);
+              }}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <SeenByDialog
         noticeId={seenBy?.id ?? null}
         title={seenBy?.title ?? ""}

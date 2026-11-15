@@ -206,7 +206,7 @@ export const getDepartmentDetail = cache(
     const { data: memberships, error: membersError } = await supabase
       .from("profile_departments")
       .select(
-        "profiles(id, full_name, designation, is_remote, employment_type, is_active, archived_at, has_onboarded, is_reporting, avatar)",
+        "profiles(id, full_name, designation, is_remote, employment_type, is_active, archived_at, has_onboarded, is_reporting, avatar, created_at)",
       )
       .eq("department_id", departmentId);
 
@@ -225,7 +225,10 @@ export const getDepartmentDetail = cache(
       has_onboarded: boolean;
       is_reporting: boolean;
       avatar: unknown | null;
+      created_at: string;
     };
+    // Joining dates: a person only counts on days from the day they joined.
+    const joinedOn = new Map<string, string>();
 
     const members: DepartmentMember[] = [];
     for (const row of memberships ?? []) {
@@ -237,6 +240,7 @@ export const getDepartmentDetail = cache(
       if (!profile || profile.archived_at || !profile.is_active) {
         continue;
       }
+      joinedOn.set(profile.id, profile.created_at.slice(0, 10));
       members.push({
         id: profile.id,
         full_name: profile.full_name,
@@ -309,7 +313,19 @@ export const getDepartmentDetail = cache(
         members.length,
         settings.workingDays,
         settings.timezone,
-      );
+      ).map((point) => {
+        const expected = members.filter(
+          (member) => (joinedOn.get(member.id) ?? "") <= point.date,
+        ).length;
+        return {
+          ...point,
+          expected,
+          completionPercentage:
+            expected === 0
+              ? 0
+              : Math.min(100, Math.round(((point.submitted ?? 0) / expected) * 100)),
+        };
+      });
     }
 
     const managerEmbed = department.manager as unknown as

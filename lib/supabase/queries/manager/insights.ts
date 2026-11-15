@@ -240,7 +240,9 @@ export const getTeamInsights = cache(async (): Promise<TeamInsights> => {
     .sort((a, b) => b.streak - a.streak)
     .slice(0, LEADERBOARD_SIZE);
 
-  const frequentlyMissing = [...standings]
+  // Only people who have missed something, and not someone who has just joined.
+  const frequentlyMissing = standings
+    .filter((member) => member.completionPercentage < 100 && member.expectedWorkingDays > 1)
     .sort((a, b) => a.completionPercentage - b.completionPercentage)
     .slice(0, LEADERBOARD_SIZE);
 

@@ -146,11 +146,13 @@ export const getAnnouncementsFeed = cache(async (): Promise<Notice[]> => {
     .limit(80);
   const leader = me.role === "owner" || me.role === "admin";
   const notices = await hydrate((data ?? []) as NoticeRow[], me.id);
-  return notices.filter((notice) =>
-    notice.kind === "personal"
-      ? notice.targetProfileId === me.id || notice.createdBy === me.id
-      : leader || notice.createdBy === me.id || addressedTo(notice, me),
-  );
+  return notices
+    .map((notice) => ({ ...notice, addressedToMe: addressedTo(notice, me) }))
+    .filter((notice) =>
+      notice.kind === "personal"
+        ? notice.targetProfileId === me.id || notice.createdBy === me.id
+        : leader || notice.createdBy === me.id || notice.addressedToMe,
+    );
 });
 
 /** Personal notices sent to someone, for their profile (RLS limits who sees them). */

@@ -29,6 +29,8 @@ export interface Notice {
   seenAt: string | null;
   dismissedAt: string | null;
   acknowledgedAt: string | null;
+  /** False when the viewer only sees it as an owner or admin; unset elsewhere. */
+  addressedToMe?: boolean;
 }
 
 export type NoticeRuleKey =
