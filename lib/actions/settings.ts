@@ -46,9 +46,18 @@ export async function updateOwnProfile(
 
   const { data: before } = await supabase
     .from("profiles")
-    .select("full_name, date_of_birth, organization_id")
+    .select("full_name, date_of_birth, organization_id, role")
     .eq("id", user.id)
     .maybeSingle();
+
+  // A birthday is set once. After that only an owner or admin changes it
+  // (the database enforces the same rule), so a later value is left out
+  // here rather than failing the whole save.
+  const canChangeDob =
+    !before?.date_of_birth || before.role === "owner" || before.role === "admin";
+  if (!canChangeDob) {
+    delete update.date_of_birth;
+  }
 
   const { error } = await supabase
     .from("profiles")
