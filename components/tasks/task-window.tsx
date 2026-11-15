@@ -19,6 +19,16 @@ import {
   PropertyChip,
   type PickPerson,
 } from "@/components/tasks/task-pickers";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -312,6 +322,7 @@ export function TaskWindow({
   const [task, setTask] = useState<TaskDetail | null>(() => getCachedTask(taskId));
   const [missing, setMissing] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [editingDetails, setEditingDetails] = useState(false);
@@ -464,6 +475,7 @@ export function TaskWindow({
               <Link2 className="size-4" />
             </Button>
             {can.archive ? (
+              <>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" aria-label="More" className="size-8">
@@ -473,22 +485,42 @@ export function TaskWindow({
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
                     variant="destructive"
-                    onSelect={() =>
-                      startTransition(async () => {
-                        const result = await archiveTask(taskId);
-                        if (!result.success) toast.error(result.error);
-                        else {
-                          toast.success("Task archived.");
-                          dirty.current = true;
-                          close();
-                        }
-                      })
-                    }
+                    onSelect={() => setConfirmArchive(true)}
                   >
                     Archive task
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+              <AlertDialog open={confirmArchive} onOpenChange={setConfirmArchive}>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Archive this task?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      It leaves the board for everyone on it, along with its subtasks and comments.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      variant="destructive"
+                      onClick={() =>
+                        startTransition(async () => {
+                          const result = await archiveTask(taskId);
+                          if (!result.success) toast.error(result.error);
+                          else {
+                            toast.success("Task archived.");
+                            dirty.current = true;
+                            close();
+                          }
+                        })
+                      }
+                    >
+                      Archive
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              </>
             ) : null}
             <Button variant="ghost" size="icon" aria-label="Close" onClick={close} className="size-8">
               <X className="size-4" />

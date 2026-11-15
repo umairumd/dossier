@@ -10,7 +10,7 @@ import {
 } from "@/components/shared/data-list";
 import type { SegmentedOption } from "@/components/shared/segmented-filter";
 import { LocalTime } from "@/components/shared/local-time";
-import { PersonTags } from "@/components/shared/person-tags";
+import { PersonTagLegend, PersonTags } from "@/components/shared/person-tags";
 import { ReportDetailSheet } from "@/components/manager/report-detail-sheet";
 import { SubmissionStatusBadge } from "@/components/manager/submission-status-badge";
 import {
@@ -200,6 +200,7 @@ export function ReportRoster({
           </Fragment>
         ))}
       </DataList>
+      <PersonTagLegend tags={["manager", "remote", "part_time"]} className="mt-3 px-1" />
 
       <ReportDetailSheet
         members={submitted}

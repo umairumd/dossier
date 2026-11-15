@@ -8,7 +8,7 @@ import { DataList, DataListRow, PersonCell } from "@/components/shared/data-list
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
 import { SegmentedFilter, type SegmentedOption } from "@/components/shared/segmented-filter";
-import { PersonTags } from "@/components/shared/person-tags";
+import { PersonTagLegend, PersonTags } from "@/components/shared/person-tags";
 import { getRoleLabel } from "@/lib/helpers/role-labels";
 import type { DepartmentOption } from "@/types/department";
 import type { EmployeeListItem, EmployeeStatus } from "@/types/employee";
@@ -213,6 +213,7 @@ export function EmployeeList({
           })}
         </DataList>
       )}
+      {filtered.length > 0 ? <PersonTagLegend tags={["remote", "part_time"]} className="px-1" /> : null}
     </div>
   );
 }
