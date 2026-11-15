@@ -131,7 +131,7 @@ export async function inviteEmployee(
   // The signup trigger (handle_new_user) already created a baseline
   // profile (role='member'); this applies the role and name the admin
   // chose. Department assignment is a separate action.
-  // Shift is NOT assigned here — use Assign Shift on the employee detail
+  // Shift is NOT assigned here — use Assign shift on the employee detail
   // page after invite.
   const { error: profileError } = await supabase
     .from("profiles")

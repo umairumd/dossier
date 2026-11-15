@@ -139,7 +139,7 @@ export function EmployeeActionsMenu({
     delete: {
       title: "Permanently delete this employee?",
       description: `This removes ${employee.full_name}'s account and every report they've ever submitted. This cannot be undone, and their email address will become available to invite again.`,
-      confirmLabel: "Delete Permanently",
+      confirmLabel: "Delete permanently",
       confirmVariant: "destructive",
       action: () => permanentlyDeleteEmployee(employee.id),
       successMessage: "Employee permanently deleted.",
@@ -275,7 +275,7 @@ export function EmployeeActionsMenu({
                   disabled={isSelf}
                 >
                   <Trash2 className="size-4" />
-                  Delete Permanently
+                  Delete permanently
                 </DropdownMenuItem>
               </>
             )}
@@ -333,7 +333,7 @@ export function EmployeeActionsMenu({
               onClick={handleConfirm}
               disabled={isPending}
             >
-              {isPending ? "Working..." : currentConfig?.confirmLabel}
+              {isPending ? "Working…" : currentConfig?.confirmLabel}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

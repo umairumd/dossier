@@ -24,7 +24,7 @@ const ROUTE_LABELS: Record<string, string> = {
   birthdays: "Birthdays",
   "team-reports": "Team Reports",
   team: "Team Members",
-  "missing-reports": "Missing Reports",
+  "missing-reports": "Missing reports",
   new: "New",
 };
 

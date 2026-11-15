@@ -125,7 +125,7 @@ export function AssignSupervisorsDialog({
             Cancel
           </Button>
           <Button type="button" onClick={handleSave} disabled={isPending}>
-            {isPending ? "Saving..." : "Save"}
+            {isPending ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

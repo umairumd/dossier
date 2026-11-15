@@ -182,7 +182,7 @@ export function ActivityPageClient({
           <FilterSearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search by person..."
+            placeholder="Search by person…"
           />
         }
         filters={[

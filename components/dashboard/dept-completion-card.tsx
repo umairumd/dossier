@@ -160,7 +160,7 @@ export function DeptCompletionCard({
           >
             {departments.map((dept) => {
               const isUnassigned = dept.departmentId === "__unassigned__";
-              const name = isUnassigned ? "No Department" : dept.departmentName;
+              const name = isUnassigned ? "No department" : dept.departmentName;
 
               if (
                 isUnassigned &&

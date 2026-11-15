@@ -93,7 +93,7 @@ export function DepartmentActionsMenu({
     delete: {
       title: "Permanently delete this department?",
       description: `This removes ${department.name} from the system entirely. This cannot be undone.`,
-      confirmLabel: "Delete Permanently",
+      confirmLabel: "Delete permanently",
       confirmVariant: "destructive",
       action: () => permanentlyDeleteDepartment(department.id),
       successMessage: "Department permanently deleted.",
@@ -192,7 +192,7 @@ export function DepartmentActionsMenu({
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="size-4" />
-                Delete Permanently
+                Delete permanently
               </DropdownMenuItem>
             </>
           )}
@@ -224,7 +224,7 @@ export function DepartmentActionsMenu({
               onClick={handleConfirm}
               disabled={isPending}
             >
-              {isPending ? "Working..." : currentConfig?.confirmLabel}
+              {isPending ? "Working…" : currentConfig?.confirmLabel}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -249,7 +249,7 @@ export function DepartmentActionsMenu({
               onClick={handleForceArchive}
               disabled={isPending}
             >
-              {isPending ? "Working..." : "Archive Anyway"}
+              {isPending ? "Working…" : "Archive anyway"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

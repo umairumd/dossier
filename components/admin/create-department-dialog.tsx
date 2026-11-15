@@ -97,7 +97,7 @@ export function CreateDepartmentDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Creating..." : "Create Department"}
+              {isPending ? "Creating…" : "Create department"}
             </Button>
           </DialogFooter>
         </form>

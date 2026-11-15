@@ -119,7 +119,7 @@ export function AssignShiftDialog({
             Cancel
           </Button>
           <Button type="button" onClick={handleSave} disabled={isPending}>
-            {isPending ? "Saving..." : "Assign Shift"}
+            {isPending ? "Saving…" : "Assign shift"}
           </Button>
         </DialogFooter>
       </DialogContent>

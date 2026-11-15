@@ -383,7 +383,7 @@ export function DynamicReportForm({
       {isPending ? (
         <>
           <Loader2 className="mr-2 size-4 animate-spin" />
-          {isEditMode ? "Saving..." : "Submitting..."}
+          {isEditMode ? "Saving…" : "Submitting…"}
         </>
       ) : isEditMode ? (
         "Save changes"

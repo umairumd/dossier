@@ -248,7 +248,7 @@ export function OrgDailyReports({
       );
       departmentSections.push({
         id: UNASSIGNED_ID,
-        name: "No Department Assigned",
+        name: "No department assigned",
         managerId: undefined,
         total,
         submitted,

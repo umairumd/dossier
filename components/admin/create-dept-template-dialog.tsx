@@ -250,7 +250,7 @@ export function CreateDeptTemplateDialog({
                   Creating...
                 </>
               ) : (
-                "Create Template"
+                "Create template"
               )}
             </Button>
           </DialogFooter>

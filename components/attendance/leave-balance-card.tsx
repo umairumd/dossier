@@ -328,7 +328,7 @@ export function LeaveBalanceCard({
               onClick={handleInitialize}
               disabled={isPending || !orgId}
             >
-              {isPending ? "Initializing..." : "Initialize"}
+              {isPending ? "Initializing…" : "Initialize"}
             </Button>
           )}
         </CardContent>
@@ -544,7 +544,7 @@ export function LeaveBalanceCard({
           >
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle>Adjust Leave Balance</DialogTitle>
+                <DialogTitle>Adjust leave balance</DialogTitle>
                 <DialogDescription>
                   This adjustment will be logged with your name and reason.
                 </DialogDescription>
@@ -600,7 +600,7 @@ export function LeaveBalanceCard({
                   disabled={!canSubmit}
                   onClick={handleAdjust}
                 >
-                  {isPending ? "Saving..." : "Save Adjustment"}
+                  {isPending ? "Saving…" : "Save adjustment"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -734,7 +734,7 @@ function ContractStartDialogs({
               disabled={isPending || !/^\d{4}-\d{2}$/.test(monthValue)}
               onClick={onPreview}
             >
-              {isPending ? "Checking..." : "Continue"}
+              {isPending ? "Checking…" : "Continue"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -801,7 +801,7 @@ function ContractStartDialogs({
               disabled={isPending || !preview}
               onClick={onConfirm}
             >
-              {isPending ? "Saving..." : "Save"}
+              {isPending ? "Saving…" : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>

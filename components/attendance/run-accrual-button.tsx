@@ -102,7 +102,7 @@ export function RunAccrualButton({
         onClick={() => setConfirmOpen(true)}
         disabled={isPending}
       >
-        {isPending ? "Running..." : "Credit Monthly Leaves"}
+        {isPending ? "Running…" : "Credit monthly leaves"}
       </Button>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

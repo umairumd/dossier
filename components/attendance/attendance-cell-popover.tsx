@@ -321,7 +321,7 @@ export function AttendanceCellPopover({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Add a note..."
+              placeholder="Add a note…"
               className="resize-none text-xs"
             />
           </div>
@@ -342,7 +342,7 @@ export function AttendanceCellPopover({
               onClick={handleSave}
               disabled={isPending}
             >
-              {isPending ? "Saving..." : "Save"}
+              {isPending ? "Saving…" : "Save"}
             </Button>
           </div>
         </div>

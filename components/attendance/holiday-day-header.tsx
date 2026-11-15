@@ -230,7 +230,7 @@ export function HolidayDayHeader({
                 disabled={isPending}
                 onClick={handleRemove}
               >
-                {isPending ? "Removing…" : "Remove Holiday"}
+                {isPending ? "Removing…" : "Remove holiday"}
               </Button>
               <div className="flex gap-2">
                 <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
@@ -275,7 +275,7 @@ export function HolidayDayHeader({
             <AlertDialogFooter>
               <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
               <Button disabled={isPending} onClick={handleMark}>
-                {isPending ? "Marking…" : "Mark Holiday"}
+                {isPending ? "Marking…" : "Mark holiday"}
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>

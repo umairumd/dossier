@@ -44,7 +44,7 @@ export function DepartmentDetailActions({
     variant === "edit"
       ? "Edit"
       : variant === "assign-manager"
-        ? "Assign Manager"
+        ? "Assign manager"
         : "Change";
 
   return (

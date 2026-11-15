@@ -167,7 +167,7 @@ export function TemplateActionsMenu({
                 );
               }}
             >
-              {isPending ? "Working..." : config?.label}
+              {isPending ? "Working…" : config?.label}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

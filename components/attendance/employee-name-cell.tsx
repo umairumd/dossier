@@ -79,7 +79,7 @@ export function EmployeeNameCell({
             </div>
 
             <Button variant="outline" size="sm" className="w-full" asChild>
-              <Link href={`${profileBasePath}/${id}`}>View Profile</Link>
+              <Link href={`${profileBasePath}/${id}`}>View profile</Link>
             </Button>
           </div>
         </PopoverContent>

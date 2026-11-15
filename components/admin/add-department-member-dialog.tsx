@@ -109,7 +109,7 @@ export function AddDepartmentMemberDialog({
               type="submit"
               disabled={isPending || candidates.length === 0}
             >
-              {isPending ? "Adding..." : "Add Member"}
+              {isPending ? "Adding…" : "Add member"}
             </Button>
           </DialogFooter>
         </form>

@@ -202,7 +202,7 @@ export function EditEmployeeDialog({
 
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`edit-dob-${employee.id}`}>
-                  Date of Birth
+                  Date of birth
                   <span className="ml-1 text-xs font-normal text-muted-foreground">
                     (optional)
                   </span>
@@ -285,7 +285,7 @@ export function EditEmployeeDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving..." : "Save Changes"}
+              {isPending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>
         </form>

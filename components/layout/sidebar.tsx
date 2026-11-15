@@ -103,7 +103,10 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="-mx-1.5 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-1.5 pt-3">
+      {/* The links fade out at the bottom edge, so a cut-off list reads as
+          "there is more below" instead of looking like the end. The bottom
+          padding keeps the last link clear of the fade once scrolled down. */}
+      <div className="-mx-1.5 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-1.5 pt-3 pb-7 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]">
         <NavLinks sections={mainSections} collapsed={collapsed} />
       </div>
 

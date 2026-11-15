@@ -182,7 +182,7 @@ export function InvitationActionsMenu({
                 handleDelete();
               }}
             >
-              {isPending ? "Deleting..." : "Delete"}
+              {isPending ? "Deleting…" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

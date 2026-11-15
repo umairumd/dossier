@@ -71,7 +71,7 @@ export function ReportSearch({
       <div className="relative">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search your reports..."
+          placeholder="Search your reports…"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="px-9"

@@ -352,7 +352,7 @@ export function RemoteDayCellPopover({
                     disabled={isPending}
                     onClick={handleViewReport}
                   >
-                    {isPending ? "Loading…" : "View Report"}
+                    {isPending ? "Loading…" : "View report"}
                   </Button>
                 )}
               </div>
