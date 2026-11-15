@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/helpers/activity-log";
 import { isValidDateString, todayInTimezone } from "@/lib/helpers/dates";
 import { matchesHandbookAudience, normaliseAudiences } from "@/lib/handbook/audience";
+import { after } from "next/server";
+import { emailNoticeRecipients } from "@/lib/notices/email";
 import { createNotification } from "@/lib/notifications/create";
 import { notifyGrouped } from "@/lib/notifications/grouped";
 import { getPostingRights, loadAudiencePool } from "@/lib/notices/server";
@@ -153,6 +155,24 @@ export async function postNotice(input: PostNoticeInput): Promise<Result<{ id: s
       title: () => (kind === "personal" ? `${author} sent you a notice` : title),
       body: () => (kind === "personal" ? title : `Posted by ${author}`),
     });
+  }
+
+  // Email only what asks for "I understand", after the response is sent so
+  // posting stays quick.
+  if (kind === "personal" || input.requiresAck) {
+    const people = pool
+      .filter((person) => recipients.includes(person.id))
+      .map((person) => ({ id: person.id, full_name: person.full_name ?? null }));
+    after(() =>
+      emailNoticeRecipients(admin, {
+        noticeId: inserted.id,
+        kind,
+        title,
+        authorName: author,
+        organizationId: orgId,
+        recipients: people,
+      }),
+    );
   }
 
   const target = targetId ? pool.find((person) => person.id === targetId) : null;

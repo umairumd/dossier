@@ -5,6 +5,9 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * Password recovery / email confirm exchange (official Supabase SSR pattern).
  *
+ * Recovery links are passed on to /reset-password/confirm without being
+ * used, so a link preview or mail scanner can't spend the one-time token.
+ *
  * Update Supabase Authentication → Email Templates → Reset Password to:
  *   <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password">
  *     Reset password
@@ -55,6 +58,15 @@ export async function GET(request: NextRequest) {
       },
     },
   );
+
+  // A reset link is not spent by opening it: mail apps and scanners fetch
+  // links to preview them. Hand it to a page whose Continue button spends it.
+  if (token_hash && type === "recovery" && /^[A-Za-z0-9_-]{16,200}$/.test(token_hash)) {
+    const continueUrl = new URL("/reset-password/confirm", request.url);
+    continueUrl.search = "";
+    continueUrl.searchParams.set("token", token_hash);
+    return NextResponse.redirect(continueUrl);
+  }
 
   if (token_hash && type) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash });

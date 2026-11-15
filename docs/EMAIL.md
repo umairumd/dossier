@@ -110,3 +110,22 @@ password reset links.
 `email_log` has one row per attempt: recipient, type, status (`sent`,
 `failed`, `skipped_cap`, `skipped_config`), the provider id and any error.
 Owners and admins can read it; only the server writes it.
+
+## Notices that need acknowledging
+
+When an announcement is posted with "Must acknowledge" on, or a personal
+notice is sent, each recipient gets one email with a "Read and confirm"
+button (`lib/notices/email.ts`). Nothing else about announcements is emailed.
+
+- Priority is `normal`, so on a day that has reached `EMAIL_DAILY_CAP` these
+  are skipped and invitations still go out.
+- Each person is emailed about a notice once (`dedupeKey`).
+- A post that reaches more than 40 people is not emailed at all, so one
+  company-wide post can't spend the day's allowance.
+
+## Password reset links
+
+The reset email still comes from Supabase Auth and still points at
+`/auth/confirm?token_hash=…&type=recovery`. That route no longer uses the
+token: it passes it to `/reset-password/confirm`, where pressing Continue
+does. Mail apps and link previews that open the link can't spend it.

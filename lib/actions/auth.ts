@@ -56,6 +56,28 @@ export async function acceptInvite(formData: FormData): Promise<void> {
   redirect("/onboarding");
 }
 
+/**
+ * Spends a password reset link's one-time token and starts the session.
+ * Called only from the Continue button on /reset-password/confirm, never by
+ * opening the link, so link previews and mail scanners can't use it up.
+ */
+export async function confirmPasswordReset(formData: FormData): Promise<void> {
+  const failed = `/reset-password?error=${encodeURIComponent("This reset link has expired or is invalid.")}`;
+  const token = formData.get("token");
+  if (typeof token !== "string" || !INVITE_TOKEN.test(token)) {
+    redirect(failed);
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: token });
+  if (error) {
+    redirect(failed);
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/reset-password");
+}
+
 export async function markOnboarded(): Promise<{
   success: boolean;
   error?: string;
