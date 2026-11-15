@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
+import { OrgNowProvider } from "@/components/mascot/use-org-now";
 import { updateLastSeen } from "@/lib/actions/profile";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { getOrganizationName } from "@/lib/supabase/queries/organization";
@@ -14,6 +15,11 @@ const LAST_SEEN_THROTTLE_MS = 5 * 60 * 1000;
 function lastSeenIsStale(lastSeenAt: string | null | undefined): boolean {
   if (!lastSeenAt) return true;
   return Date.now() - new Date(lastSeenAt).getTime() > LAST_SEEN_THROTTLE_MS;
+}
+
+/** The server's clock for this request, read once per render of the layout. */
+function serverClock(): number {
+  return Date.now();
 }
 
 export default async function AppLayout({
@@ -50,5 +56,11 @@ export default async function AppLayout({
     void updateLastSeen(profile.id);
   }
 
-  return <AppShell profile={profile}>{children}</AppShell>;
+  // One instant for the first render of every clock on the page, so the
+  // server's HTML and the browser's first render agree (see useOrgNow).
+  return (
+    <OrgNowProvider serverNow={serverClock()}>
+      <AppShell profile={profile}>{children}</AppShell>
+    </OrgNowProvider>
+  );
 }
