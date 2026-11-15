@@ -7,7 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Dossier",
+  title: { default: "Dossier", template: "%s · Dossier" },
   description: "Internal operations platform for Inoma Digital.",
   icons: {
     icon: "/favicon.ico",

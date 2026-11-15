@@ -28,6 +28,8 @@ import {
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 
+export const metadata = { title: "Handbook" };
+
 export default async function HandbookPage({
   searchParams,
 }: {

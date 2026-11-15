@@ -50,6 +50,8 @@ function MemberGrid({
   );
 }
 
+export const metadata = { title: "Team Members" };
+
 export default async function TeamMembersPage() {
   const profile = await getCurrentProfileWithDepartment();
 

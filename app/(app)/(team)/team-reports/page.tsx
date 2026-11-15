@@ -39,6 +39,8 @@ function countIn(members: TeamMemberReport[], reportDate: string, workingDays: n
   };
 }
 
+export const metadata = { title: "Team Reports" };
+
 export default async function TeamReportsPage({
   searchParams,
 }: {

@@ -6,6 +6,8 @@ import { InvitationList } from "@/components/admin/invitation-list";
 import { InviteEmployeeDialog } from "@/components/admin/invite-employee-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 
+export const metadata = { title: "Invitations" };
+
 export default async function InvitationsPage() {
   const [employees, allDepartments, orgName, profile] = await Promise.all([
     getAllEmployees(),

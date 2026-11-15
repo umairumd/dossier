@@ -21,6 +21,8 @@ import { PageHeader } from "@/components/shared/page-header";
 import { getMyAttendanceHistory } from "@/lib/supabase/queries/home";
 import { FigureStrip } from "@/components/shared/figure-strip";
 
+export const metadata = { title: "Settings" };
+
 export default async function SettingsPage() {
   const [profile, email, statsRows, settings, attendanceRows] =
     await Promise.all([

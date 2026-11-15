@@ -308,7 +308,14 @@ export function OrgDailyReports({
       {members.length === 0 ? (
         <EmptyState title="No employees in the organization yet." />
       ) : shownSections.length === 0 ? (
-        <EmptyState size="sm" title="No one matches your filters." />
+        <EmptyState
+          size="sm"
+          title={
+            isOffDay && !query.trim() && statusFilter === "all"
+              ? "No voluntary reports today."
+              : "No one matches your filters."
+          }
+        />
       ) : (
         <ReportRoster
           sections={shownSections.map((section) => {

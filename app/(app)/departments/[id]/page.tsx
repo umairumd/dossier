@@ -36,6 +36,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
 import type { DepartmentListItem } from "@/types/department";
 
+export const metadata = { title: "Department" };
+
 export default async function DepartmentDetailPage({
   params,
 }: {

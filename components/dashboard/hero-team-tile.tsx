@@ -141,7 +141,7 @@ export function HeroTeamTile({
     wide ? { gridTemplateRows: `repeat(${Math.ceil(count / 2)}, auto)` } : undefined;
   const everyoneIn = members.length > 0 && missing.length === 0 && expected > 0;
   const allAway = expected === 0 && away.length > 0;
-  const inLabel = formatInCount(submitted.length, expected, away.length);
+  const inLabel = formatInCount(submitted.length, expected, away.length, { orgOffDay });
   const summaryBits = [
     missing.length > 0 ? `${missing.length} missing` : null,
     away.length > 0 ? `${away.length} away` : null,
@@ -301,6 +301,12 @@ export function HeroTeamTile({
                     </button>
                   )}
                 </div>
+              ) : allAway ? (
+                <p className="text-sm text-muted-foreground">
+                  {orgOffDay
+                    ? "Nobody is expected to report today. Voluntary reports will show here."
+                    : "Everyone is away today."}
+                </p>
               ) : null}
               <div className="flex-1" />
             </div>
@@ -359,7 +365,7 @@ export function HeroTeamView({
   const shown = expanded ? submitted : submitted.slice(0, 5);
   const more = submitted.length - shown.length;
   const deadlineText = orgOffDay ? null : deadlineCopy(progress.minutesLeft, progress.pastDue);
-  const inLabel = formatInCount(submitted.length, expected, away.length);
+  const inLabel = formatInCount(submitted.length, expected, away.length, { orgOffDay });
   const allAway = expected === 0 && away.length > 0;
 
   return (

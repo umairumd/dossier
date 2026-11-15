@@ -97,7 +97,9 @@ export async function AppShell({
           notifications={notifications}
         />
         <main className="isolate flex-1 p-4 md:p-6">
-          <div className="mx-auto max-w-5xl">
+          {/* A page that needs the room (the attendance grid) marks its root
+              with data-page-wide and gets the whole panel. */}
+          <div className="mx-auto max-w-5xl has-[[data-page-wide]]:max-w-none">
             <SignedInBuddyProvider userId={profile.id} avatar={profile.avatar}>
               <BuddyDialogProvider>{children}</BuddyDialogProvider>
             </SignedInBuddyProvider>

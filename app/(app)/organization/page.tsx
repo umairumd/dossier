@@ -20,6 +20,8 @@ import { OrgAttendanceForm } from "@/components/admin/org-attendance-form";
 import { OrgNoticesForm } from "@/components/admin/org-notices-form";
 import { getNoticeRules } from "@/lib/supabase/queries/notices";
 
+export const metadata = { title: "Organization" };
+
 export default async function OrganizationSettingsPage() {
   const [profile, settings, orgName, templates, attendanceSettings, handbookDocs, noticeRules] =
     await Promise.all([

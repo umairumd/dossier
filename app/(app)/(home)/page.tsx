@@ -4,6 +4,8 @@ import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard";
 import { ManagerDashboard } from "@/components/dashboard/manager-dashboard";
 import { parseHeroPanel } from "@/components/dashboard/hero-controller";
 
+export const metadata = { title: "Home" };
+
 export default async function DashboardPage({
   searchParams,
 }: {

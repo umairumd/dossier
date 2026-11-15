@@ -10,6 +10,8 @@ const ROUTE_LABELS: Record<string, string> = {
   departments: "Departments",
   invitations: "Invitations",
   activity: "Activity",
+  tasks: "Tasks",
+  announcements: "Announcements",
   organization: "Organization",
   templates: "Report Templates",
   handbook: "Handbook",
