@@ -1,8 +1,8 @@
 "use client";
 
+import { PersonTags } from "@/components/shared/person-tags";
 import Link from "next/link";
 import { MemberAvatar } from "@/components/shared/member-avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -75,14 +75,7 @@ export function EmployeeNameCell({
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              <Badge variant="secondary" className="text-[10px]">
-                {employmentType === "full_time" ? "Full Time" : "Part Time"}
-              </Badge>
-              {isRemote && (
-                <Badge variant="outline" className="text-[10px]">
-                  Remote
-                </Badge>
-              )}
+              <PersonTags variant="badges" remote={isRemote} partTime={employmentType === "part_time"} />
             </div>
 
             <Button variant="outline" size="sm" className="w-full" asChild>

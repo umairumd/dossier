@@ -71,7 +71,7 @@ export function AssignDepartmentsDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign Departments</DialogTitle>
+          <DialogTitle>Assign departments</DialogTitle>
           <DialogDescription>
             {employee.full_name} · select one or more departments
           </DialogDescription>

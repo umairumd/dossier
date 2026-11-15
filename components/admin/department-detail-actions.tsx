@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AddDepartmentMemberDialog } from "@/components/admin/add-department-member-dialog";
 import { EditDepartmentDialog } from "@/components/admin/edit-department-dialog";
@@ -26,7 +27,8 @@ export function DepartmentDetailActions({
     return (
       <>
         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          + Add Member
+          <Plus />
+          Add member
         </Button>
         <AddDepartmentMemberDialog
           departmentId={department.id}

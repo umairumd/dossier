@@ -78,7 +78,7 @@ export function AssignSupervisorsDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign Supervisors</DialogTitle>
+          <DialogTitle>Assign supervisors</DialogTitle>
           <DialogDescription>
             {employee.full_name} · select one or more supervisors
           </DialogDescription>

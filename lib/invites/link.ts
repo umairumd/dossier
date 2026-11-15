@@ -1,3 +1,4 @@
+import { firstName as firstNameOf } from "@/lib/helpers/text";
 import { sendEmail } from "@/lib/email/send";
 import { getSiteUrl } from "@/lib/helpers/site-url";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -55,7 +56,7 @@ export async function sendInvitation(
 
   const organization = params.organizationName?.trim() || null;
   const inviter = params.inviterName?.trim() || null;
-  const firstName = params.fullName.trim().split(/\s+/)[0] || "there";
+  const firstName = firstNameOf(params.fullName) || "there";
   const result = await sendEmail({
     to: params.email,
     type: "invite",

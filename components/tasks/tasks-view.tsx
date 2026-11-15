@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName } from "@/lib/helpers/text";
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Check, Columns3, List, ListFilter, ListTodo, Plus, Search, SlidersHorizontal } from "lucide-react";
@@ -67,7 +68,7 @@ function TaskRow({
   const done = optimisticDone ?? task.status === "done";
   const mine = task.owner?.id === viewerId;
   const subtitle = [
-    task.createdBy && task.createdBy.id !== viewerId ? `From ${task.createdBy.name.split(" ")[0]}` : null,
+    task.createdBy && task.createdBy.id !== viewerId ? `From ${firstName(task.createdBy.name)}` : null,
     task.departmentName,
     task.stepsTotal ? `${task.stepsDone}/${task.stepsTotal} subtasks` : null,
     task.commentCount ? `${task.commentCount} ${task.commentCount === 1 ? "comment" : "comments"}` : null,
@@ -408,7 +409,7 @@ export function TasksView({
                   <span className="truncate text-sm font-medium">{task.title}</span>
                   <span className="truncate text-xs text-muted-foreground">
                     Open to {task.openTo.map((rule) => rule.label).join(", ")}
-                    {task.createdBy ? ` · from ${task.createdBy.name.split(" ")[0]}` : ""}
+                    {task.createdBy ? ` · from ${firstName(task.createdBy.name)}` : ""}
                   </span>
                 </button>
                 <DueLabel dueDate={task.dueDate} today={today} />
@@ -462,7 +463,7 @@ export function TasksView({
                   <span className="truncate text-sm font-medium">{subtask.title}</span>
                   <span className="truncate text-xs text-muted-foreground">
                     Part of {subtask.taskTitle}
-                    {subtask.taskOwner ? ` · ${subtask.taskOwner.name.split(" ")[0]} owns it` : ""}
+                    {subtask.taskOwner ? ` · ${firstName(subtask.taskOwner.name)} owns it` : ""}
                   </span>
                 </button>
                 {subtask.taskOwner ? (

@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/helpers/text";
 // Employee record export: turns one person's raw records for a period into
 // the figures, day rows and plain-language facts the PDF prints. Pure, so
 // the dialog preview and the file always agree.
@@ -594,7 +595,7 @@ export function buildEmployeeRecord(raw: RecordRaw, from: string, to: string): E
 
   // Plain facts worth raising in a review. No scores or judgements.
   const highlights: Highlight[] = [];
-  const first = raw.person.name.split(" ")[0];
+  const first = firstName(raw.person.name);
   if (missedDays.length > 0) {
     const absentToo = missedDays.filter((d) => d.attendance.status === "absent").length;
     highlights.push({

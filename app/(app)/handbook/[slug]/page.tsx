@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/helpers/text";
 import { notFound, redirect } from "next/navigation";
 import { AckBar } from "@/components/handbook/ack-bar";
 import { HandbookKindTag } from "@/components/handbook/kind-tag";
@@ -91,7 +92,7 @@ export default async function HandbookDocPage({
         departmentNames: profile.department_names,
         employmentType: profile.employment_type,
       };
-  const viewAsFirstName = viewAs ? (viewAs.full_name.split(" ")[0] ?? viewAs.full_name) : null;
+  const viewAsFirstName = viewAs ? (firstName(viewAs.full_name) || viewAs.full_name) : null;
 
   const timeZone = settings.timezone;
   const read = reads[doc.id];

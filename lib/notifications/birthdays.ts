@@ -1,3 +1,4 @@
+import { firstName as sharedFirstName } from "@/lib/helpers/text";
 import { createNotification } from "@/lib/notifications/create";
 import {
   orgDayUtcBounds,
@@ -10,8 +11,7 @@ function monthDay(isoDate: string): string {
 }
 
 function firstName(fullName: string | null): string {
-  const trimmed = fullName?.trim() || "there";
-  return trimmed.split(/\s+/)[0] || trimmed;
+  return sharedFirstName(fullName) || "there";
 }
 
 /**

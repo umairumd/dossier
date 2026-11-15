@@ -149,9 +149,9 @@ export const ATTENDANCE_STATUS_SHORT: Record<AttendanceStatus, string> = {
 };
 
 export const SHIFT_TYPE_LABELS: Record<ShiftType, string> = {
-  fulltime: "Full Time",
-  morning: "Morning Shift",
-  evening: "Evening Shift",
+  fulltime: "Full-time",
+  morning: "Morning shift",
+  evening: "Evening shift",
 };
 
 export const LEAVE_REQUEST_TYPE_LABELS: Record<LeaveRequestType, string> = {

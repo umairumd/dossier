@@ -103,7 +103,7 @@ export function EditDepartmentDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Department</DialogTitle>
+          <DialogTitle>Edit department</DialogTitle>
           <DialogDescription>
             Update the name or reassign its manager.
           </DialogDescription>

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName } from "@/lib/helpers/text";
 import { useState, type ReactNode } from "react";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
 import { HeroViewHeader } from "@/components/dashboard/hero-view-header";
@@ -44,10 +45,6 @@ function bucket(member: TeamMemberReport, orgOffDay: boolean): "missing" | "subm
     return "away";
   }
   return "missing";
-}
-
-function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] || fullName;
 }
 
 function statusLabel(member: Submitted, deadline: DeadlineContext): string {

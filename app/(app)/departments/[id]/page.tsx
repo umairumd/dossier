@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/helpers/text";
 import { notFound } from "next/navigation";
 import {
   getDepartmentDetail,
@@ -26,11 +27,7 @@ import { BreadcrumbLabel } from "@/components/layout/breadcrumb-label";
 import { DepartmentMemberActions } from "@/components/admin/department-member-actions";
 import { DeptTemplateActions } from "@/components/admin/dept-template-actions";
 import { EmptyState } from "@/components/shared/empty-state";
-import {
-  ManagerIndicator,
-  PartTimeIndicator,
-  RemoteIndicator,
-} from "@/components/shared/employee-indicators";
+import { PersonTags } from "@/components/shared/person-tags";
 import { SubmissionStatusBadge } from "@/components/manager/submission-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
@@ -141,7 +138,7 @@ export default async function DepartmentDetailPage({
   // ("Muhammad Umer", "Muhammad Wasif").
   const firstCounts = new Map<string, number>();
   for (const member of reportingMembers) {
-    const first = member.full_name.trim().split(/\s+/)[0];
+    const first = firstName(member.full_name);
     firstCounts.set(first, (firstCounts.get(first) ?? 0) + 1);
   }
   const shortName = (fullName: string) => {
@@ -328,11 +325,12 @@ export default async function DepartmentDetailPage({
                     avatar={member.avatar}
                     detail={member.designation ?? undefined}
                     addon={
-                      <>
-                        {member.id === detail.manager_id && <ManagerIndicator />}
-                        {member.is_remote && <RemoteIndicator />}
-                        {member.employment_type === "part_time" && <PartTimeIndicator />}
-                      </>
+                      <PersonTags
+                        manager={member.id === detail.manager_id}
+                        remote={member.is_remote}
+                        partTime={member.employment_type === "part_time"}
+                        invited={!member.has_onboarded}
+                      />
                     }
                   />
                   <span className="flex items-center gap-2">
@@ -347,7 +345,7 @@ export default async function DepartmentDetailPage({
                         )}
                       />
                     ) : (
-                      <Badge variant="neutral">Invited</Badge>
+                      <span className="text-[13px] text-muted-foreground">Not started</span>
                     )}
                     <span className="relative z-10 md:hidden">
                       <DepartmentMemberActions

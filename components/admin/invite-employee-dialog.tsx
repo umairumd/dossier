@@ -264,7 +264,7 @@ export function InviteEmployeeDialog({
             <DialogBody>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="invite-name">Full Name</Label>
+                  <Label htmlFor="invite-name">Full name</Label>
                   <Input
                     id="invite-name"
                     value={fullName}
@@ -310,7 +310,7 @@ export function InviteEmployeeDialog({
                   </Select>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label>Employment Type</Label>
+                  <Label>Employment type</Label>
                   <div className="flex gap-2">
                     <SegmentedOption
                       selected={employmentType === "full_time"}
@@ -343,7 +343,7 @@ export function InviteEmployeeDialog({
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <Label>Work Location</Label>
+                  <Label>Work location</Label>
                   <div className="flex gap-2">
                     <SegmentedOption
                       selected={!isRemote}
@@ -426,7 +426,7 @@ export function InviteEmployeeDialog({
                 Cancel
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending ? "Sending..." : "Send Invitation"}
+                {isPending ? "Sending…" : "Send invitation"}
               </Button>
             </DialogFooter>
           </form>
@@ -448,7 +448,7 @@ export function InviteEmployeeDialog({
       <DialogTrigger asChild>
         <Button>
           <UserPlus className="size-4" />
-          Invite Employee
+          Invite employee
         </Button>
       </DialogTrigger>
       {dialogContent}

@@ -6,14 +6,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { InvitationActionsMenu } from "@/components/admin/invitation-actions-menu";
 import { LocalDateTime } from "@/components/shared/local-datetime";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
+import { getRoleLabel } from "@/lib/helpers/role-labels";
 import type { EmployeeListItem } from "@/types/employee";
-
-const ROLE_LABEL: Record<string, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  manager: "Manager",
-  member: "Member",
-};
 
 const COLUMNS = "minmax(0,1.3fr) minmax(0,1fr) 5.5rem 9rem 2rem";
 
@@ -73,7 +67,7 @@ export function InvitationList({
                 {invitation.department_names.join(", ") || "—"}
               </span>
               <span className="hidden text-[13px] text-foreground/80 md:block">
-                {ROLE_LABEL[invitation.role] ?? invitation.role}
+                {getRoleLabel(invitation.role)}
               </span>
               <span className="hidden text-[13px] text-muted-foreground md:block">
                 {invitation.created_at ? (

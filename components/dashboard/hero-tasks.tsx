@@ -1,3 +1,4 @@
+import { firstName } from "@/lib/helpers/text";
 import { CalendarClock, ListTodo, TriangleAlert } from "lucide-react";
 import { ForYouIcon, type ForYouItem } from "@/components/dashboard/hero-for-you";
 import { dueInfo } from "@/lib/tasks/format";
@@ -35,7 +36,7 @@ export function taskForYouItems(tasks: TaskSummary[], today: string): ForYouItem
       title: task.title,
       meta: [
         overdue ? due.label : "Due today",
-        task.createdBy ? `from ${task.createdBy.name.split(" ")[0]}` : null,
+        task.createdBy ? `from ${firstName(task.createdBy.name)}` : null,
         task.stepsTotal ? `${task.stepsDone} of ${task.stepsTotal} steps` : null,
       ]
         .filter(Boolean)

@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName } from "@/lib/helpers/text";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Star, UserRound, Users, X } from "lucide-react";
@@ -70,7 +71,7 @@ export function NewTaskDialog({
   const byId = new Map(data.people.map((person) => [person.id, person]));
   const several = assignees.length > 1;
   const nameOf = (id: string) => (id === viewerId ? "Me" : (byId.get(id)?.name ?? "Someone"));
-  const firstNameOf = (id: string) => (id === viewerId ? "you" : (byId.get(id)?.name.split(" ")[0] ?? "they"));
+  const firstNameOf = (id: string) => (id === viewerId ? "you" : (firstName(byId.get(id)?.name) || "they"));
 
   const toggle = (id: string) => {
     setOpenTo([]);

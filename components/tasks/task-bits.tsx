@@ -1,5 +1,6 @@
 "use client";
 
+import { firstName } from "@/lib/helpers/text";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
 import { DUE_TONE_CLASS, STATUS_TONE_CLASS, dueInfo } from "@/lib/tasks/format";
 import { cn } from "@/lib/utils";
@@ -72,7 +73,7 @@ export function PersonChip({
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)}>
       <MemberAvatar name={person.name} userId={person.id} avatar={person.avatar} size={size} />
-      {showName ? <span className="truncate">{person.name.split(" ")[0]}</span> : null}
+      {showName ? <span className="truncate">{firstName(person.name)}</span> : null}
     </span>
   );
 }

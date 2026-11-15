@@ -13,7 +13,7 @@ const ROUTE_LABELS: Record<string, string> = {
   tasks: "Tasks",
   announcements: "Announcements",
   organization: "Organization",
-  templates: "Report Templates",
+  templates: "Report templates",
   handbook: "Handbook",
   reports: "My Reports",
   settings: "Settings",
