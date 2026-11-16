@@ -79,6 +79,8 @@ export interface PartitionableReporter {
   id: string;
   hasReport: boolean;
   attendanceStatus?: AttendanceStatus | null;
+  /** The day is the day their account was created: not expected to report yet. */
+  joinedToday?: boolean;
 }
 
 export interface ReporterPartition<T extends PartitionableReporter> {
@@ -91,8 +93,8 @@ export interface ReporterPartition<T extends PartitionableReporter> {
 
 /**
  * Split a reporting roster for one day.
- * Away = leave / half_leave / holiday / weekly_off with no report, or an org
- * off day with no report. A person who is away on attendance but still filed
+ * Away = leave / half_leave / holiday / weekly_off with no report, an org
+ * off day with no report, or the day the person's account was created. A person who is away on attendance but still filed
  * counts as submitted (and therefore expected).
  */
 export function partitionReporters<T extends PartitionableReporter>(
@@ -110,7 +112,7 @@ export function partitionReporters<T extends PartitionableReporter>(
       continue;
     }
 
-    if (isAttendanceExempt(member.attendanceStatus) || orgOffDay) {
+    if (isAttendanceExempt(member.attendanceStatus) || orgOffDay || member.joinedToday) {
       away.push(member);
       continue;
     }

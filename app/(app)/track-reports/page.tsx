@@ -59,6 +59,7 @@ export default async function TrackReportsPage({
       id: member.employeeId,
       hasReport: member.report != null,
       attendanceStatus: member.attendanceStatus ?? null,
+      joinedToday: member.joinedToday,
     })),
     { orgOffDay: isOrgOffDay },
   );

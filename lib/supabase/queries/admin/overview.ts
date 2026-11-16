@@ -1,3 +1,4 @@
+import { isJoinDay } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { REPORTING_MATCH } from "@/lib/supabase/queries/reporting-rule";
 import { createClient } from "@/lib/supabase/server";
@@ -27,7 +28,7 @@ export const getOrganizationSummary = cache(
       getAllDepartments(),
       supabase
         .from("profiles")
-        .select("id")
+        .select("id, created_at")
         .match(REPORTING_MATCH)
         .is("archived_at", null),
     ]);
@@ -45,6 +46,11 @@ export const getOrganizationSummary = cache(
 
     const eligibleIds = (eligibleProfiles ?? []).map((profile) => profile.id);
     const today = todayInTimezone(settings.timezone);
+    const joinedTodayIds = new Set(
+      (eligibleProfiles ?? [])
+        .filter((profile) => isJoinDay(profile.created_at as string | null, today, settings.timezone))
+        .map((profile) => profile.id),
+    );
 
     let submitted = 0;
     let expected = eligibleIds.length;
@@ -87,6 +93,7 @@ export const getOrganizationSummary = cache(
           id,
           hasReport: submittedIds.has(id),
           attendanceStatus: attendanceByProfile.get(id) ?? null,
+          joinedToday: joinedTodayIds.has(id),
         })),
       );
       submitted = partition.submitted.length;

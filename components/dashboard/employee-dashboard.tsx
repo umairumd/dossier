@@ -1,3 +1,4 @@
+import { isJoinDay } from "@/lib/reports/join-day";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { Suspense } from "react";
 import { LeaveBalanceCardSkeleton } from "@/components/attendance/skeletons";
@@ -197,6 +198,7 @@ async function EmployeeHero({
         todayReport={todayReport}
         template={template ?? undefined}
         shiftFulltimeStart={attendanceSettings.shiftFulltimeStart}
+        joinedToday={isJoinDay(profile.created_at, todayDate, settings.timezone)}
         stats={[
           {
             label: "Current streak",

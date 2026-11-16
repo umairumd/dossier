@@ -1,3 +1,4 @@
+import { isJoinDay } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { REPORTING_MATCH } from "@/lib/supabase/queries/reporting-rule";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,7 +29,7 @@ export const getOrgMissingReportsToday = cache(
       await Promise.all([
         adminClient
           .from("profiles")
-          .select("id, full_name")
+          .select("id, full_name, created_at")
           .match(REPORTING_MATCH)
           .is("archived_at", null)
           .order("full_name", { ascending: true }),
@@ -77,6 +78,7 @@ export const getOrgMissingReportsToday = cache(
         id: employee.id,
         hasReport: submittedIds.has(employee.id),
         attendanceStatus: attendanceByProfile.get(employee.id) ?? null,
+        joinedToday: isJoinDay(employee.created_at as string | null, today, settings.timezone),
       })),
     );
 

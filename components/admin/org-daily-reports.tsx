@@ -74,7 +74,7 @@ function isVisibleOnReportDate(
 
 function isCountableForSubmission(member: TeamMemberReport): boolean {
   const hasReport = member.report != null;
-  return !(isAttendanceExempt(member.attendanceStatus) && !hasReport);
+  return !((isAttendanceExempt(member.attendanceStatus) || member.joinedToday) && !hasReport);
 }
 
 function submissionCounts(

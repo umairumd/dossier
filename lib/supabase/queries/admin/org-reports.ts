@@ -1,3 +1,5 @@
+import { isJoinDay } from "@/lib/reports/join-day";
+import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { cache } from "react";
 import { REPORTING_MATCH } from "@/lib/supabase/queries/reporting-rule";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -54,7 +56,7 @@ export const getOrgReportsForDate = cache(
     ] = await Promise.all([
       adminClient
         .from("profiles")
-        .select("id, full_name, designation, avatar_url, avatar, is_remote, employment_type")
+        .select("id, full_name, designation, avatar_url, avatar, is_remote, employment_type, created_at")
         .match(REPORTING_MATCH)
         .is("archived_at", null)
         .order("full_name", { ascending: true }),
@@ -138,6 +140,7 @@ export const getOrgReportsForDate = cache(
       );
     }
 
+    const joinTimeZone = (await getOrganizationSettings()).timezone;
     const members: OrgMemberReport[] = (employees ?? []).map((employee) => {
       const departmentIds = departmentIdsByProfile.get(employee.id) ?? [];
       const attendanceStatus = attendanceByProfile.get(employee.id) ?? null;
@@ -154,6 +157,7 @@ export const getOrgReportsForDate = cache(
         isOnLeave:
           attendanceStatus === "leave" || attendanceStatus === "half_leave",
         report: reportsByAuthor.get(employee.id) ?? null,
+        joinedToday: isJoinDay(employee.created_at as string | null, date, joinTimeZone),
         departmentIds,
         departmentNames: departmentIds
           .map((id) => nameByDepartment.get(id))

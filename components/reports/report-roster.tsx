@@ -35,7 +35,7 @@ export function rosterStatus(
   reportDate?: string,
   isOffDay?: boolean,
 ): SubmissionStatus {
-  return getSubmissionStatus(
+  const status = getSubmissionStatus(
     member.report?.submitted_at ?? null,
     deadline.deadlineHourUtc,
     deadline,
@@ -43,6 +43,8 @@ export function rosterStatus(
     member.isOnLeave,
     isOffDay,
   );
+  // The day their account was created: nothing was expected, so not "Missed".
+  return status === "missed" && member.joinedToday ? "pending" : status;
 }
 
 export function matchesRosterFilter(status: SubmissionStatus, filter: RosterFilter): boolean {

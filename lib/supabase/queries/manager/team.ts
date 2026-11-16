@@ -3,6 +3,7 @@ import { REPORTING_MATCH } from "@/lib/supabase/queries/reporting-rule";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { loadActiveLeaveRemainingByProfile } from "@/lib/helpers/leave-balance";
 import { todayInTimezone } from "@/lib/helpers/dates";
+import { isJoinDay } from "@/lib/reports/join-day";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import type { AttendanceStatus } from "@/types/attendance";
 import type { DailyReport } from "@/types/report";
@@ -20,6 +21,13 @@ export interface TeamRosterMember {
   leave_balance: number;
   created_at: string;
   date_of_birth?: string | null;
+}
+
+// A manager can always read their own profile, so a manager who has not
+// been given a department yet would get a "team" of one: themselves. That is
+// no team, and the pages show their "nobody yet" state instead.
+function onlyMyself(rows: { id: string }[] | null, userId: string): boolean {
+  return (rows ?? []).length === 1 && rows?.[0]?.id === userId;
 }
 
 // Deliberately does not filter by department in the query itself — RLS
@@ -52,6 +60,8 @@ export const getTeamRoster = cache(
     if (error) {
       throw new Error("Failed to load department employees.");
     }
+
+    if (onlyMyself(employees, user.id)) return [];
 
     return (employees ?? []).map((row) => ({
       ...row,
@@ -88,6 +98,8 @@ export const getTeamReportingRoster = cache(
     if (error) {
       throw new Error("Failed to load department employees.");
     }
+
+    if (onlyMyself(employees, user.id)) return [];
 
     return (employees ?? []).map((row) => ({
       ...row,
@@ -174,6 +186,7 @@ export const getTeamReportsForDate = cache(
         isOnLeave:
           attendanceStatus === "leave" || attendanceStatus === "half_leave",
         report: reportsByAuthor.get(employee.id) ?? null,
+        joinedToday: isJoinDay(employee.created_at, reportDate, settings.timezone),
       };
     });
   },

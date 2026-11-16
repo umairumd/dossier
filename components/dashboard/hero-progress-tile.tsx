@@ -142,7 +142,7 @@ function ProgressStats({
           </span>
           {/* dt before dd for the list; the column is reversed so the value shows first. */}
           <div className="flex min-w-0 flex-col-reverse">
-            <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+            <dt className="text-xs leading-tight text-muted-foreground">{label}</dt>
             <dd className="text-lg leading-6 font-semibold tracking-tight tabular-nums">
               {value}
               {unit && (

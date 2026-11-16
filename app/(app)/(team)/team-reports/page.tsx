@@ -31,7 +31,7 @@ function countIn(members: TeamMemberReport[], reportDate: string, workingDays: n
     return { submitted, total: submitted };
   }
   const countable = members.filter(
-    (member) => !(isAttendanceExempt(member.attendanceStatus) && !member.report),
+    (member) => !((isAttendanceExempt(member.attendanceStatus) || member.joinedToday) && !member.report),
   );
   return {
     submitted: countable.filter((member) => member.report != null).length,

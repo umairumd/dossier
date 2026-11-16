@@ -96,7 +96,7 @@ export function ProfileHeader({
         <div className="flex min-w-0 items-center gap-1.5">
           <h2
             className={cn(
-              "min-w-0 truncate font-semibold tracking-tight",
+              "min-w-0 font-semibold tracking-tight break-words sm:truncate",
               showDetailPills ? "text-lg" : "text-2xl",
             )}
           >

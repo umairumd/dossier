@@ -5,6 +5,7 @@ import { requireSupervisorUser } from "@/lib/supabase/require-admin";
 import { loadActiveLeaveRemainingByProfile } from "@/lib/helpers/leave-balance";
 import { daysBetweenDateStrings, isWorkingDay, todayInTimezone } from "@/lib/helpers/dates";
 import { partitionReporters } from "@/lib/helpers/report-stats";
+import { isJoinDay } from "@/lib/reports/join-day";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import type { TeamRosterMember } from "@/lib/supabase/queries/manager/team";
 import type { AttendanceStatus } from "@/types/attendance";
@@ -95,7 +96,7 @@ export const getSupervisedReportsForDate = cache(
 
     const { data: employees, error: employeesError } = await supabase
       .from("profiles")
-      .select("id, full_name, designation, is_remote, employment_type, avatar_url, avatar")
+      .select("id, full_name, designation, is_remote, employment_type, avatar_url, avatar, created_at")
       .in("id", memberIds)
       .match(REPORTING_MATCH)
       .is("archived_at", null)
@@ -150,6 +151,7 @@ export const getSupervisedReportsForDate = cache(
       );
     }
 
+    const joinTimeZone = (await getOrganizationSettings()).timezone;
     return employees.map((employee) => {
       const attendanceStatus = attendanceByProfile.get(employee.id) ?? null;
       return {
@@ -164,6 +166,7 @@ export const getSupervisedReportsForDate = cache(
         isOnLeave:
           attendanceStatus === "leave" || attendanceStatus === "half_leave",
         report: reportsByAuthor.get(employee.id) ?? null,
+        joinedToday: isJoinDay(employee.created_at as string | null, date, joinTimeZone),
       };
     });
   },
@@ -187,6 +190,7 @@ export const getSupervisedMissingToday = cache(
         id: member.employeeId,
         hasReport: member.report != null,
         attendanceStatus: member.attendanceStatus ?? null,
+        joinedToday: member.joinedToday,
       })),
     );
     const missing = todayMembers.filter((member) =>

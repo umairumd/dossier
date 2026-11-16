@@ -80,6 +80,8 @@ interface DashboardHeroProps {
   timeZone: string;
   deadlineHourLocal: number;
   shiftFulltimeStart: string;
+  /** Today is the day the person's account was created. */
+  joinedToday?: boolean;
   currentStreak?: number;
   /** Share of working days with a report, last 30 days (progress tile). */
   submissionRate?: number;
@@ -119,6 +121,7 @@ export function DashboardHero({
   timeZone,
   deadlineHourLocal,
   shiftFulltimeStart,
+  joinedToday = false,
   currentStreak = 0,
   submissionRate = 0,
   teamComplete,
@@ -293,6 +296,7 @@ export function DashboardHero({
                       timeZone={timeZone}
                       deadlineHourLocal={deadlineHourLocal}
                       shiftFulltimeStart={shiftFulltimeStart}
+                      joinedToday={joinedToday}
                     />
                   </div>
                 )}
@@ -363,6 +367,7 @@ export function DashboardHero({
                   timeZone={timeZone}
                   deadlineHourLocal={deadlineHourLocal}
                   shiftFulltimeStart={shiftFulltimeStart}
+                      joinedToday={joinedToday}
                 />
               )
             }

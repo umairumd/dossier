@@ -29,6 +29,7 @@ export const getMissingReportsToday = cache(
         id: member.employeeId,
         hasReport: member.report != null,
         attendanceStatus: member.attendanceStatus ?? null,
+        joinedToday: member.joinedToday,
       })),
     );
     const missingMembers = todayMembers.filter((member) =>

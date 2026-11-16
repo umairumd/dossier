@@ -1,3 +1,4 @@
+import { isJoinDay } from "@/lib/reports/join-day";
 import Link from "next/link";
 import {
   getMyReportById,
@@ -85,6 +86,7 @@ export default async function DailyReportPage({
           timeZone={settings.timezone}
           deadlineHourLocal={settings.reportDeadlineHourLocal}
           shiftFulltimeStart={attendanceSettings.shiftFulltimeStart}
+          joinedToday={isJoinDay(profile.created_at, today, settings.timezone)}
         />
       )}
 

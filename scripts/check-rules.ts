@@ -9,6 +9,7 @@ import { renderEmailHtml, renderEmailText } from "../lib/email/layout";
 import { INVITE_CONTINUES_PER_HOUR, invitationState, withinContinueLimit } from "../lib/invites/state";
 import { nextWindow } from "../lib/links/limit";
 import { emailEntry, errorEntry, linkEntry, sortEntries, type EmailLogRow } from "../lib/system-log/entries";
+import { isJoinDay } from "../lib/reports/join-day";
 import { RESET_REQUESTS_PER_HOUR, canRequestReset, resetState } from "../lib/resets/state";
 
 // The rules that decide who sees what and how people are counted. These run
@@ -343,5 +344,21 @@ assert.deepEqual(
   ["link", "error", "email"],
   "the system log is newest first",
 );
+
+// --- The day someone joins ---------------------------------------------------
+
+// 20:30 UTC on the 19th is already the 20th in Karachi.
+assert.equal(isJoinDay("2026-11-19T20:30:00Z", "2026-11-20", "Asia/Karachi"), true);
+assert.equal(isJoinDay("2026-11-19T20:30:00Z", "2026-11-19", "Asia/Karachi"), false);
+assert.equal(isJoinDay("2026-11-19T10:00:00Z", "2026-11-20", "Asia/Karachi"), false, "only the first day is free");
+assert.equal(isJoinDay(null, "2026-11-20", "Asia/Karachi"), false);
+
+const newJoiner = partitionReporters([
+  { id: "new", hasReport: false, joinedToday: true },
+  { id: "old", hasReport: false },
+  { id: "keen", hasReport: true, joinedToday: true },
+]);
+assert.deepEqual(newJoiner.missing.map((member) => member.id), ["old"], "nobody is missing on the day they join");
+assert.equal(newJoiner.expected, 2, "a first-day report still counts when it is sent");
 
 console.log("check-rules: ok");

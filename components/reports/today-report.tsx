@@ -55,6 +55,7 @@ export function HeroReportPanel({
   timeZone,
   deadlineHourLocal,
   shiftFulltimeStart,
+  joinedToday = false,
   surface = "inset",
 }: {
   /** "card" when it stands on the page (My Reports), "inset" in the hero. */
@@ -73,6 +74,8 @@ export function HeroReportPanel({
   timeZone: string;
   deadlineHourLocal: number;
   shiftFulltimeStart: string;
+  /** Today is the day their account was created: a report is welcome but not expected. */
+  joinedToday?: boolean;
 }) {
   const router = useRouter();
   const now = useOrgNow();
@@ -95,7 +98,11 @@ export function HeroReportPanel({
   }, [userId, orgDate, open]);
   const draftSavedAt = useSyncExternalStore(emptySubscribe, readDraft, () => null);
 
-  const progress = deadlineWindow(now, timeZone, shiftFulltimeStart, deadlineHourLocal);
+  const window_ = deadlineWindow(now, timeZone, shiftFulltimeStart, deadlineHourLocal);
+  // On someone's first day a deadline that has already gone by is not theirs
+  // to have missed: no amber, no "Past due".
+  const firstDayGrace = joinedToday && window_.pastDue;
+  const progress = firstDayGrace ? { ...window_, pastDue: false, amber: false } : window_;
   const dueClock = formatDeadlineClock(deadlineHourLocal);
   const timeTone = progress.amber
     ? "text-warn"
@@ -157,7 +164,7 @@ export function HeroReportPanel({
               Due {dueClock}
               {" · "}
               <span className={progress.amber ? "text-warn" : undefined}>
-                {formatMinutesLeft(progress.minutesLeft)}
+                {firstDayGrace ? "optional today" : formatMinutesLeft(progress.minutesLeft)}
               </span>
             </>
           }
@@ -196,8 +203,8 @@ export function HeroReportPanel({
       ) : (
         <WorkingRest
           dueClock={dueClock}
-          remaining={bigRemaining(progress.minutesLeft, progress.pastDue)}
-          pastDue={progress.pastDue}
+          remaining={firstDayGrace ? "Starts tomorrow" : bigRemaining(progress.minutesLeft, progress.pastDue)}
+          pastDue={progress.pastDue || firstDayGrace}
           timeTone={timeTone}
           fill={progress.fill}
           amber={progress.amber}

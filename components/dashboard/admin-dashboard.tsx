@@ -1,3 +1,4 @@
+import { isJoinDay } from "@/lib/reports/join-day";
 import { Suspense } from "react";
 import { getOrganizationSummary } from "@/lib/supabase/queries/admin/overview";
 import { getDeptCompletionToday } from "@/lib/supabase/queries/admin/dept-completion";
@@ -237,6 +238,7 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
         todayReport={todayReport}
         template={template ?? undefined}
         shiftFulltimeStart={attendanceSettings.shiftFulltimeStart}
+        joinedToday={isJoinDay(profile?.created_at, todayDate, settings.timezone)}
         team={{
           label: "Company today",
           members: company.map((member) => ({
