@@ -235,6 +235,7 @@ export function DashboardHero({
               onFullDayLeave={onFullDayLeave}
               isBirthday={isBirthday}
               isReporting={isReporting}
+              joinedToday={joinedToday}
               orgDate={orgDate}
               timeZone={timeZone}
               deadlineHourLocal={deadlineHourLocal}

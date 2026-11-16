@@ -235,6 +235,20 @@ export async function markOnboarded(): Promise<{
     return { success: false, error: "Failed to complete onboarding." };
   }
 
+  // When they joined: reports are expected from the day after (see
+  // lib/reports/join-day.ts). Set by the server, once; people cannot change
+  // this column themselves.
+  try {
+    const { error: joinedError } = await createAdminClient()
+      .from("profiles")
+      .update({ onboarded_at: new Date().toISOString() })
+      .eq("id", user.id)
+      .is("onboarded_at", null);
+    if (joinedError) console.error("[onboarding] Could not record the join time:", joinedError.message);
+  } catch (joinedError) {
+    console.error("[onboarding] Could not record the join time:", joinedError);
+  }
+
   // Their invitation links have done their job. (The links already stop
   // working once has_onboarded is true; this records when.)
   try {

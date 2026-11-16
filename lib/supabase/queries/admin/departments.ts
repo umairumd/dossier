@@ -1,3 +1,4 @@
+import { reportingStart } from "@/lib/reports/join-day";
 import { cache } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -206,7 +207,7 @@ export const getDepartmentDetail = cache(
     const { data: memberships, error: membersError } = await supabase
       .from("profile_departments")
       .select(
-        "profiles(id, full_name, designation, is_remote, employment_type, is_active, archived_at, has_onboarded, is_reporting, avatar, created_at)",
+        "profiles(id, full_name, designation, is_remote, employment_type, is_active, archived_at, has_onboarded, is_reporting, avatar, created_at, onboarded_at)",
       )
       .eq("department_id", departmentId);
 
@@ -226,8 +227,10 @@ export const getDepartmentDetail = cache(
       is_reporting: boolean;
       avatar: unknown | null;
       created_at: string;
+      onboarded_at?: string | null;
     };
-    // Joining dates: a person only counts on days from the day they joined.
+    const settings = await getOrganizationSettings();
+    // A person only counts from the day after they joined.
     const joinedOn = new Map<string, string>();
 
     const members: DepartmentMember[] = [];
@@ -240,7 +243,7 @@ export const getDepartmentDetail = cache(
       if (!profile || profile.archived_at || !profile.is_active) {
         continue;
       }
-      joinedOn.set(profile.id, profile.created_at.slice(0, 10));
+      joinedOn.set(profile.id, reportingStart(profile, settings.timezone) ?? profile.created_at.slice(0, 10));
       members.push({
         id: profile.id,
         full_name: profile.full_name,
@@ -256,7 +259,6 @@ export const getDepartmentDetail = cache(
     members.sort((a, b) => a.full_name.localeCompare(b.full_name));
 
     const memberIds = members.map((member) => member.id);
-    const settings = await getOrganizationSettings();
     const submittedAtByMemberId: Record<string, string> = {};
     const onLeaveMemberIds: string[] = [];
     let trend: CompletionTrendPoint[] = buildCompletionTrend(7, new Map(), 0);

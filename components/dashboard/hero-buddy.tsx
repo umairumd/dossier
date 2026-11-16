@@ -69,13 +69,15 @@ function restingMoment(
   isOffDay: boolean,
   onFullDayLeave: boolean,
   isReporting: boolean,
+  joinedToday: boolean,
   now: Date,
   timeZone: string,
   deadlineHourLocal: number,
 ): MomentId {
   if (hasReport) return "report.done";
   if (isOffDay || onFullDayLeave) return "day.off";
-  if (!isReporting) return "report.calm";
+  // Nothing is expected on the day someone joins: no deadline nerves.
+  if (!isReporting || joinedToday) return "report.calm";
   return reportWindowMoment(now, timeZone, deadlineHourLocal);
 }
 
@@ -135,6 +137,7 @@ export function HeroBuddy({
   onFullDayLeave,
   isBirthday,
   isReporting,
+  joinedToday = false,
   orgDate,
   timeZone,
   deadlineHourLocal,
@@ -149,6 +152,8 @@ export function HeroBuddy({
   onFullDayLeave: boolean;
   isBirthday: boolean;
   isReporting: boolean;
+  /** Today is the day the person joined. */
+  joinedToday?: boolean;
   orgDate: string;
   timeZone: string;
   /** First hour that counts as late, in org time. */
@@ -176,6 +181,7 @@ export function HeroBuddy({
     isOffDay,
     onFullDayLeave,
     isReporting,
+    joinedToday,
     now,
     timeZone,
     deadlineHourLocal,

@@ -1,4 +1,4 @@
-import { isJoinDay } from "@/lib/reports/join-day";
+import { isJoinDay, reportingStart } from "@/lib/reports/join-day";
 import { Suspense } from "react";
 import { getOrganizationSummary } from "@/lib/supabase/queries/admin/overview";
 import { getDeptCompletionToday } from "@/lib/supabase/queries/admin/dept-completion";
@@ -174,7 +174,7 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
   const reportStats = computeReportStats(statsRows, settings.timezone, {
     workingDays: settings.workingDays,
     attendanceByDate: buildAttendanceStatusMap(attendanceRows),
-    joinedOn: profile?.created_at,
+    joinedOn: reportingStart(profile, settings.timezone),
   });
   const currentStreak = reportStats.currentStreak;
   const unread = notifications
@@ -238,7 +238,7 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
         todayReport={todayReport}
         template={template ?? undefined}
         shiftFulltimeStart={attendanceSettings.shiftFulltimeStart}
-        joinedToday={isJoinDay(profile?.created_at, todayDate, settings.timezone)}
+        joinedToday={isJoinDay(profile, todayDate, settings.timezone)}
         team={{
           label: "Company today",
           members: company.map((member) => ({

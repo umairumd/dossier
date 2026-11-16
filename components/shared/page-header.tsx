@@ -37,17 +37,18 @@ export function PageHeader({
             </div>
           )}
         </div>
-        {/* On a phone the action takes its own row and a lone button fills
-            it, so it is never squeezed against the title or left floating.
-            Clusters of controls (a date picker, icon buttons) keep their size. */}
+        {/* On a phone the controls take their own full-width row, the same
+            way on every page: a lone button fills it, a date or month
+            stepper stretches to fill what the icon buttons beside it leave
+            (see [data-page-actions] in globals.css). */}
         {action && (
-          <div className="shrink-0 max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:[&>button:only-child]:h-10 max-sm:[&>button:only-child]:w-full">
+          <div data-page-actions className="shrink-0 max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-2">
             {action}
           </div>
         )}
       </div>
       {children && (
-        <div className="mt-4 animate-in fade-in-0 duration-300 slide-in-from-bottom-2">
+        <div className="mt-1 animate-in fade-in-0 duration-300 slide-in-from-bottom-2">
           {children}
         </div>
       )}

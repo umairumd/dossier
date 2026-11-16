@@ -20,6 +20,8 @@ export interface TeamRosterMember {
   template_id: string | null;
   leave_balance: number;
   created_at: string;
+  /** When they finished setting up; reports are expected from the day after. */
+  onboarded_at?: string | null;
   date_of_birth?: string | null;
 }
 
@@ -49,7 +51,7 @@ export const getTeamRoster = cache(
       supabase
         .from("profiles")
         .select(
-          "id, full_name, designation, is_remote, employment_type, avatar_url, avatar, template_id, created_at",
+          "id, full_name, designation, is_remote, employment_type, avatar_url, avatar, template_id, created_at, onboarded_at",
         )
         .eq("is_active", true)
         .is("archived_at", null)
@@ -87,7 +89,7 @@ export const getTeamReportingRoster = cache(
       supabase
         .from("profiles")
         .select(
-          "id, full_name, designation, is_remote, employment_type, avatar_url, avatar, template_id, created_at, date_of_birth",
+          "id, full_name, designation, is_remote, employment_type, avatar_url, avatar, template_id, created_at, onboarded_at, date_of_birth",
         )
         .match(REPORTING_MATCH)
         .is("archived_at", null)
@@ -186,7 +188,7 @@ export const getTeamReportsForDate = cache(
         isOnLeave:
           attendanceStatus === "leave" || attendanceStatus === "half_leave",
         report: reportsByAuthor.get(employee.id) ?? null,
-        joinedToday: isJoinDay(employee.created_at, reportDate, settings.timezone),
+        joinedToday: isJoinDay(employee, reportDate, settings.timezone),
       };
     });
   },

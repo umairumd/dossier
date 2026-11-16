@@ -18,11 +18,10 @@ export default async function SystemLogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Activity">
-        <p className="text-sm text-muted-foreground">
-          Emails, errors and sign-in links: what was sent, what failed, and why.
-        </p>
-      </PageHeader>
+      <PageHeader
+        title="Activity"
+        description="Emails, errors and sign-in links: what was sent, what failed, and why."
+      />
       <ActivityTabs current="system" />
       <Suspense fallback={<ActivityListSkeleton />}>
         <SystemLogSection />

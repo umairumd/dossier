@@ -57,6 +57,7 @@ export function DateStepper({
         h,
       )}
       aria-busy={isPending}
+      data-stepper
     >
       <Button
         type="button"
@@ -81,6 +82,7 @@ export function DateStepper({
             variant="ghost"
             size="sm"
             disabled={isPending}
+            data-stepper-label
             className={cn(
               h,
               "min-w-20 rounded-none px-2 font-medium aria-expanded:bg-fill-hover",

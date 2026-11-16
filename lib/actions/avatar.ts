@@ -8,6 +8,7 @@
  * - getRewardStats stays private. Callers use getMyRewardStats / syncMyUnlocks, which
  *   always load the signed-in profile.
  */
+import { reportingStart, type JoinDates } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -22,6 +23,13 @@ import {
   type AccessoryId, type AvatarConfig, type RewardStats, evaluateUnlocks, isWearable, sanitizeAvatar,
 } from "@/lib/mascot";
 import type { AttendanceStatus } from "@/types/attendance";
+
+// Rewards count from the first day a report is expected: the day after the
+// person joined. Midday UTC keeps the date the same in every time zone.
+function rewardStart(row: JoinDates, timeZone: string): string | null {
+  const day = reportingStart(row, timeZone);
+  return day ? `${day}T12:00:00Z` : null;
+}
 
 const EMPTY_REWARD_STATS: RewardStats = {
   totalReports: 0,
@@ -200,7 +208,7 @@ async function getRewardStats(profileId: string): Promise<RewardStats> {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role, created_at, date_of_birth")
+    .select("role, created_at, onboarded_at, date_of_birth")
     .eq("id", profileId)
     .maybeSingle();
   if (profileError) throw new Error("Failed to load reward stats.");
@@ -258,7 +266,7 @@ async function getRewardStats(profileId: string): Promise<RewardStats> {
         team = {
           members: roster.map((member) => ({
             id: member.id,
-            createdAt: member.created_at,
+            createdAt: rewardStart(member, timeZone) ?? member.created_at,
           })),
           reports: teamReports.map((row) => ({
             authorId: row.author_id,
@@ -282,7 +290,7 @@ async function getRewardStats(profileId: string): Promise<RewardStats> {
     workingDays: settings.workingDays,
     deadline: { ...getDeadlineContext(settings), timezone: timeZone },
     timeZone,
-    createdAt: profile.created_at,
+    createdAt: rewardStart(profile, timeZone) ?? profile.created_at,
     dateOfBirth: profile.date_of_birth ?? null,
     team,
   });

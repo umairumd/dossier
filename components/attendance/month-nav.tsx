@@ -104,6 +104,7 @@ export function MonthNav({
     <div
       className="inline-flex h-9 items-center rounded-lg bg-fill-subtle ring-1 ring-inset ring-edge"
       aria-busy={isPending}
+      data-stepper
     >
       <Button
         type="button"
@@ -123,6 +124,7 @@ export function MonthNav({
             type="button"
             variant="ghost"
             disabled={isPending}
+            data-stepper-label
             className="h-9 min-w-28 rounded-none px-2 text-sm font-medium"
           >
             {isPending ? (

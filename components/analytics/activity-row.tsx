@@ -209,9 +209,9 @@ export function ActivityRowShell({
         <Icon className="size-4" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm text-muted-foreground">{text}</span>
+        <span className="text-sm text-muted-foreground max-sm:line-clamp-2 sm:truncate">{text}</span>
         {detail ? (
-          <span className="truncate text-xs text-muted-foreground/80">{detail}</span>
+          <span className="text-xs text-muted-foreground/80 max-sm:line-clamp-2 sm:truncate">{detail}</span>
         ) : null}
       </span>
       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

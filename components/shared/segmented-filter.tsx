@@ -29,7 +29,9 @@ export function SegmentedFilter<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={cn(
-        "inline-flex h-9 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-fill-hover p-[3px] ring-1 ring-inset ring-edge [scrollbar-width:none]",
+        // On a phone every filter is a full-width bar with equal segments; it
+        // scrolls sideways only when the segments cannot fit.
+        "inline-flex h-9 max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-fill-hover p-[3px] ring-1 ring-inset ring-edge [scrollbar-width:none] max-sm:flex max-sm:h-10 max-sm:w-full",
         className,
       )}
     >
@@ -43,7 +45,7 @@ export function SegmentedFilter<T extends string>({
             aria-checked={on}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex h-full shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+              "flex h-full shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 max-sm:flex-1 max-sm:justify-center",
               on
                 ? "bg-card text-foreground shadow-sm ring-1 ring-edge dark:bg-fill-active dark:shadow-none"
                 : "text-muted-foreground hover:text-foreground",

@@ -56,7 +56,7 @@ export const getOrgReportsForDate = cache(
     ] = await Promise.all([
       adminClient
         .from("profiles")
-        .select("id, full_name, designation, avatar_url, avatar, is_remote, employment_type, created_at")
+        .select("id, full_name, designation, avatar_url, avatar, is_remote, employment_type, created_at, onboarded_at")
         .match(REPORTING_MATCH)
         .is("archived_at", null)
         .order("full_name", { ascending: true }),
@@ -157,7 +157,7 @@ export const getOrgReportsForDate = cache(
         isOnLeave:
           attendanceStatus === "leave" || attendanceStatus === "half_leave",
         report: reportsByAuthor.get(employee.id) ?? null,
-        joinedToday: isJoinDay(employee.created_at as string | null, date, joinTimeZone),
+        joinedToday: isJoinDay(employee, date, joinTimeZone),
         departmentIds,
         departmentNames: departmentIds
           .map((id) => nameByDepartment.get(id))

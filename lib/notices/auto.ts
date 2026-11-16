@@ -1,3 +1,4 @@
+import { reportingStart } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { isWorkingDay, shiftReportDate, todayInTimezone } from "@/lib/helpers/dates";
 import { loadActiveLeaveRemainingByProfile } from "@/lib/helpers/leave-balance";
@@ -27,12 +28,13 @@ type Person = {
   designation: string | null;
   date_of_birth: string | null;
   created_at: string;
+  onboarded_at?: string | null;
   is_reporting: boolean;
   has_onboarded: boolean;
 };
 
 const PERSON_SELECT =
-  "id, full_name, role, designation, date_of_birth, created_at, is_reporting, has_onboarded";
+  "id, full_name, role, designation, date_of_birth, created_at, onboarded_at, is_reporting, has_onboarded";
 
 function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
@@ -193,7 +195,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
       statusBy.get(person.id) ?? new Map(),
       settings.workingDays,
       today,
-      person.created_at.slice(0, 10),
+      reportingStart(person, settings.timezone) ?? person.created_at.slice(0, 10),
     );
   const lateCount = (id: string) =>
     [...(statusBy.get(id) ?? new Map()).entries()].filter(

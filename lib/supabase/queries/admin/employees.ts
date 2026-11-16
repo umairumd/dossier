@@ -1,3 +1,4 @@
+import { reportingStart } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -231,7 +232,7 @@ async function attachMemberships(
 }
 
 const PROFILE_SELECT =
-  "id, full_name, role, organization_id, is_active, archived_at, created_at, contract_start, designation, is_remote, employment_type, avatar_url, avatar, template_id, date_of_birth, has_onboarded, exclude_from_attendance, is_reporting, last_seen_at, ask_me_about";
+  "id, full_name, role, organization_id, is_active, archived_at, created_at, onboarded_at, contract_start, designation, is_remote, employment_type, avatar_url, avatar, template_id, date_of_birth, has_onboarded, exclude_from_attendance, is_reporting, last_seen_at, ask_me_about";
 
 // requireAdminUser() runs first specifically because this function is the
 // reason the service-role client exists in a read path (email/status come
@@ -385,11 +386,11 @@ export const getEmployeeDetail = cache(
       stats: computeReportStats(allReports, settings.timezone, {
         workingDays: settings.workingDays,
         attendanceByDate,
-        joinedOn: item.created_at,
+        joinedOn: reportingStart(item, settings.timezone),
       }),
       tenure_rate: computeTenureSubmissionRate(
         allReports,
-        item.created_at,
+        reportingStart(item, settings.timezone),
         settings.workingDays,
         settings.timezone,
         attendanceByDate,

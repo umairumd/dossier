@@ -1,3 +1,4 @@
+import { isJoinDay } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { REPORTING_MATCH } from "@/lib/supabase/queries/reporting-rule";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,6 +25,7 @@ function summarizeDepartment(
   memberIds: Iterable<string>,
   submittedIds: Set<string>,
   attendanceByProfile: Map<string, AttendanceStatus>,
+  joinedThatDay: Set<string>,
 ): { submitted: number; total: number; away: number; completionPct: number } {
   const members: PartitionableReporter[] = [];
   for (const id of memberIds) {
@@ -31,6 +33,7 @@ function summarizeDepartment(
       id,
       hasReport: submittedIds.has(id),
       attendanceStatus: attendanceByProfile.get(id) ?? null,
+      joinedToday: joinedThatDay.has(id),
     });
   }
   const { submitted, away, expected } = partitionReporters(members);
@@ -62,7 +65,7 @@ export const getDeptCompletionForDate = cache(
         .is("archived_at", null),
       adminClient
         .from("profiles")
-        .select("id")
+        .select("id, created_at, onboarded_at")
         .match(REPORTING_MATCH)
         .is("archived_at", null),
       adminClient.from("profile_departments").select("department_id, profile_id"),
@@ -81,6 +84,11 @@ export const getDeptCompletionForDate = cache(
     }
 
     const eligibleIds = new Set((eligible ?? []).map((profile) => profile.id));
+    // Nobody is expected to report on the day they joined.
+    const { timezone } = await getOrganizationSettings();
+    const joinedThatDay = new Set(
+      (eligible ?? []).filter((profile) => isJoinDay(profile, date, timezone)).map((profile) => profile.id),
+    );
 
     let submittedIds = new Set<string>();
     const attendanceByProfile = new Map<string, AttendanceStatus>();
@@ -134,6 +142,7 @@ export const getDeptCompletionForDate = cache(
           members,
           submittedIds,
           attendanceByProfile,
+          joinedThatDay,
         );
         return {
           departmentId: department.id,
@@ -154,6 +163,7 @@ export const getDeptCompletionForDate = cache(
         unassignedIds,
         submittedIds,
         attendanceByProfile,
+        joinedThatDay,
       );
       rows.push({
         departmentId: "__unassigned__",

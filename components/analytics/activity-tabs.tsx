@@ -11,7 +11,7 @@ export function ActivityTabs({ current }: { current: "activity" | "system" }) {
   return (
     <nav
       aria-label="Activity views"
-      className="inline-flex h-9 w-fit items-center gap-0.5 rounded-lg bg-fill-hover p-[3px] ring-1 ring-inset ring-edge"
+      className="inline-flex h-9 w-fit items-center gap-0.5 rounded-lg bg-fill-hover p-[3px] ring-1 ring-inset ring-edge max-sm:flex max-sm:h-10 max-sm:w-full"
     >
       {tabs.map((tab) => (
         <Link
@@ -19,7 +19,7 @@ export function ActivityTabs({ current }: { current: "activity" | "system" }) {
           href={tab.href}
           aria-current={tab.key === current ? "page" : undefined}
           className={cn(
-            "inline-flex h-full items-center rounded-md px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+            "inline-flex h-full items-center rounded-md px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:flex-1 max-sm:justify-center",
             tab.key === current
               ? "bg-card font-medium text-foreground shadow-(--card-shadow)"
               : "text-muted-foreground hover:text-foreground",

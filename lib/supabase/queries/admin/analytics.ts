@@ -1,3 +1,4 @@
+import { isJoinDay, joinDay } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { REPORTING_MATCH } from "@/lib/supabase/queries/reporting-rule";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -87,7 +88,7 @@ export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> =
     await Promise.all([
       admin
         .from("profiles")
-        .select("id, full_name, created_at")
+        .select("id, full_name, created_at, onboarded_at")
         .match(REPORTING_MATCH)
         .is("archived_at", null),
       admin.from("daily_reports").select("author_id, report_date").gte("report_date", since),
@@ -95,12 +96,12 @@ export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> =
   if (employeesError || reportsError) {
     throw new Error("Failed to load company completion.");
   }
-  const roster = (employees ?? []) as { id: string; full_name: string; created_at: string }[];
+  const roster = (employees ?? []) as { id: string; full_name: string; created_at: string; onboarded_at: string | null }[];
   // A day only counts the people who had joined by then. Without this, a new
   // hire is "missing" on every day before they started, and one person
   // without a holiday record hides a company holiday.
   const rosterOn = (date: string) =>
-    roster.filter((person) => person.created_at.slice(0, 10) <= date);
+    roster.filter((person) => (joinDay(person, settings.timezone) ?? "") <= date);
   const ids = new Set(roster.map((person) => person.id));
   const rosterIdList = [...ids];
   const { data: attendance, error: attendanceError } =
@@ -149,6 +150,7 @@ export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> =
         id: person.id,
         hasReport: submitters.has(person.id),
         attendanceStatus: dayAttendance.get(person.id) ?? null,
+        joinedToday: isJoinDay(person, point.date, settings.timezone),
       })),
     );
     const nameById = new Map(roster.map((person) => [person.id, person.full_name]));

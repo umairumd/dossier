@@ -86,7 +86,7 @@ export default async function DailyReportPage({
           timeZone={settings.timezone}
           deadlineHourLocal={settings.reportDeadlineHourLocal}
           shiftFulltimeStart={attendanceSettings.shiftFulltimeStart}
-          joinedToday={isJoinDay(profile.created_at, today, settings.timezone)}
+          joinedToday={isJoinDay(profile, today, settings.timezone)}
         />
       )}
 

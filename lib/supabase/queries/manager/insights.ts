@@ -1,3 +1,4 @@
+import { isJoinDay, joinDay, reportingStart } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -51,7 +52,7 @@ export const getTeamInsights = cache(async (): Promise<TeamInsights> => {
   }
 
   const earliestJoin = roster.reduce((min, member) => {
-    const joinDate = member.created_at.slice(0, 10);
+    const joinDate = joinDay(member, settings.timezone) ?? member.created_at.slice(0, 10);
     return !min || joinDate < min ? joinDate : min;
   }, "");
   // Tenure submission needs reports back to join; streak still uses the
@@ -135,7 +136,7 @@ export const getTeamInsights = cache(async (): Promise<TeamInsights> => {
   // A day only counts the people who had joined by then (see
   // getCompanyCompletion): a new hire isn't "missing" before they started.
   const rosterOn = (date: string) =>
-    roster.filter((member) => member.created_at.slice(0, 10) <= date);
+    roster.filter((member) => (joinDay(member, settings.timezone) ?? "") <= date);
   for (const [date, count] of holidayCounts) {
     const expectedThatDay = rosterOn(date).length;
     if (expectedThatDay > 0 && count >= expectedThatDay) holidayDates.add(date);
@@ -155,6 +156,7 @@ export const getTeamInsights = cache(async (): Promise<TeamInsights> => {
         id: member.id,
         hasReport: submitters.has(member.id),
         attendanceStatus: attendanceByAuthor.get(member.id)?.get(point.date) ?? null,
+        joinedToday: isJoinDay(member, point.date, settings.timezone),
       })),
     );
     const nameById = new Map(roster.map((member) => [member.id, member.full_name]));
@@ -212,11 +214,11 @@ export const getTeamInsights = cache(async (): Promise<TeamInsights> => {
     const stats = computeReportStats(memberReports, settings.timezone, {
       workingDays: settings.workingDays,
       attendanceByDate: attendanceByAuthor.get(member.id),
-      joinedOn: member.created_at,
+      joinedOn: reportingStart(member, settings.timezone),
     });
     const tenure = computeTenureSubmissionRate(
       memberReports,
-      member.created_at,
+      reportingStart(member, settings.timezone),
       settings.workingDays,
       settings.timezone,
       attendanceByAuthor.get(member.id),

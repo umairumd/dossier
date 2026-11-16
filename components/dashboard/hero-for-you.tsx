@@ -179,19 +179,19 @@ function ForYouRow({ item, reserveDismiss }: { item: ForYouItem; reserveDismiss:
       <div className={cn("min-h-0", collapse && "overflow-hidden")}>
         <div
           className={cn(
-            "flex min-w-0 items-center gap-3 rounded-xl border p-3.5 max-md:flex-wrap md:p-4",
+            "flex min-w-0 items-center gap-3 rounded-xl border p-3.5 md:p-4",
             ROW_TONE[item.group],
           )}
         >
           <span className="flex size-8 shrink-0 items-center justify-center">{item.icon}</span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{item.title}</p>
+            <p className="text-sm font-medium max-md:line-clamp-2 md:truncate">{item.title}</p>
             {item.meta ? (
-              <p className="truncate text-xs text-muted-foreground">{item.meta}</p>
+              <p className="text-xs text-muted-foreground max-md:line-clamp-2 md:truncate">{item.meta}</p>
             ) : null}
           </div>
           {item.actions.length > 0 || item.onDismiss || reserveDismiss ? (
-            <div className="flex shrink-0 items-center gap-1.5 max-md:ml-11">
+            <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
               {item.actions.map((action) => (
                 <ActionButton key={action.label} action={action} />
               ))}
@@ -207,7 +207,7 @@ function ForYouRow({ item, reserveDismiss }: { item: ForYouItem; reserveDismiss:
                   <X className="size-4" />
                 </Button>
               ) : reserveDismiss ? (
-                <span aria-hidden className="size-9 shrink-0 max-md:size-11" />
+                <span aria-hidden className="size-9 shrink-0 max-md:hidden" />
               ) : null}
             </div>
           ) : null}

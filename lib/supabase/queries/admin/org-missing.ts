@@ -29,7 +29,7 @@ export const getOrgMissingReportsToday = cache(
       await Promise.all([
         adminClient
           .from("profiles")
-          .select("id, full_name, created_at")
+          .select("id, full_name, created_at, onboarded_at")
           .match(REPORTING_MATCH)
           .is("archived_at", null)
           .order("full_name", { ascending: true }),
@@ -78,7 +78,7 @@ export const getOrgMissingReportsToday = cache(
         id: employee.id,
         hasReport: submittedIds.has(employee.id),
         attendanceStatus: attendanceByProfile.get(employee.id) ?? null,
-        joinedToday: isJoinDay(employee.created_at as string | null, today, settings.timezone),
+        joinedToday: isJoinDay(employee, today, settings.timezone),
       })),
     );
 

@@ -9,7 +9,7 @@ import { renderEmailHtml, renderEmailText } from "../lib/email/layout";
 import { INVITE_CONTINUES_PER_HOUR, invitationState, withinContinueLimit } from "../lib/invites/state";
 import { nextWindow } from "../lib/links/limit";
 import { emailEntry, errorEntry, linkEntry, sortEntries, type EmailLogRow } from "../lib/system-log/entries";
-import { isJoinDay } from "../lib/reports/join-day";
+import { isJoinDay, reportingStart } from "../lib/reports/join-day";
 import { RESET_REQUESTS_PER_HOUR, canRequestReset, resetState } from "../lib/resets/state";
 
 // The rules that decide who sees what and how people are counted. These run
@@ -348,10 +348,19 @@ assert.deepEqual(
 // --- The day someone joins ---------------------------------------------------
 
 // 20:30 UTC on the 19th is already the 20th in Karachi.
-assert.equal(isJoinDay("2026-11-19T20:30:00Z", "2026-11-20", "Asia/Karachi"), true);
-assert.equal(isJoinDay("2026-11-19T20:30:00Z", "2026-11-19", "Asia/Karachi"), false);
-assert.equal(isJoinDay("2026-11-19T10:00:00Z", "2026-11-20", "Asia/Karachi"), false, "only the first day is free");
+const lateJoiner = { created_at: "2026-11-17T05:00:00Z", onboarded_at: "2026-11-19T20:30:00Z" };
+assert.equal(isJoinDay(lateJoiner, "2026-11-20", "Asia/Karachi"), true, "the join day is the day setup was finished");
+assert.equal(isJoinDay(lateJoiner, "2026-11-19", "Asia/Karachi"), false);
+assert.equal(isJoinDay(lateJoiner, "2026-11-17", "Asia/Karachi"), false, "not the day the invitation was sent");
+assert.equal(reportingStart(lateJoiner, "Asia/Karachi"), "2026-11-21", "reports are expected from the day after joining");
+assert.equal(
+  reportingStart({ created_at: "2026-11-17T05:00:00Z", onboarded_at: null }, "Asia/Karachi"),
+  "2026-11-18",
+  "accounts from before onboarded_at fall back to when they were created",
+);
+assert.equal(reportingStart({ created_at: "2026-11-30T12:00:00Z" }, "Asia/Karachi"), "2026-12-01", "month ends roll over");
 assert.equal(isJoinDay(null, "2026-11-20", "Asia/Karachi"), false);
+assert.equal(reportingStart(null, "Asia/Karachi"), null);
 
 const newJoiner = partitionReporters([
   { id: "new", hasReport: false, joinedToday: true },

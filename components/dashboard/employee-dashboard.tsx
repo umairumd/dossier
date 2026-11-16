@@ -1,4 +1,4 @@
-import { isJoinDay } from "@/lib/reports/join-day";
+import { isJoinDay, reportingStart } from "@/lib/reports/join-day";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { Suspense } from "react";
 import { LeaveBalanceCardSkeleton } from "@/components/attendance/skeletons";
@@ -131,7 +131,7 @@ async function EmployeeHero({
   const stats = computeReportStats(statsRows, settings.timezone, {
     workingDays: settings.workingDays,
     attendanceByDate: buildAttendanceStatusMap(attendanceRows),
-    joinedOn: profile.created_at,
+    joinedOn: reportingStart(profile, settings.timezone),
   });
   const submittedToday = !!todayReport;
   const streak = stats.currentStreak;
@@ -198,7 +198,7 @@ async function EmployeeHero({
         todayReport={todayReport}
         template={template ?? undefined}
         shiftFulltimeStart={attendanceSettings.shiftFulltimeStart}
-        joinedToday={isJoinDay(profile.created_at, todayDate, settings.timezone)}
+        joinedToday={isJoinDay(profile, todayDate, settings.timezone)}
         stats={[
           {
             label: "Current streak",
@@ -246,7 +246,7 @@ async function ActivityStripSection() {
   return (
     <div className="rise-in">
       <ActivityStrip
-        joinedOn={me?.created_at}
+        joinedOn={reportingStart(me, day.settings.timezone)}
         reports={statsRows}
         timezone={day.settings.timezone}
         workingDays={day.settings.workingDays}

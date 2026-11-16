@@ -23,6 +23,8 @@ export interface Profile {
   date_of_birth?: string | null;
   last_seen_at?: string | null;
   created_at: string;
+  /** When they finished setting up their account. Null until then. */
+  onboarded_at?: string | null;
   /** First day of leave-contract anniversary month (YYYY-MM-DD). */
   contract_start: string;
 }

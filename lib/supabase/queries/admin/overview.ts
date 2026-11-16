@@ -28,7 +28,7 @@ export const getOrganizationSummary = cache(
       getAllDepartments(),
       supabase
         .from("profiles")
-        .select("id, created_at")
+        .select("id, created_at, onboarded_at")
         .match(REPORTING_MATCH)
         .is("archived_at", null),
     ]);
@@ -48,7 +48,7 @@ export const getOrganizationSummary = cache(
     const today = todayInTimezone(settings.timezone);
     const joinedTodayIds = new Set(
       (eligibleProfiles ?? [])
-        .filter((profile) => isJoinDay(profile.created_at as string | null, today, settings.timezone))
+        .filter((profile) => isJoinDay(profile, today, settings.timezone))
         .map((profile) => profile.id),
     );
 

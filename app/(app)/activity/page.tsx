@@ -32,9 +32,7 @@ export default async function ActivityPage() {
   // The header renders straight away; the feed streams in behind it.
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Activity">
-        <p className="text-sm text-muted-foreground">{description}</p>
-      </PageHeader>
+      <PageHeader title="Activity" description={description} />
       {isOwnerOrAdmin ? <ActivityTabs current="activity" /> : null}
 
       <Suspense fallback={<ActivityListSkeleton />}>

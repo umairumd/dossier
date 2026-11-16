@@ -1,3 +1,4 @@
+import { reportingStart } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import {
@@ -57,7 +58,7 @@ export const getTeamMemberOverview = cache(
       supabase
         .from("profiles")
         .select(
-          "id, full_name, role, designation, is_remote, employment_type, avatar_url, avatar, last_seen_at, created_at, contract_start, template_id, organization_id",
+          "id, full_name, role, designation, is_remote, employment_type, avatar_url, avatar, last_seen_at, created_at, onboarded_at, contract_start, template_id, organization_id",
         )
         .eq("id", employeeId)
         .maybeSingle(),
@@ -116,11 +117,11 @@ export const getTeamMemberOverview = cache(
     const stats = computeReportStats(allReports, settings.timezone, {
       workingDays: settings.workingDays,
       attendanceByDate,
-      joinedOn: profileRow.created_at,
+      joinedOn: reportingStart(profileRow, settings.timezone),
     });
     const tenureRate = computeTenureSubmissionRate(
       allReports,
-      profileRow.created_at,
+      reportingStart(profileRow, settings.timezone),
       settings.workingDays,
       settings.timezone,
       attendanceByDate,

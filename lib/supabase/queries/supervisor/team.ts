@@ -48,7 +48,7 @@ export const getSupervisedMembers = cache(
         supabase
           .from("profiles")
           .select(
-            "id, full_name, designation, is_remote, employment_type, avatar_url, avatar, template_id, created_at",
+            "id, full_name, designation, is_remote, employment_type, avatar_url, avatar, template_id, created_at, onboarded_at",
           )
           .in("id", memberIds)
           .is("archived_at", null)
@@ -96,7 +96,7 @@ export const getSupervisedReportsForDate = cache(
 
     const { data: employees, error: employeesError } = await supabase
       .from("profiles")
-      .select("id, full_name, designation, is_remote, employment_type, avatar_url, avatar, created_at")
+      .select("id, full_name, designation, is_remote, employment_type, avatar_url, avatar, created_at, onboarded_at")
       .in("id", memberIds)
       .match(REPORTING_MATCH)
       .is("archived_at", null)
@@ -166,7 +166,7 @@ export const getSupervisedReportsForDate = cache(
         isOnLeave:
           attendanceStatus === "leave" || attendanceStatus === "half_leave",
         report: reportsByAuthor.get(employee.id) ?? null,
-        joinedToday: isJoinDay(employee.created_at as string | null, date, joinTimeZone),
+        joinedToday: isJoinDay(employee, date, joinTimeZone),
       };
     });
   },
