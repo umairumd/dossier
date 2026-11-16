@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ShieldOff,
   Archive,
   ArchiveRestore,
   Building2,
@@ -38,6 +39,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { resetTwoStep } from "@/lib/actions/mfa";
 import {
   archiveEmployee,
   permanentlyDeleteEmployee,
@@ -52,7 +54,7 @@ import { AssignSupervisorsDialog } from "./assign-supervisors-dialog";
 import { AssignTemplateDialog } from "./assign-template-dialog";
 import { EditEmployeeDialog } from "./edit-employee-dialog";
 
-type DialogAction = "activate" | "deactivate" | "archive" | "restore" | "delete";
+type DialogAction = "activate" | "deactivate" | "archive" | "restore" | "delete" | "resetTwoStep";
 
 interface DialogConfig {
   title: string;
@@ -143,6 +145,14 @@ export function EmployeeActionsMenu({
       confirmVariant: "destructive",
       action: () => permanentlyDeleteEmployee(employee.id),
       successMessage: "Employee permanently deleted.",
+    },
+    resetTwoStep: {
+      title: "Reset two-step sign-in?",
+      description: `Use this when ${employee.full_name} has lost their phone. Their password alone will sign them in until they turn two-step sign-in on again.`,
+      confirmLabel: "Reset",
+      confirmVariant: "destructive",
+      action: () => resetTwoStep(employee.id),
+      successMessage: "Two-step sign-in reset.",
     },
   };
 
@@ -245,6 +255,13 @@ export function EmployeeActionsMenu({
                   <DropdownMenuItem onSelect={() => setDialogAction("activate")}>
                     <UserCheck className="size-4" />
                     Activate
+                  </DropdownMenuItem>
+                )}
+
+                {!isSelf && (
+                  <DropdownMenuItem onSelect={() => setDialogAction("resetTwoStep")}>
+                    <ShieldOff className="size-4" />
+                    Reset two-step sign-in
                   </DropdownMenuItem>
                 )}
 

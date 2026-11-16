@@ -1,3 +1,4 @@
+import { getAuthAssurance } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { OrgNowProvider } from "@/components/mascot/use-org-now";
@@ -50,6 +51,18 @@ export default async function AppLayout({
 
   if (!profile.has_onboarded) {
     redirect("/onboarding");
+  }
+
+  // Owners and admins can read everyone's records, so once
+  // MFA_REQUIRED_FOR_ADMINS is switched on they must have two-step sign-in.
+  if (
+    process.env.MFA_REQUIRED_FOR_ADMINS === "true" &&
+    (profile.role === "owner" || profile.role === "admin")
+  ) {
+    const assurance = await getAuthAssurance();
+    if (assurance && !assurance.twoStep) {
+      redirect("/mfa/setup");
+    }
   }
 
   if (lastSeenIsStale(profile.last_seen_at)) {

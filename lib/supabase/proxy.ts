@@ -73,6 +73,22 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Two-step sign-in: an account that has it on, on a session that has only
+  // given its password, goes to /mfa for the code before anything else. This
+  // covers pages, server actions and API routes alike. (The database refuses
+  // such a session too; see the two_step_sign_in migration.)
+  const claims = (claimsData?.claims ?? {}) as { aal?: string; app_metadata?: { two_step?: boolean } };
+  const needsCode = Boolean(user) && claims.app_metadata?.two_step === true && claims.aal !== "aal2";
+  const isMfaRoute = request.nextUrl.pathname.startsWith("/mfa");
+  if (needsCode && !isMfaRoute && !isCronRoute && !isAuthConfirmRoute) {
+    const url = request.nextUrl.clone();
+    const next = request.method === "GET" ? `${request.nextUrl.pathname}${request.nextUrl.search}` : "/";
+    url.pathname = "/mfa";
+    url.search = "";
+    if (next !== "/" && !next.startsWith("/login")) url.searchParams.set("next", next);
+    return NextResponse.redirect(url);
+  }
+
   if (user && isLoginRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/";

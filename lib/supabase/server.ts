@@ -44,3 +44,20 @@ export const getAuthUser = cache(
     return { id: sub, email: typeof email === "string" ? email : null };
   },
 );
+
+/**
+ * What the session's token says about two-step sign-in:
+ *   aal2      this session has entered its authenticator code
+ *   twoStep   the account has two-step sign-in turned on (set by the app in
+ *             app_metadata when it is turned on or off; see lib/actions/mfa.ts)
+ * Read from the token, so it costs no extra request.
+ */
+export const getAuthAssurance = cache(
+  async (): Promise<{ aal2: boolean; twoStep: boolean } | null> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getClaims();
+    if (error || !data?.claims?.sub) return null;
+    const claims = data.claims as { aal?: string; app_metadata?: { two_step?: boolean } };
+    return { aal2: claims.aal === "aal2", twoStep: claims.app_metadata?.two_step === true };
+  },
+);

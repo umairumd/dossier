@@ -15,6 +15,7 @@ import { getRoleLabel } from "@/lib/helpers/role-labels";
 import { Button } from "@/components/ui/button";
 import { SettingsSection } from "@/components/shared/settings-section";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
+import { TwoStepForm } from "@/components/settings/two-step-form";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { PersonalDetailsForm } from "@/components/settings/personal-details-form";
 import { getMyPersonalDetails } from "@/lib/supabase/queries/personal-details";
@@ -56,7 +57,7 @@ export default async function SettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Settings"
-        description="Your profile, password and session."
+        description="Your profile, personal details, password and sign-in."
       />
 
       <section className="surface-card rounded-xl bg-card p-5 md:p-6">
@@ -95,6 +96,13 @@ export default async function SettingsPage() {
       </SettingsSection>
 
       <ChangePasswordForm />
+
+      <TwoStepForm
+        required={
+          process.env.MFA_REQUIRED_FOR_ADMINS === "true" &&
+          (profile.role === "owner" || profile.role === "admin")
+        }
+      />
 
       <SettingsSection title="Session" description="Sign out of Dossier on this device.">
         <SignOutForm>
