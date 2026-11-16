@@ -19,7 +19,8 @@ export default function AuthLayout({
         />
         <span className="text-lg font-semibold tracking-tight">Dossier</span>
       </div>
-      <main className="flex w-full max-w-sm flex-col gap-4">{children}</main>
+      {/* Wider for screens that hold a real form (onboarding). */}
+      <main className="flex w-full max-w-sm flex-col gap-4 has-[[data-auth-wide]]:max-w-lg">{children}</main>
     </div>
   );
 }

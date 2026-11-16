@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { SettingsSection } from "@/components/shared/settings-section";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
 import { ProfileForm } from "@/components/settings/profile-form";
+import { PersonalDetailsForm } from "@/components/settings/personal-details-form";
+import { getMyPersonalDetails } from "@/lib/supabase/queries/personal-details";
 import { SettingsProfileBuddy } from "@/components/settings/settings-profile-buddy";
 import { PageHeader } from "@/components/shared/page-header";
 import { getMyAttendanceHistory } from "@/lib/supabase/queries/home";
@@ -24,13 +26,14 @@ import { FigureStrip } from "@/components/shared/figure-strip";
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const [profile, email, statsRows, settings, attendanceRows] =
+  const [profile, email, statsRows, settings, attendanceRows, personalDetails] =
     await Promise.all([
       getCurrentProfileWithDepartment(),
       getCurrentUserEmail(),
       getReportStatsData(),
       getOrganizationSettings(),
       getMyAttendanceHistory(),
+      getMyPersonalDetails(),
     ]);
 
   if (!profile) {
@@ -78,6 +81,8 @@ export default async function SettingsPage() {
         role={getRoleLabel(profile.role)}
         departmentName={profile.department_names.join(", ") || "Unassigned"}
       />
+
+      <PersonalDetailsForm initial={personalDetails} />
 
       <SettingsSection title="Your reporting" description="The last 30 days.">
         <FigureStrip

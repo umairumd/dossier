@@ -21,6 +21,7 @@ import type { TeamMemberOverview } from "@/types/team-member-overview";
 import { ProfileNotices } from "@/components/notices/profile-notices";
 import { AssignmentsCard } from "./assignments-card";
 import { DetailsCard } from "./details-card";
+import { getTeamMemberPhone } from "@/lib/supabase/queries/personal-details";
 import { ProfileReportHistory, ProfileReportHistorySkeleton } from "./profile-report-history";
 
 // Everything here runs on the viewer's session, so RLS decides what comes
@@ -40,7 +41,7 @@ export async function TeamEmployeeProfile({
   const inDepartment =
     viewer.role === "manager" && overview.department_ids.length > 0;
 
-  const [settings, resolution, currentShift, leaveBalance, leaveAdjustments] =
+  const [settings, resolution, currentShift, leaveBalance, leaveAdjustments, phone] =
     await Promise.all([
       getOrganizationSettings(),
       inDepartment
@@ -51,6 +52,10 @@ export async function TeamEmployeeProfile({
       // RLS returns only the viewer's own adjustments: a manager sees none
       // for a teammate (balances are private), a person sees their own.
       getLeaveBalanceAdjustments(overview.id),
+      // This page is only reached by someone who manages or supervises the
+      // person (see page.tsx), so they may see the phone number and nothing
+      // else from the private details.
+      getTeamMemberPhone(overview.id),
     ]);
 
   // Auto-init leave balance if none exists yet. Mirrors the admin branch so
@@ -111,7 +116,7 @@ export async function TeamEmployeeProfile({
           </div>
         )}
         <div className={inDepartment ? "lg:col-span-1" : "lg:col-span-3"}>
-          <DetailsCard employee={overview} showAdminFields={false} />
+          <DetailsCard employee={overview} showAdminFields={false} phone={phone} />
         </div>
       </div>
 

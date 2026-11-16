@@ -30,7 +30,7 @@ export async function onRequestError(
     const route = context.routePath ?? request.path ?? "unknown page";
     const day = new Date().toISOString().slice(0, 10);
     // Same place and same message on the same day = one email.
-    const signature = `${route}|${message}`.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id").slice(0, 180);
+    const signature = `${route}|${message}`.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id").slice(0, 140);
 
     const { sendEmail } = await import("@/lib/email/send");
     await sendEmail({

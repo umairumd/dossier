@@ -456,5 +456,27 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
     }
   }
 
+  // Your own emergency contact (everyone, including people who joined
+  // before onboarding asked for it).
+  if (on("profile_missing")) {
+    const { data: mine } = await admin
+      .from("profile_personal_details")
+      .select("emergency_contact_name, emergency_contact_phone")
+      .eq("profile_id", me.id)
+      .maybeSingle();
+    if (!mine?.emergency_contact_name || !mine?.emergency_contact_phone) {
+      push({
+        key: `profile_missing:self:${month}`,
+        rule: "profile_missing",
+        group: "action",
+        title: "Add an emergency contact",
+        meta: "So we know who to call if something happens · takes a minute",
+        href: "/settings",
+        actionLabel: "Add",
+        dismissible: true,
+      });
+    }
+  }
+
   return notices;
 });

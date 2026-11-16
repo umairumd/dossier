@@ -21,6 +21,8 @@ import { EmployeeMonthCalendar } from "@/components/attendance/employee-month-ca
 import { ProfileNotices } from "@/components/notices/profile-notices";
 import { AssignmentsCard } from "./assignments-card";
 import { DetailsCard } from "./details-card";
+import { PersonalDetailsCard } from "@/components/personal/personal-details-card";
+import { getPersonalDetailsFor } from "@/lib/supabase/queries/personal-details";
 import { ProfileReportHistory, ProfileReportHistorySkeleton } from "./profile-report-history";
 import {
   getActiveLeaveBalance,
@@ -59,6 +61,7 @@ export async function AdminEmployeeProfile({
     attendanceRecords,
     resolution,
     awarded,
+    personalDetails,
   ] = await Promise.all([
     employeeP,
     getAllDepartments(),
@@ -76,6 +79,8 @@ export async function AdminEmployeeProfile({
         : { template: null, source: "none" as const, sourceName: null },
     ),
     getAwardedItems(id),
+    // Row-level security: owners and admins get the row, nobody else does.
+    getPersonalDetailsFor(id),
   ]);
 
   if (!employee) {
@@ -173,6 +178,8 @@ export async function AdminEmployeeProfile({
           <DetailsCard employee={employee} />
         </div>
       </div>
+
+      <PersonalDetailsCard employeeId={employee.id} firstName={firstName} details={personalDetails} />
 
       <div className="flex flex-col gap-6">
         <FigureStrip

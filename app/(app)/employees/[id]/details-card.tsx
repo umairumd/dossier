@@ -7,6 +7,7 @@ import type { UserRole } from "@/types/profile";
 export function DetailsCard({
   employee,
   showAdminFields = true,
+  phone,
 }: {
   employee: {
     id?: string;
@@ -24,6 +25,8 @@ export function DetailsCard({
   // Email comes from the service-role auth API and birthdays are
   // admin-only, so both stay hidden for team viewers.
   showAdminFields?: boolean;
+  /** Team viewers: the person's phone number, when they have given one. */
+  phone?: string | null;
 }) {
   return (
     <Card className="h-full">
@@ -37,6 +40,14 @@ export function DetailsCard({
             </p>
           </div>
         )}
+        {phone ? (
+          <div className="flex flex-col gap-1">
+            <p className="field-label">Phone</p>
+            <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} className="text-sm font-medium hover:underline">
+              {phone}
+            </a>
+          </div>
+        ) : null}
         <div className="flex flex-col gap-1">
           <p className="field-label">Role</p>
           <RoleChip role={employee.role} />
