@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Field, SaveBar, SettingsSection } from "@/components/shared/settings-section";
-import { createClient } from "@/lib/supabase/client";
+import { changeMyPassword } from "@/lib/actions/auth";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -30,25 +30,29 @@ export function ChangePasswordForm() {
     setFieldError("");
     setIsSubmitting(true);
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({ password });
+    let result: { success: boolean; error?: string };
+    try {
+      result = await changeMyPassword(password);
+    } catch {
+      result = { success: false, error: "Something went wrong. Please try again." };
+    }
 
     setIsSubmitting(false);
 
-    if (error) {
-      setFieldError(error.message);
+    if (!result.success) {
+      setFieldError(result.error ?? "Something went wrong. Please try again.");
       return;
     }
 
     setPassword("");
     setConfirmPassword("");
-    toast.success("Password updated.");
+    toast.success("Password changed. Your other devices were signed out.");
   };
 
   return (
     <SettingsSection
       title="Password"
-      description={`Choose a new password for your account. At least ${MIN_PASSWORD_LENGTH} characters.`}
+      description={`Use at least ${MIN_PASSWORD_LENGTH} characters. Your other devices are signed out, and we email you to confirm the change.`}
       onSubmit={handleSubmit}
       footer={
         <SaveBar
@@ -59,8 +63,8 @@ export function ChangePasswordForm() {
             setConfirmPassword("");
             setFieldError("");
           }}
-          label="Update password"
-          pendingLabel="Updating…"
+          label="Change password"
+          pendingLabel="Saving…"
         />
       }
     >

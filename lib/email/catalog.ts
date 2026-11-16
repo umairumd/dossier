@@ -84,7 +84,7 @@ export const EMAILS = {
     sample: { link: "https://example.com/reset-password/confirm?token=rst_sample", minutes: 60 },
   }),
 
-  /** Sent after a password was changed through a reset link. */
+  /** Sent after a password was changed, through a reset link or in Settings. */
   password_changed: define<Record<string, never>>({
     priority: "essential",
     build: (_data, { greeting, site }) => ({
@@ -94,7 +94,7 @@ export const EMAILS = {
         heading: "Your password was changed",
         paragraphs: [
           greeting,
-          "The password for your Dossier account was just changed, and you have been signed out on all devices. If you made this change, no action is needed.",
+          "The password for your Dossier account was just changed, and your other devices have been signed out. If you made this change, no action is needed.",
           "If you didn't make this change, reset your password immediately and let your administrator know.",
         ],
         button: { label: "Reset password", url: `${site}/forgot-password` },

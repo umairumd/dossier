@@ -130,12 +130,14 @@ export async function confirmPasswordReset(formData: FormData): Promise<void> {
 
 const MIN_PASSWORD_LENGTH = 8;
 
+type PasswordResult = { success: boolean; error?: string };
+
 /**
- * Saves the new password at the end of a reset. This is what uses a reset
- * link up: every link the person still has is closed, every device is signed
- * out, and they are told by email that the password changed.
+ * Sets a new password for the signed-in person. Whichever way it was
+ * changed, every reset link they still have is closed and they are told by
+ * email, so a change they didn't make doesn't go unnoticed.
  */
-export async function finishPasswordReset(password: string): Promise<{ success: boolean; error?: string }> {
+async function applyNewPassword(password: string, expiredMessage: string): Promise<PasswordResult> {
   if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
     return { success: false, error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
   }
@@ -148,7 +150,7 @@ export async function finishPasswordReset(password: string): Promise<{ success: 
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { success: false, error: "Your session has expired. Request a new reset link to continue." };
+    return { success: false, error: expiredMessage };
   }
 
   const { error } = await supabase.auth.updateUser({ password });
@@ -159,6 +161,9 @@ export async function finishPasswordReset(password: string): Promise<{ success: 
     }
     if (reason.includes("weak") || reason.includes("should contain") || reason.includes("at least")) {
       return { success: false, error: "This password is too easy to guess. Choose a longer or less common one." };
+    }
+    if (reason.includes("reauthenticat") || reason.includes("aal2")) {
+      return { success: false, error: "For your security, sign out and sign in again before changing your password." };
     }
     return { success: false, error: friendlyAuthErrorMessage(error.message) };
   }
@@ -177,10 +182,33 @@ export async function finishPasswordReset(password: string): Promise<{ success: 
       after(() => sendMail("password_changed", recipient, {}, { organizationId }));
     }
   } catch (closeError) {
-    console.error("[reset] Could not close reset links:", closeError);
+    console.error("[password] Could not close reset links or send the notice:", closeError);
   }
+  return { success: true };
+}
 
+/**
+ * Saves the new password at the end of a reset. This is what uses a reset
+ * link up. Every device is signed out, so they sign in again with it.
+ */
+export async function finishPasswordReset(password: string): Promise<PasswordResult> {
+  const result = await applyNewPassword(password, "Your session has expired. Request a new reset link to continue.");
+  if (!result.success) return result;
+  const supabase = await createClient();
   await supabase.auth.signOut();
+  return { success: true };
+}
+
+/**
+ * Settings > Password. This device stays signed in; every other device is
+ * signed out.
+ */
+export async function changeMyPassword(password: string): Promise<PasswordResult> {
+  const result = await applyNewPassword(password, "Your session has expired. Sign in again and retry.");
+  if (!result.success) return result;
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) console.error("[password] Could not sign out other devices:", error.message);
   return { success: true };
 }
 
