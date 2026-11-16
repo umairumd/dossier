@@ -37,7 +37,14 @@ export function PageHeader({
             </div>
           )}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {/* On a phone the action takes its own row and a lone button fills
+            it, so it is never squeezed against the title or left floating.
+            Clusters of controls (a date picker, icon buttons) keep their size. */}
+        {action && (
+          <div className="shrink-0 max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:items-center max-sm:gap-2 max-sm:[&>button:only-child]:h-10 max-sm:[&>button:only-child]:w-full">
+            {action}
+          </div>
+        )}
       </div>
       {children && (
         <div className="mt-4 animate-in fade-in-0 duration-300 slide-in-from-bottom-2">

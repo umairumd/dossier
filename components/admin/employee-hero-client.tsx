@@ -43,7 +43,9 @@ export function EmployeeHeroClient({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <div className="min-w-0 flex-1">
+      {/* On a phone the name block takes the full row and the buttons sit
+          under it; side by side they collapsed onto each other. */}
+      <div className="w-full min-w-0 sm:w-auto sm:flex-1">
         <ProfileHeader
           userId={employee.id}
           name={name}
@@ -64,7 +66,7 @@ export function EmployeeHeroClient({
         />
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:ml-auto">
         {awarded && !isSelf && (
           <AwardItemDialog employeeId={employee.id} name={name} avatar={avatar} awarded={awarded} />
         )}

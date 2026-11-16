@@ -122,7 +122,7 @@ export function ProfileHeader({
         ) : (
           <>
             {(designation || departmentNames?.length) && (
-              <p className="truncate text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground sm:truncate">
                 {[designation, departmentNames?.join(", ")].filter(Boolean).join(" · ")}
               </p>
             )}

@@ -318,15 +318,16 @@ export function TasksView({
           </Select>
         ) : null}
 
-        <div className="ml-auto flex items-center gap-1.5">
-          <div className="relative">
+        {/* On a phone the search fills the row instead of floating right. */}
+        <div className="ml-auto flex items-center gap-1.5 max-sm:w-full">
+          <div className="relative max-sm:min-w-0 max-sm:flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search"
               aria-label="Search tasks"
-              className="h-9 w-36 pl-8 transition-[width] focus:w-52"
+              className="h-9 w-36 pl-8 transition-[width] focus:w-52 max-sm:w-full max-sm:focus:w-full"
             />
           </div>
           <PickerPopover

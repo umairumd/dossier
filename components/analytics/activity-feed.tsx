@@ -799,6 +799,10 @@ export function ActivityFeed({
 }) {
   const [isPending, startTransition] = useTransition();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  // Entries deleted here. The list may be held by the page (it loads more as
+  // you scroll), so a deleted entry is hidden at once instead of waiting for
+  // a reload.
+  const [removed, setRemoved] = useState<string[]>([]);
   const formatters = useMemo(
     () => makeFormatters(timeZone, todayKey),
     [timeZone, todayKey],
@@ -808,20 +812,26 @@ export function ActivityFeed({
     () =>
       groupRowsByDay(
         toFeedRows(
-          collapseAttendance(items, formatters.dayKey),
+          collapseAttendance(
+            removed.length ? items.filter((item) => !removed.includes(item.id)) : items,
+            formatters.dayKey,
+          ),
           foldReports,
           formatters.dayKey,
         ),
         formatters.dayLabel,
       ),
-    [items, foldReports, formatters],
+    [items, removed, foldReports, formatters],
   );
 
   const handleDelete = (id: string) => {
     startTransition(async () => {
       const result = await deleteActivityEntry(id);
       if (!result.success) {
-        toast.error(result.error ?? "Failed to delete entry.");
+        toast.error(result.error ?? "Couldn't delete that entry.");
+      } else {
+        setRemoved((ids) => [...ids, id]);
+        toast.success("Entry deleted.");
       }
       setPendingDeleteId(null);
     });
