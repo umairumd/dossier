@@ -1,0 +1,33 @@
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+
+// Activity has two views for owners and admins: what people did, and what
+// the system did (emails, errors, sign-in links). Same look as the Tabs list.
+export function ActivityTabs({ current }: { current: "activity" | "system" }) {
+  const tabs = [
+    { key: "activity" as const, label: "Activity", href: "/activity" },
+    { key: "system" as const, label: "System log", href: "/activity/system" },
+  ];
+  return (
+    <nav
+      aria-label="Activity views"
+      className="inline-flex h-9 w-fit items-center gap-0.5 rounded-lg bg-fill-hover p-[3px] ring-1 ring-inset ring-edge"
+    >
+      {tabs.map((tab) => (
+        <Link
+          key={tab.key}
+          href={tab.href}
+          aria-current={tab.key === current ? "page" : undefined}
+          className={cn(
+            "inline-flex h-full items-center rounded-md px-3 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+            tab.key === current
+              ? "bg-card font-medium text-foreground shadow-(--card-shadow)"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

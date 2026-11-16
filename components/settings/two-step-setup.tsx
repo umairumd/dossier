@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Field } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,8 @@ export function TwoStepSetup({ onDone, onCancel }: { onDone: () => void; onCance
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Bumped by "Try again" to start setup over.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,16 +40,20 @@ export function TwoStepSetup({ onDone, onCancel }: { onDone: () => void; onCance
       });
       if (cancelled) return;
       if (enrolError || !data) {
-        setError(enrolError?.message ?? "Couldn't start setup. Try again.");
+        console.error("[two-step] Could not start setup:", enrolError?.message);
+        setError(
+          "We couldn't start setup. Your session may have expired: sign out, sign in again and try once more.",
+        );
         return;
       }
+      setError("");
       setEnrolment({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
     };
     void begin();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -78,6 +85,16 @@ export function TwoStepSetup({ onDone, onCancel }: { onDone: () => void; onCance
     onDone();
   };
 
+  const copySecret = async () => {
+    if (!enrolment) return;
+    try {
+      await navigator.clipboard.writeText(enrolment.secret);
+      toast.success("Key copied");
+    } catch {
+      toast.error("Couldn't copy. Select the key and copy it yourself.");
+    }
+  };
+
   const cancel = async () => {
     if (enrolment) {
       await createClient().auth.mfa.unenroll({ factorId: enrolment.factorId });
@@ -86,38 +103,69 @@ export function TwoStepSetup({ onDone, onCancel }: { onDone: () => void; onCance
   };
 
   if (!enrolment) {
-    return <p className="text-sm text-muted-foreground">{error || "Preparing your code…"}</p>;
+    if (!error) {
+      return <p className="py-6 text-center text-sm text-muted-foreground">Preparing your code…</p>;
+    }
+    return (
+      <div className="flex flex-col gap-4">
+        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] leading-relaxed text-destructive">
+          {error}
+        </p>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {onCancel ? (
+            <Button type="button" variant="outline" onClick={() => onCancel()}>
+              Close
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            onClick={() => {
+              setError("");
+              setAttempt((count) => count + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <ol className="flex flex-col gap-4 text-sm">
-        <li className="flex flex-col gap-2">
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <ol className="flex flex-col gap-5 text-sm">
+        <li className="flex flex-col gap-3">
           <p>
-            <span className="font-medium">1. Scan this with an authenticator app</span>
-            <span className="text-muted-foreground"> (Google Authenticator, Authy, 1Password).</span>
+            <span className="font-medium">1. Scan this code with an authenticator app</span>
+            <span className="text-muted-foreground"> such as Google Authenticator, Authy or 1Password.</span>
           </p>
-          <div className="flex flex-wrap items-center gap-4">
+          {/* Large, on white with a quiet margin, so a phone camera reads it first time. */}
+          <div className="flex justify-center">
             {/* The QR code comes from Supabase as an SVG data URL. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={enrolment.qr}
               alt="QR code to scan with your authenticator app"
-              width={148}
-              height={148}
-              className="rounded-lg bg-white p-2"
+              width={240}
+              height={240}
+              className="size-60 rounded-xl bg-white p-3"
             />
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-xs text-muted-foreground">Can&apos;t scan? Type this key into the app:</p>
-              <code className="rounded-md bg-fill-hover px-2 py-1 font-mono text-xs break-all select-all">
-                {enrolment.secret}
-              </code>
-            </div>
+          </div>
+          <div className="flex flex-col items-center gap-1.5 text-center">
+            <p className="text-xs text-muted-foreground">Can&apos;t scan it? Enter this key in the app instead:</p>
+            <button
+              type="button"
+              onClick={copySecret}
+              title="Copy key"
+              className="max-w-full rounded-md bg-fill-hover px-2.5 py-1.5 font-mono text-xs break-all hover:bg-fill-active"
+            >
+              {enrolment.secret.replace(/(.{4})/g, "$1 ").trim()}
+            </button>
           </div>
         </li>
         <li>
           <Field
-            label="2. Enter the 6-digit code the app shows"
+            label="2. Enter the 6-digit code from the app"
             htmlFor="two-step-code"
             error={error || undefined}
           >
@@ -127,7 +175,7 @@ export function TwoStepSetup({ onDone, onCancel }: { onDone: () => void; onCance
               autoComplete="one-time-code"
               maxLength={7}
               placeholder="123456"
-              className="max-w-40 font-mono tracking-widest"
+              className="font-mono text-base tracking-[0.3em]"
               value={code}
               onChange={(event) => setCode(event.target.value)}
               aria-invalid={!!error}
@@ -135,15 +183,15 @@ export function TwoStepSetup({ onDone, onCancel }: { onDone: () => void; onCance
           </Field>
         </li>
       </ol>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>
-          {busy ? "Checking…" : "Turn on two-step sign-in"}
-        </Button>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         {onCancel ? (
-          <Button type="button" variant="ghost" disabled={busy} onClick={cancel}>
+          <Button type="button" variant="outline" disabled={busy} onClick={cancel}>
             Cancel
           </Button>
         ) : null}
+        <Button type="submit" disabled={busy}>
+          {busy ? "Checking…" : "Turn on two-step sign-in"}
+        </Button>
       </div>
     </form>
   );

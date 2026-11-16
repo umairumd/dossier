@@ -8,6 +8,7 @@ import { EMAILS, composeEmail, type EmailType } from "../lib/email/catalog";
 import { renderEmailHtml, renderEmailText } from "../lib/email/layout";
 import { INVITE_CONTINUES_PER_HOUR, invitationState, withinContinueLimit } from "../lib/invites/state";
 import { nextWindow } from "../lib/links/limit";
+import { emailEntry, errorEntry, linkEntry, sortEntries, type EmailLogRow } from "../lib/system-log/entries";
 import { RESET_REQUESTS_PER_HOUR, canRequestReset, resetState } from "../lib/resets/state";
 
 // The rules that decide who sees what and how people are counted. These run
@@ -273,5 +274,74 @@ const ack = (profileId: string) =>
   composeEmail("notice_ack", { email: "a@b.co", profileId }, EMAILS.notice_ack.sample, { site: "https://example.com" }).dedupeKey;
 assert.equal(ack("p1"), ack("p1"), "the same notice to the same person is one email");
 assert.notEqual(ack("p1"), ack("p2"));
+
+// --- System log --------------------------------------------------------------
+
+const logged = (over: Partial<EmailLogRow> = {}): EmailLogRow => ({
+  id: "e1",
+  recipient: "sara@example.com",
+  type: "invite",
+  priority: "essential",
+  subject: "You're invited",
+  status: "sent",
+  provider_id: "re_123",
+  error: null,
+  dedupe_key: null,
+  created_at: "2026-11-20T11:00:00Z",
+  updated_at: "2026-11-20T11:00:01Z",
+  ...over,
+});
+assert.equal(emailEntry(logged(), NOW).status, "ok");
+assert.equal(emailEntry(logged(), NOW).title, "Invitation to sara@example.com");
+assert.equal(emailEntry(logged({ status: "failed", error: "Timed out reaching Resend." }), NOW).status, "problem");
+assert.equal(
+  emailEntry(logged({ status: "skipped_cap" }), NOW).status,
+  "held",
+  "an email held back by the daily allowance is not a failure",
+);
+assert.equal(emailEntry(logged({ status: "skipped_config" }), NOW).status, "problem");
+assert.equal(
+  emailEntry(logged({ status: "sending", created_at: "2026-11-20T11:59:00Z" }), NOW).status,
+  "pending",
+  "an email sent a moment ago is still on its way",
+);
+assert.equal(
+  emailEntry(logged({ status: "sending" }), NOW).status,
+  "problem",
+  "an email still 'sending' an hour later never got an answer",
+);
+assert.ok(
+  emailEntry(logged({ status: "failed", error: "API key is invalid" }), NOW).explanation.includes("RESEND_API_KEY"),
+  "a refused key says which setting to check",
+);
+assert.equal(emailEntry(logged({ type: "leave_decided" }), NOW).title, "Leave decided to sara@example.com");
+const failure = errorEntry({
+  id: "s1",
+  source: "/reports",
+  method: "GET",
+  route_type: "render",
+  message: "boom",
+  digest: "123",
+  count: 4,
+  first_seen_at: "2026-11-20T09:00:00Z",
+  last_seen_at: "2026-11-20T11:30:00Z",
+});
+assert.equal(failure.status, "problem");
+assert.equal(failure.statusLabel, "Error · 4×");
+const stuckLink = linkEntry({
+  id: "i1",
+  link: "invitation",
+  personName: "Sara Khan",
+  lastFailure: "Too many attempts in an hour",
+  continueCount: 0,
+  at: "2026-11-20T11:45:00Z",
+  expiresAt: "2026-11-25T12:00:00Z",
+});
+assert.equal(stuckLink.statusLabel, "Too many tries");
+assert.deepEqual(
+  sortEntries([emailEntry(logged(), NOW), failure, stuckLink]).map((entry) => entry.kind),
+  ["link", "error", "email"],
+  "the system log is newest first",
+);
 
 console.log("check-rules: ok");

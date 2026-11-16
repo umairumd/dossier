@@ -18,6 +18,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { syncTwoStepFlag } from "@/lib/actions/mfa";
 import { createClient } from "@/lib/supabase/client";
 
@@ -71,16 +79,6 @@ export function TwoStepForm({ required }: { required: boolean }) {
     >
       {factorId === undefined ? (
         <p className="text-sm text-muted-foreground">Checking…</p>
-      ) : settingUp ? (
-        <TwoStepSetup
-          onCancel={() => setSettingUp(false)}
-          onDone={() => {
-            setSettingUp(false);
-            setReload((count) => count + 1);
-            toast.success("Two-step sign-in is on. Other devices were signed out.");
-            router.refresh();
-          }}
-        />
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -114,6 +112,35 @@ export function TwoStepForm({ required }: { required: boolean }) {
           )}
         </div>
       )}
+
+      {/* Setup opens in its own window so the QR code is large enough to scan.
+          It closes only through Cancel or finishing, never by a stray click. */}
+      <Dialog open={settingUp}>
+        <DialogContent
+          className="sm:max-w-md"
+          showCloseButton={false}
+          onEscapeKeyDown={(event) => event.preventDefault()}
+          onInteractOutside={(event) => event.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle>Set up two-step sign-in</DialogTitle>
+            <DialogDescription>You&apos;ll need your phone. It takes about a minute.</DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            {settingUp ? (
+              <TwoStepSetup
+                onCancel={() => setSettingUp(false)}
+                onDone={() => {
+                  setSettingUp(false);
+                  setReload((count) => count + 1);
+                  toast.success("Two-step sign-in is on. Other devices were signed out.");
+                  router.refresh();
+                }}
+              />
+            ) : null}
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={confirmOff} onOpenChange={setConfirmOff}>
         <AlertDialogContent>
