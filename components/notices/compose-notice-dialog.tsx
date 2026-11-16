@@ -282,7 +282,7 @@ export function ComposeNoticeDialog({
                   muted={!requiresAck}
                   aria-pressed={requiresAck}
                   onClick={() => setRequiresAck((value) => !value)}
-                  title="People tap “I understand” instead of dismissing it"
+                  title="People must tap “I understand”, and each of them is emailed"
                   className={cn(requiresAck && "ring-foreground/25")}
                 >
                   {requiresAck ? "Must acknowledge" : "Acknowledge"}
@@ -327,9 +327,9 @@ export function ComposeNoticeDialog({
           </div>
           <p className="text-xs text-muted-foreground">
             {personal
-              ? "Shows at the top of their Home until they tap “I understand”. Only they, their managers and owners and admins can see it."
+              ? "They get an email, and it stays at the top of their Home until they tap “I understand”. Only they, their managers, owners and admins can see it."
               : requiresAck
-                ? "Shows in For you on Home until each person taps “I understand”. You can see who has."
+                ? "Each person gets an email, and it stays in For you on Home until they tap “I understand”. You can see who has."
                 : "Shows in For you on Home until each person dismisses it, and stays on this page."}
           </p>
         </div>

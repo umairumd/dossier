@@ -12,7 +12,17 @@ import { cn } from "@/lib/utils";
 // the props are drawn with the theme's own colours, so the scene looks right
 // in dark and light without separate artwork.
 
-export type BuddySceneName = "no-reports" | "no-tasks" | "no-announcements" | "welcome" | "team";
+export type BuddySceneName =
+  | "no-reports"
+  | "no-tasks"
+  | "no-announcements"
+  | "no-team"
+  | "no-invitations"
+  | "no-departments"
+  | "no-results"
+  | "all-done"
+  | "welcome"
+  | "team";
 
 const INK = "var(--foreground)";
 const PAPER = "var(--card)";
@@ -92,10 +102,80 @@ function Door() {
   );
 }
 
+/** Two empty seats waiting for teammates: dashed outlines where buddies will be. */
+function EmptySeats() {
+  return (
+    <svg viewBox="0 0 104 84" width={104} height={84} aria-hidden>
+      <rect x="8" y="30" width="40" height="40" rx="15" fill="none" stroke={MUTED} strokeWidth="1.8" strokeDasharray="5 5" opacity="0.7" />
+      <rect x="56" y="22" width="40" height="40" rx="15" fill="none" stroke={MUTED} strokeWidth="1.8" strokeDasharray="5 5" opacity="0.45" />
+      <path d="M28 44 v12 M22 50 h12" stroke={MUTED} strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+    </svg>
+  );
+}
+
+/** An envelope with its flap open and a card half out. */
+function Envelope() {
+  return (
+    <svg viewBox="0 0 96 84" width={96} height={84} aria-hidden>
+      <g transform="rotate(-6 48 50)">
+        <rect x="24" y="14" width="48" height="40" rx="5" fill={PAPER} stroke={EDGE} strokeWidth="1.5" />
+        <rect x="32" y="24" width="32" height="4" rx="2" fill={SOFT} />
+        <rect x="32" y="34" width="22" height="4" rx="2" fill={SOFT} />
+        <path d="M12 38 L48 60 L84 38 L84 70 Q84 76 78 76 L18 76 Q12 76 12 70 Z" fill={PAPER} stroke={EDGE} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M12 72 L38 54 M84 72 L58 54" stroke={EDGE} strokeWidth="1.5" strokeLinecap="round" />
+      </g>
+    </svg>
+  );
+}
+
+/** Three empty boxes joined like an organization chart. */
+function OrgBoxes() {
+  return (
+    <svg viewBox="0 0 96 84" width={96} height={84} aria-hidden>
+      <path d="M48 28 V40 M22 52 V40 H74 V52" fill="none" stroke={MUTED} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
+      <rect x="32" y="8" width="32" height="20" rx="6" fill={PAPER} stroke={EDGE} strokeWidth="1.5" />
+      <rect x="40" y="16" width="16" height="4" rx="2" fill={SOFT} />
+      <rect x="6" y="52" width="32" height="20" rx="6" fill="none" stroke={MUTED} strokeWidth="1.6" strokeDasharray="5 5" opacity="0.7" />
+      <rect x="58" y="52" width="32" height="20" rx="6" fill="none" stroke={MUTED} strokeWidth="1.6" strokeDasharray="5 5" opacity="0.7" />
+    </svg>
+  );
+}
+
+/** A magnifying glass over a page with nothing on it. */
+function Magnifier() {
+  return (
+    <svg viewBox="0 0 92 84" width={92} height={84} aria-hidden>
+      <rect x="10" y="12" width="44" height="58" rx="6" fill={PAPER} stroke={EDGE} strokeWidth="1.5" />
+      <rect x="19" y="24" width="26" height="4" rx="2" fill={SOFT} />
+      <rect x="19" y="35" width="18" height="4" rx="2" fill={SOFT} />
+      <circle cx="56" cy="46" r="16" fill={PAPER} fillOpacity="0.6" stroke={INK} strokeWidth="3" />
+      <path d="M68 58 L82 72" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A round badge with a tick: everything is in. */
+function DoneBadge() {
+  return (
+    <svg viewBox="0 0 88 84" width={88} height={84} aria-hidden>
+      <circle cx="44" cy="44" r="28" fill={OK} opacity="0.16" />
+      <circle cx="44" cy="44" r="28" fill="none" stroke={OK} strokeWidth="2" />
+      <path d="M31 45 l9 9 l17 -19" fill="none" stroke={OK} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="76" cy="14" r="2" fill={MUTED} />
+      <circle cx="12" cy="20" r="1.4" fill={MUTED} />
+    </svg>
+  );
+}
+
 const SCENES: Record<Exclude<BuddySceneName, "team">, { prop: () => React.ReactNode; expression: Expression; after?: boolean }> = {
   "no-reports": { prop: PageAndPencil, expression: "neutral" },
   "no-tasks": { prop: Checklist, expression: "neutral" },
   "no-announcements": { prop: Megaphone, expression: "neutral" },
+  "no-team": { prop: EmptySeats, expression: "neutral" },
+  "no-invitations": { prop: Envelope, expression: "neutral" },
+  "no-departments": { prop: OrgBoxes, expression: "neutral" },
+  "no-results": { prop: Magnifier, expression: "neutral" },
+  "all-done": { prop: DoneBadge, expression: "neutral" },
   // The buddy stands in front of the doorway.
   welcome: { prop: Door, expression: "neutral", after: true },
 };

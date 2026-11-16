@@ -51,14 +51,15 @@ export const EMAILS = {
     build: ({ link, inviter, days }, { greeting, organization }) => ({
       subject: organization ? `You're invited to ${organization} on Dossier` : "You're invited to Dossier",
       content: {
-        preview: "Choose a password to finish setting up your account.",
+        preview: "Set up your account to get started.",
         heading: organization ? `Join ${organization} on Dossier` : "Join your team on Dossier",
         paragraphs: [
           greeting,
-          `${inviter ?? "Your team"} has set up a Dossier account for you. Choose a password to finish and sign in.`,
+          `${inviter ?? "Your administrator"} has invited you to join ${organization ? `${organization} on Dossier` : "Dossier"}, where your team shares daily reports, tasks, attendance and announcements.`,
+          "Set up your account to get started. It takes about two minutes.",
         ],
-        button: { label: "Set your password", url: link },
-        note: `This link works for ${days} days, until you have finished setting up. If it has expired, ask ${inviter ?? "your admin"} to send a new one.`,
+        button: { label: "Accept invitation", url: link },
+        note: `This invitation is valid for ${days} days. If it expires, ask ${inviter ?? "your administrator"} to send a new one.`,
       },
     }),
     sample: { link: "https://example.com/accept-invite?token=inv_sample", inviter: "Sara Khan", days: 7 },
@@ -70,14 +71,14 @@ export const EMAILS = {
     build: ({ link, minutes }, { greeting }) => ({
       subject: "Reset your Dossier password",
       content: {
-        preview: "Choose a new password for your Dossier account.",
+        preview: "Use this link to choose a new password.",
         heading: "Reset your password",
         paragraphs: [
           greeting,
-          "Someone asked to reset the password for your Dossier account. If it was you, use the button below to choose a new one.",
+          "We received a request to reset the password for your Dossier account. Use the button below to choose a new one.",
         ],
-        button: { label: "Choose a new password", url: link },
-        note: `This link works for ${minutes} minutes. If you didn't ask for this, you can ignore this email: your password stays the same.`,
+        button: { label: "Reset password", url: link },
+        note: `This link expires in ${minutes} minutes. If you didn't request a password reset, you can safely ignore this email and your password will not change.`,
       },
     }),
     sample: { link: "https://example.com/reset-password/confirm?token=rst_sample", minutes: 60 },
@@ -89,14 +90,14 @@ export const EMAILS = {
     build: (_data, { greeting, site }) => ({
       subject: "Your Dossier password was changed",
       content: {
-        preview: "If this was you, there is nothing to do.",
+        preview: "If you made this change, no action is needed.",
         heading: "Your password was changed",
         paragraphs: [
           greeting,
-          "The password for your Dossier account has just been changed, and every device was signed out. If this was you, there is nothing more to do.",
-          "If it wasn't you, reset your password now and tell an owner or admin at your organization.",
+          "The password for your Dossier account was just changed, and you have been signed out on all devices. If you made this change, no action is needed.",
+          "If you didn't make this change, reset your password immediately and let your administrator know.",
         ],
-        button: { label: "Reset my password", url: `${site}/forgot-password` },
+        button: { label: "Reset password", url: `${site}/forgot-password` },
       },
     }),
     sample: {},
@@ -111,16 +112,16 @@ export const EMAILS = {
       return {
         subject: personal ? `${authorName} sent you a notice on Dossier` : `Please read: ${title}`,
         content: {
-          preview: "Open Dossier to read it and confirm you've seen it.",
+          preview: "Open Dossier to read it and confirm you've read it.",
           heading: personal ? "You have a new notice" : title,
           paragraphs: [
             greeting,
             personal
-              ? `${authorName} sent you a notice and asked you to confirm you've read it.`
-              : `${authorName} posted an announcement and asked everyone it was sent to to confirm they've read it.`,
+              ? `${authorName} sent you a notice on Dossier and asked you to confirm that you've read it.`
+              : `${authorName} posted an announcement on Dossier that needs your acknowledgement.`,
           ],
           button: { label: "Read and confirm", url: `${site}/announcements#notice-${noticeId}` },
-          note: "You'll need to be signed in to Dossier. This reminder is sent once.",
+          note: "You'll need to sign in to Dossier to read it. You will only receive this email once.",
         },
       };
     },

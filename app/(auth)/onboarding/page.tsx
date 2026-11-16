@@ -234,11 +234,11 @@ export default function OnboardingPage() {
       {step === 1 ? (
         <AuthCard
           title={name ? `Welcome, ${name}` : "Welcome to Dossier"}
-          description="Three short steps to set up your account. First, choose the password you'll sign in with."
+          description="Let's set up your account. Start by creating the password you'll use to sign in."
         >
           <form onSubmit={submitPassword} className="flex flex-col gap-4">
             {formError && <AuthNotice tone="danger">{formError}</AuthNotice>}
-            <Field label="Password" htmlFor="password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
+            <Field label="Password" required htmlFor="password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
               <Input
                 id="password"
                 type="password"
@@ -249,7 +249,7 @@ export default function OnboardingPage() {
                 required
               />
             </Field>
-            <Field label="Confirm password" htmlFor="confirm">
+            <Field label="Confirm password" required htmlFor="confirm">
               <Input
                 id="confirm"
                 type="password"
@@ -269,7 +269,7 @@ export default function OnboardingPage() {
       {step === 2 ? (
         <AuthCard
           title="About you"
-          description="A few details so your team can reach you, and know who to call if something happens."
+          description="These details help your team reach you and know who to contact in an emergency."
         >
           <form onSubmit={submitAbout} className="flex flex-col gap-4">
             {formError && <AuthNotice tone="danger">{formError}</AuthNotice>}
@@ -293,9 +293,9 @@ export default function OnboardingPage() {
             <ContactFields value={draft} onChange={setDraft} errors={errors} idPrefix="onboard" />
 
             <div className="mt-1 flex flex-col gap-1 border-t border-line pt-4">
-              <p className="text-sm font-medium">In case of emergency</p>
+              <p className="text-sm font-medium">Emergency contact</p>
               <p className="text-xs text-muted-foreground">
-                Who should we call if something happens at work? Only the owner and admins can see this.
+                The person we should contact if something happens at work. Visible to owners and admins only.
               </p>
             </div>
             <EmergencyFields
@@ -306,7 +306,10 @@ export default function OnboardingPage() {
               contactRequired
             />
 
-            <Button type="submit" className="mt-1 w-full" disabled={busy}>
+            <p className="text-xs text-muted-foreground">
+              <span className="text-destructive">*</span> Required
+            </p>
+            <Button type="submit" className="w-full" disabled={busy}>
               {busy ? "Saving…" : "Continue"}
             </Button>
           </form>
@@ -316,7 +319,7 @@ export default function OnboardingPage() {
       {step === 3 && buddy ? (
         <AuthCard
           title="Make your buddy yours"
-          description="Pick a colour, a shape and a pair of eyes. You can change it any time, and earn hats and more as you go."
+          description="Your buddy represents you across Dossier. Choose a colour, a shape and a pair of eyes. You can change it at any time."
         >
           <div className="flex flex-col gap-4">
             {formError && <AuthNotice tone="danger">{formError}</AuthNotice>}

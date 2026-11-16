@@ -44,6 +44,10 @@ export interface InvitationLookup {
   windowStartedAt: string | null;
   windowCount: number;
   continueCount: number;
+  expiresAt: string;
+  /** For greeting the person on the invitation page. */
+  fullName: string | null;
+  organizationName: string | null;
 }
 
 /** Finds the invitation a code belongs to and says what it is worth now. */
@@ -57,11 +61,17 @@ export async function lookupInvitation(admin: AdminClient, code: string): Promis
   if (!row) return null;
   const { data: person } = await admin
     .from("profiles")
-    .select("has_onboarded, is_active, archived_at")
+    .select("has_onboarded, is_active, archived_at, full_name, organization_id")
     .eq("id", row.profile_id)
     .maybeSingle();
   if (!person) return null;
+  const { data: organization } = person.organization_id
+    ? await admin.from("organizations").select("name").eq("id", person.organization_id).maybeSingle()
+    : { data: null };
   return {
+    expiresAt: row.expires_at as string,
+    fullName: (person.full_name as string | null) ?? null,
+    organizationName: (organization?.name as string | undefined)?.trim() || null,
     id: row.id as string,
     profileId: row.profile_id as string,
     state: invitationState(

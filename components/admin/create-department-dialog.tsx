@@ -74,7 +74,7 @@ export function CreateDepartmentDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <DialogBody>
-            <Field label="Name" htmlFor="department-name" error={fieldErrors.name}>
+            <Field label="Name" required htmlFor="department-name" error={fieldErrors.name}>
               <Input
                 id="department-name"
                 autoFocus

@@ -3,7 +3,7 @@
 import { firstName } from "@/lib/helpers/text";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Megaphone, MoreHorizontal, Pin, Plus } from "lucide-react";
+import { Check, CircleCheckBig, Megaphone, MoreHorizontal, Pin, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -52,6 +52,17 @@ function ago(iso: string | null): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+function exact(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function formatDate(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
@@ -70,6 +81,7 @@ export function AnnouncementsView({
   leader,
   today,
   departmentNames,
+  personNames = {},
   compose,
   progress = {},
 }: {
@@ -78,6 +90,8 @@ export function AnnouncementsView({
   leader: boolean;
   today: string;
   departmentNames: Record<string, string>;
+  /** People that posts name directly, by id. */
+  personNames?: Record<string, string>;
   compose: ComposeData | null;
   /** Reach and confirmations, for posts the viewer may manage. */
   progress?: Record<string, NoticeProgress>;
@@ -101,7 +115,10 @@ export function AnnouncementsView({
     if (newIds.size > 0) void markNoticesSeen([...newIds]);
   }, [newIds]);
 
-  const lookups = { departmentNames: new Map(Object.entries(departmentNames)) };
+  const lookups = {
+    departmentNames: new Map(Object.entries(departmentNames)),
+    personNames: new Map([...Object.entries(personNames), [viewerId, "You"]]),
+  };
   const isPinned = (notice: Notice) => Boolean(notice.pinnedUntil && notice.pinnedUntil >= today);
   const needsMe = (notice: Notice) =>
     notice.requiresAck &&
@@ -126,7 +143,7 @@ export function AnnouncementsView({
   const postsMine = notices.some((notice) => notice.createdBy === viewerId);
   const filterOptions = [
     { value: "all" as const, label: "All" },
-    { value: "ack" as const, label: waitingForMe ? `Needs my OK · ${waitingForMe}` : "Needs my OK" },
+    { value: "ack" as const, label: waitingForMe ? `Needs acknowledgement · ${waitingForMe}` : "Needs acknowledgement" },
     ...(postsMine || compose ? [{ value: "mine" as const, label: "Posted by me" }] : []),
   ];
 
@@ -154,12 +171,15 @@ export function AnnouncementsView({
     const offHome = Boolean(notice.endsAt && notice.endsAt < today);
     const audience = personal
       ? mine && notice.targetName
-        ? `Personal, to ${notice.targetName}`
-        : "Personal, to you"
+        ? `${notice.targetName} (personal)`
+        : "You (personal)"
       : describeAudience(notice.audiences, lookups);
     const stats = manage ? progress[notice.id] : undefined;
     const iConfirmed =
       notice.requiresAck && !mine && (Boolean(notice.acknowledgedAt) || acked.includes(notice.id));
+    const waiting = needsMe(notice);
+    const done = stats ? (notice.requiresAck ? stats.acknowledged : stats.seen) : 0;
+    const complete = Boolean(stats && stats.total > 0 && done >= stats.total);
     return (
       <li
         key={notice.id}
@@ -167,6 +187,7 @@ export function AnnouncementsView({
         className={cn(
           "surface-card flex scroll-mt-20 flex-col gap-3 rounded-xl bg-card p-5",
           pinnedNow && "ring-1 ring-holiday/30",
+          waiting && "ring-1 ring-warn/40",
         )}
       >
         <div className="flex items-start gap-3">
@@ -180,13 +201,29 @@ export function AnnouncementsView({
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="text-sm">
               <span className="font-medium">{notice.createdByName ?? "Someone"}</span>
-              <span className="text-muted-foreground"> · {ago(notice.publishedAt)}</span>
+              <span className="text-muted-foreground" title={exact(notice.publishedAt)}>
+                {" "}
+                · {ago(notice.publishedAt)}
+              </span>
               {notice.editedAt ? <span className="text-muted-foreground"> (edited)</span> : null}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex max-w-full items-center truncate rounded-md bg-fill-active px-2 py-0.5 text-[11.5px] text-foreground/80 ring-1 ring-inset ring-edge">
                 To: {audience}
               </span>
+              {notice.requiresAck ? (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] ring-1 ring-inset",
+                    waiting
+                      ? "bg-warn/12 text-warn ring-warn/30"
+                      : "bg-fill-subtle text-muted-foreground ring-edge",
+                  )}
+                >
+                  <CircleCheckBig className="size-3" />
+                  {waiting ? "Needs your acknowledgement" : "Acknowledgement required"}
+                </span>
+              ) : null}
               {pinnedNow ? (
                 <span className="inline-flex items-center gap-1 text-[11.5px] text-holiday">
                   <Pin className="size-3" />
@@ -240,35 +277,46 @@ export function AnnouncementsView({
               <span
                 className="block h-full rounded-full bg-ok"
                 style={{
-                  width: `${Math.round(((notice.requiresAck ? stats.acknowledged : stats.seen) / stats.total) * 100)}%`,
+                  width: `${Math.round((done / stats.total) * 100)}%`,
                 }}
               />
             </span>
             <span>
               <span className="font-medium text-foreground tabular-nums">
-                {notice.requiresAck ? stats.acknowledged : stats.seen} of {stats.total}
+                {done} of {stats.total}
               </span>{" "}
               {notice.requiresAck ? "acknowledged" : "have seen it"}
             </span>
-            {stats.waitingCount > 0 ? (
-              <span>Not yet: {listNames(stats.waitingNames, stats.waitingCount)}</span>
+            {complete ? (
+              <span className="inline-flex items-center gap-1 text-ok">
+                <Check className="size-3.5" />
+                {notice.requiresAck ? "Everyone has acknowledged" : "Everyone has seen it"}
+              </span>
+            ) : stats.waitingCount > 0 ? (
+              <span>Waiting on {listNames(stats.waitingNames, stats.waitingCount)}</span>
             ) : null}
+            <span className="ml-auto text-xs underline-offset-4 hover:underline max-sm:hidden">View details</span>
           </button>
         ) : null}
 
-        {needsMe(notice) ? (
-          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3 md:ml-11">
-            <Button size="sm" onClick={() => acknowledge(notice.id)} className="max-md:min-h-11 max-md:flex-1">
+        {waiting ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-warn/8 p-3 ring-1 ring-inset ring-warn/20 md:ml-11">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-medium">Please confirm you{"'"}ve read this</span>
+              <span className="text-xs text-muted-foreground">
+                {firstName(notice.createdByName) || "The author"} will be able to see that you{"'"}ve acknowledged it.
+              </span>
+            </div>
+            <Button size="sm" onClick={() => acknowledge(notice.id)} className="max-md:min-h-11 max-md:w-full">
+              <Check className="size-4" />
               I understand
             </Button>
-            <span className="text-xs text-muted-foreground max-md:hidden">
-              {firstName(notice.createdByName) || "They"} asked everyone to confirm they{"'"}ve read this
-            </span>
           </div>
         ) : iConfirmed ? (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground md:ml-11">
             <Check className="size-3.5 text-ok" />
             You acknowledged this
+            {notice.acknowledgedAt ? ` on ${exact(notice.acknowledgedAt)}` : " just now"}
           </p>
         ) : null}
       </li>
@@ -279,7 +327,7 @@ export function AnnouncementsView({
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Announcements"
-        description="News from the team, newest first."
+        description="Updates and notices from your team, newest first."
         action={
           compose ? (
             <Button onClick={() => setComposeOpen(true)}>

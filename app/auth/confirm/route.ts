@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   const errorUrl = new URL("/reset-password", request.url);
   errorUrl.searchParams.set(
     "error",
-    "This reset link has expired or is invalid.",
+    "This link has expired or has already been used. Request a new one to continue.",
   );
 
   let successResponse = NextResponse.redirect(successUrl);

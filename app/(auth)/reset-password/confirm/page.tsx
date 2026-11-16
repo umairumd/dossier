@@ -22,10 +22,17 @@ export const metadata: Metadata = {
 };
 
 const TOKEN = /^[A-Za-z0-9_-]{16,200}$/;
-const NEW_LINK = <Link href="/forgot-password">Send a new reset link</Link>;
+const NEW_LINK = <Link href="/forgot-password">Request a new link</Link>;
+const BACK = <Link href="/login">Back to sign in</Link>;
 
 function Problem({ title, description }: { title: string; description: string }) {
-  return <AuthCard title={title} description={description} footer={NEW_LINK} />;
+  return (
+    <AuthCard title={title} description={description} footer={BACK}>
+      <Button asChild className="w-full">
+        <Link href="/forgot-password">Request a new link</Link>
+      </Button>
+    </AuthCard>
+  );
 }
 
 export default async function ConfirmResetPage({
@@ -42,14 +49,14 @@ export default async function ConfirmResetPage({
     return (
       <Problem
         title="This reset link is incomplete"
-        description="Part of the link is missing. Open it again from the email, or ask for a new one."
+        description="Part of the link is missing. Open it again from your email, or request a new one."
       />
     );
   }
 
   let notice: string | null = null;
   // Links from before resets had their own codes are Supabase tokens: one use only.
-  let note = "This link works once. Continue on the device you want to use.";
+  let note = "For your security, this link can be used once.";
 
   if (isResetCode(token)) {
     const reset = await lookupPasswordReset(createAdminClient(), token);
@@ -57,20 +64,20 @@ export default async function ConfirmResetPage({
     if (!reset) {
       return (
         <Problem
-          title="This reset link isn't recognised"
-          description="Open it again from the email, or ask for a new one."
+          title="We couldn't verify this link"
+          description="It may be incomplete or mistyped. Open it again from your email, or request a new one."
         />
       );
     }
     if (reset.state === "used") {
       return (
         <AuthCard
-          title="Your password was already changed"
-          description="This link has done its job. Sign in with your new password, or ask for another link if you need to change it again."
+          title="Your password has been changed"
+          description="This link has already been used. Sign in with your new password."
           footer={NEW_LINK}
         >
           <Button asChild className="w-full">
-            <Link href="/login">Go to sign in</Link>
+            <Link href="/login">Sign in</Link>
           </Button>
         </AuthCard>
       );
@@ -79,38 +86,38 @@ export default async function ConfirmResetPage({
       return (
         <Problem
           title="This reset link has expired"
-          description={`Reset links last ${RESET_LINK_MINUTES} minutes. Ask for a new one and use the latest email.`}
+          description={`For your security, reset links are valid for ${RESET_LINK_MINUTES} minutes. Request a new one to continue.`}
         />
       );
     }
     if (reset.state === "closed") {
       return (
         <AuthCard
-          title="This account isn't active"
-          description="Ask an owner or admin at your organization to reactivate it."
-          footer={<Link href="/login">Back to sign in</Link>}
+          title="This account is inactive"
+          description="Contact your organization's administrator to restore access."
+          footer={BACK}
         />
       );
     }
 
-    note = "Continue on the device you want to use. You can come back to this link until you've chosen a new password.";
-    if (error === "busy") notice = "Too many attempts. Wait a few minutes and press Continue again.";
-    else if (error === "failed") notice = "Something went wrong signing you in. Press Continue to try again.";
+    note = `For your security, this link expires ${RESET_LINK_MINUTES} minutes after it was requested.`;
+    if (error === "busy") notice = "Too many attempts. Please wait a few minutes and try again.";
+    else if (error === "failed") notice = "We couldn't start your session. Please try again.";
   }
 
   return (
     <AuthCard
       title="Reset your password"
       description="Continue to choose a new password for your Dossier account."
-      footer={<Link href="/login">Back to sign in</Link>}
+      footer={BACK}
     >
       <form action={confirmPasswordReset} className="flex flex-col gap-4">
         <input type="hidden" name="token" value={token} />
         {notice ? <AuthNotice tone="danger">{notice}</AuthNotice> : null}
-        <AuthNotice>{note}</AuthNotice>
         <Button type="submit" className="w-full">
           Continue
         </Button>
+        <p className="text-center text-xs text-muted-foreground">{note}</p>
       </form>
     </AuthCard>
   );

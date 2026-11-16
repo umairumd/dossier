@@ -33,7 +33,13 @@ function MemberGrid({
   memberStatsMap: Map<string, MemberCardStats>;
 }) {
   if (members.length === 0) {
-    return <EmptyState illustration="team" title={emptyMessage} />;
+    return (
+      <EmptyState
+        illustration="team"
+        title={emptyMessage}
+        description="People appear here once an owner or admin adds them to your team."
+      />
+    );
   }
 
   return (
@@ -120,7 +126,7 @@ export default async function TeamMembersPage() {
         {twoGroups && <GroupHeading label={section1Label} count={section1Members.length} />}
         <MemberGrid
           members={section1Members}
-          emptyMessage="No team members assigned yet."
+          emptyMessage="No team members yet"
           managerIds={isDeptManager ? managerIds : undefined}
           memberStatsMap={memberStatsMap}
         />
@@ -131,7 +137,7 @@ export default async function TeamMembersPage() {
           <GroupHeading label="Also reporting to you" count={exclusiveSupervisees.length} />
           <MemberGrid
             members={exclusiveSupervisees}
-            emptyMessage="No supervisees to show."
+            emptyMessage="No one is assigned to you yet"
             memberStatsMap={memberStatsMap}
           />
         </section>

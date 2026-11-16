@@ -139,11 +139,12 @@ export function EmployeeList({
 
       {filtered.length === 0 ? (
         <EmptyState
-          illustration="employees"
-          title={
+          illustration={employees.length === 0 ? "employees" : "search"}
+          title={employees.length === 0 ? "No employees yet" : "No employees match your filters"}
+          description={
             employees.length === 0
-              ? "No employees yet."
-              : "No employees match your filters."
+              ? "Invite your first team member to get started."
+              : "Try a different search or status."
           }
         />
       ) : (

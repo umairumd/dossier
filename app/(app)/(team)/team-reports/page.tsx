@@ -142,7 +142,7 @@ export default async function TeamReportsPage({
         groups={groups}
         deadline={deadline}
         emptyMessage={
-          isDeptManager ? "No team members yet." : "No one is reporting to you yet."
+          isDeptManager ? "No team members yet" : "No one reports to you yet"
         }
         templates={templates}
         reportDate={date}

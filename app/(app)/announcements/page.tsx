@@ -61,8 +61,23 @@ export default async function AnnouncementsPage() {
   }
 
   const leader = me.role === "owner" || me.role === "admin";
-  const [{ data: allDepartments }, progress] = await Promise.all([
+  // People a post names directly, so "To:" can say who instead of "A person".
+  const namedIds = [
+    ...new Set(
+      feed.flatMap((notice) =>
+        notice.audiences.filter((rule) => rule.kind === "profile" && rule.value).map((rule) => rule.value as string),
+      ),
+    ),
+  ];
+  const [{ data: allDepartments }, { data: namedPeople }, progress] = await Promise.all([
     createAdminClient().from("departments").select("id, name"),
+    namedIds.length > 0
+      ? createAdminClient()
+          .from("profiles")
+          .select("id, full_name")
+          .eq("organization_id", me.organization_id)
+          .in("id", namedIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null }[] }),
     leader || feed.some((notice) => notice.createdBy === me.id)
       ? loadAudiencePool(me.organization_id).then((pool) => getNoticeProgress(feed, me, pool))
       : Promise.resolve({}),
@@ -76,6 +91,9 @@ export default async function AnnouncementsPage() {
       progress={progress}
       today={todayInTimezone(settings.timezone)}
       departmentNames={Object.fromEntries((allDepartments ?? []).map((row) => [row.id, row.name]))}
+      personNames={Object.fromEntries(
+        (namedPeople ?? []).filter((row) => row.full_name).map((row) => [row.id, row.full_name as string]),
+      )}
       compose={compose}
     />
   );

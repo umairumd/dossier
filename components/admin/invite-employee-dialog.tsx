@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactElement } from "react";
-import { Copy, UserPlus } from "lucide-react";
+import { Check, Link2, MailCheck, MailWarning, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +24,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { inviteEmployee } from "@/lib/actions/admin/employees";
+import { firstName } from "@/lib/helpers/text";
+import { INVITE_LINK_DAYS } from "@/lib/invites/state";
+import { cn } from "@/lib/utils";
 import {
   validateInviteEmployeeInput,
   type EmployeeFieldErrors,
@@ -44,7 +47,6 @@ function unsetIfSentinel(value: string): string | undefined {
 export function InviteEmployeeDialog({
   departments,
   candidates,
-  orgName,
   trigger,
 }: {
   departments: DepartmentOption[];
@@ -125,8 +127,6 @@ export function InviteEmployeeDialog({
       }
 
       const emailSent = result.emailSent === true;
-      if (emailSent) toast.success(`Invitation emailed to ${email}.`);
-      else toast.warning("Account created, but the email wasn't sent. Share the link instead.");
       setInvite({ emailSent, link: result.inviteLink ?? null });
     });
   };
@@ -138,37 +138,10 @@ export function InviteEmployeeDialog({
 
     try {
       await navigator.clipboard.writeText(invite.link);
-      toast.success("Link copied");
-    } catch {
-      toast.error("Failed to copy to clipboard.");
-    }
-  };
-
-  const copyMessage = async () => {
-    if (!invite?.link) {
-      return;
-    }
-
-    const organization = orgName?.trim() || "the organization";
-    const message = [
-      `Hi ${fullName},`,
-      ``,
-      `You've been invited to join ${organization} on Dossier.`,
-      ``,
-      `Open this link to choose your password and sign in:`,
-      invite.link,
-      ``,
-      `The link works once and expires in 24 hours.`,
-      ``,
-      `Welcome to the team!`,
-    ].join("\n");
-
-    try {
-      await navigator.clipboard.writeText(message);
       setCopied(true);
-      toast.success("Message copied");
+      toast.success("Invitation link copied");
     } catch {
-      toast.error("Failed to copy to clipboard.");
+      toast.error("Couldn't copy the link. Try again.");
     }
   };
 
@@ -176,42 +149,40 @@ export function InviteEmployeeDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {invite ? "Employee invited" : "Invite employee"}
+            {invite ? (invite.emailSent ? "Invitation sent" : "Account created") : "Invite employee"}
           </DialogTitle>
           <DialogDescription>
             {invite
               ? invite.emailSent
-                ? `We emailed ${email} a link to choose a password and sign in.`
-                : `The account is ready, but the email to ${email} wasn't sent. Share the link below yourself.`
-              : "They get an email with a link to choose a password and finish setting up."}
+                ? `${firstName(fullName) || "They"} will receive an email with a link to set up their account.`
+                : "The account is ready, but we couldn't send the invitation email."
+              : "We'll email them an invitation to set up their account."}
           </DialogDescription>
         </DialogHeader>
 
         {invite ? (
           <>
             <DialogBody>
-              {invite.link ? (
-                <div className="flex flex-col gap-2 rounded-lg bg-fill-subtle p-4 text-sm">
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-muted-foreground">
-                      {invite.emailSent ? "Or share this link" : "Invitation link"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={copyLink}
-                      className="text-muted-foreground hover:text-foreground"
-                      aria-label="Copy link"
-                    >
-                      <Copy className="size-3.5" />
-                    </button>
-                  </div>
-                  <span className="min-w-0 break-all font-mono text-xs">{invite.link}</span>
+              <div className="flex items-start gap-3 rounded-lg bg-fill-subtle p-4">
+                <span
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-full",
+                    invite.emailSent ? "bg-ok/15 text-ok" : "bg-warn/15 text-warn",
+                  )}
+                >
+                  {invite.emailSent ? <MailCheck className="size-4" /> : <MailWarning className="size-4" />}
+                </span>
+                <div className="flex min-w-0 flex-col gap-0.5 text-sm">
+                  <span className="truncate font-medium">{email}</span>
+                  <span className="text-muted-foreground">
+                    {invite.emailSent
+                      ? `The invitation is valid for ${INVITE_LINK_DAYS} days. You can resend it from Invitations.`
+                      : invite.link
+                        ? "Copy the invitation link and share it with them directly, or resend the email from Invitations."
+                        : "Open Invitations to send it again."}
+                  </span>
                 </div>
-              ) : null}
-              <p className="text-sm text-muted-foreground">
-                The link works for 7 days, until they finish setting up. You
-                can send a new one from Invitations.
-              </p>
+              </div>
             </DialogBody>
             <DialogFooter>
               {invite.link ? (
@@ -219,9 +190,10 @@ export function InviteEmployeeDialog({
                   type="button"
                   variant={invite.emailSent ? "outline" : "default"}
                   className="flex-1 sm:flex-none"
-                  onClick={copyMessage}
+                  onClick={copyLink}
                 >
-                  {copied ? "Copied" : "Copy message"}
+                  {copied ? <Check className="size-4" /> : <Link2 className="size-4" />}
+                  {copied ? "Link copied" : "Copy invitation link"}
                 </Button>
               ) : null}
               <Button
@@ -237,7 +209,7 @@ export function InviteEmployeeDialog({
           <form onSubmit={handleSubmit}>
             <DialogBody>
               <FieldRow>
-                <Field label="Full name" htmlFor="invite-name" error={fieldErrors.fullName}>
+                <Field label="Full name" required htmlFor="invite-name" error={fieldErrors.fullName}>
                   <Input
                     id="invite-name"
                     autoFocus
@@ -247,7 +219,7 @@ export function InviteEmployeeDialog({
                     aria-invalid={!!fieldErrors.fullName}
                   />
                 </Field>
-                <Field label="Email" htmlFor="invite-email" error={fieldErrors.email}>
+                <Field label="Email" required htmlFor="invite-email" error={fieldErrors.email}>
                   <Input
                     id="invite-email"
                     type="email"

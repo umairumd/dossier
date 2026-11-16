@@ -110,7 +110,7 @@ export function EditDepartmentDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <DialogBody>
-            <Field label="Name" htmlFor={`department-name-${department.id}`} error={fieldErrors.name}>
+            <Field label="Name" required htmlFor={`department-name-${department.id}`} error={fieldErrors.name}>
               <Input
                 id={`department-name-${department.id}`}
                 value={name}

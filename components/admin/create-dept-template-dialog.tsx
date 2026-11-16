@@ -165,7 +165,7 @@ export function CreateDeptTemplateDialog({
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-1 flex-col gap-4 overflow-y-auto">
-            <Field label="Template name" htmlFor="dept-template-name">
+            <Field label="Template name" required htmlFor="dept-template-name">
               <Input
                 id="dept-template-name"
                 autoFocus

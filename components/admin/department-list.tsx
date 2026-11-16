@@ -83,11 +83,12 @@ export function DepartmentList({
 
       {filtered.length === 0 ? (
         <EmptyState
-          illustration="departments"
-          title={
+          illustration={departments.length === 0 ? "departments" : "search"}
+          title={departments.length === 0 ? "No departments yet" : "No departments match your filters"}
+          description={
             departments.length === 0
-              ? "No departments yet."
-              : "No departments match your filters."
+              ? "Create a department to group people and give them a manager."
+              : "Try a different search."
           }
         />
       ) : (

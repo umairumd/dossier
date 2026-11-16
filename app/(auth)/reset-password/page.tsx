@@ -72,7 +72,7 @@ async function exchangeResetToken(): Promise<{ error?: string }> {
 
   if (!accessToken || !refreshToken) {
     return {
-      error: "This reset link is invalid or has already been used.",
+      error: "This link has expired or has already been used. Request a new one to continue.",
     };
   }
 
@@ -82,7 +82,7 @@ async function exchangeResetToken(): Promise<{ error?: string }> {
   });
 
   if (error) {
-    return { error: "This reset link has expired or is invalid." };
+    return { error: "This link has expired or has already been used. Request a new one to continue." };
   }
 
   return {};
@@ -140,15 +140,15 @@ export default function ResetPasswordPage() {
     window.location.href =
       "/login?message=" +
       encodeURIComponent(
-        "Your password has been updated. Sign in to continue.",
+        "Your password has been changed. Sign in with your new password.",
       );
   };
 
   if (status === "verifying") {
     return (
       <AuthCard
-        title="Checking your link…"
-        description="One moment while we verify your reset link."
+        title="Verifying your link…"
+        description="This only takes a moment."
       />
     );
   }
@@ -156,17 +156,21 @@ export default function ResetPasswordPage() {
   if (status === "error") {
     return (
       <AuthCard
-        title="Reset link invalid"
+        title="This reset link is no longer valid"
         description={errorMessage}
-        footer={<Link href="/forgot-password">Request a new link</Link>}
-      />
+        footer={<Link href="/login">Back to sign in</Link>}
+      >
+        <Button asChild className="w-full">
+          <Link href="/forgot-password">Request a new link</Link>
+        </Button>
+      </AuthCard>
     );
   }
 
   return (
     <AuthCard
-      title="Set a new password"
-      description={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+      title="Choose a new password"
+      description={`Use at least ${MIN_PASSWORD_LENGTH} characters. You'll be signed out on all devices and asked to sign in again.`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {fieldError && <AuthNotice tone="danger">{fieldError}</AuthNotice>}
@@ -182,7 +186,7 @@ export default function ResetPasswordPage() {
           />
         </Field>
 
-        <Field label="Confirm password" htmlFor="confirm-password">
+        <Field label="Confirm new password" htmlFor="confirm-password">
           <Input
             id="confirm-password"
             type="password"
@@ -194,7 +198,7 @@ export default function ResetPasswordPage() {
         </Field>
 
         <Button type="submit" className="mt-1 w-full" disabled={isSubmitting}>
-          {isSubmitting ? "Updating…" : "Update password"}
+          {isSubmitting ? "Saving…" : "Change password"}
         </Button>
       </form>
     </AuthCard>

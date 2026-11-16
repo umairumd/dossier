@@ -71,11 +71,12 @@ export function InvitationList({
 
       {filtered.length === 0 ? (
         <EmptyState
-          illustration="invitations"
-          title={
+          illustration={invitations.length === 0 ? "invitations" : "search"}
+          title={invitations.length === 0 ? "No pending invitations" : "No invitations match your search"}
+          description={
             invitations.length === 0
-              ? "No pending invitations."
-              : "No invitations match your search."
+              ? "People you invite appear here until they've set up their account."
+              : "Try a different name or email address."
           }
         />
       ) : (

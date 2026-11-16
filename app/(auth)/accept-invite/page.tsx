@@ -4,6 +4,7 @@ import { after } from "next/server";
 import { AuthCard, AuthNotice } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
 import { acceptInvite } from "@/lib/actions/auth";
+import { firstName } from "@/lib/helpers/text";
 import { INVITE_LINK_DAYS } from "@/lib/invites/state";
 import { isInviteCode, lookupInvitation, noteInvitationOpened } from "@/lib/invites/tokens";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -22,10 +23,19 @@ export const metadata: Metadata = {
 };
 
 const TOKEN = /^[A-Za-z0-9_-]{16,200}$/;
-const SIGN_IN = <Link href="/login">Already set a password? Sign in</Link>;
+const SIGN_IN = (
+  <>
+    Already have an account? <Link href="/login">Sign in</Link>
+  </>
+);
+const ASK_ADMIN = "Ask your administrator to send you a new invitation.";
 
 function Problem({ title, description }: { title: string; description: string }) {
   return <AuthCard title={title} description={description} footer={SIGN_IN} />;
+}
+
+function validUntil(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 }
 
 export default async function AcceptInvitePage({
@@ -42,12 +52,15 @@ export default async function AcceptInvitePage({
     return (
       <Problem
         title="This invitation link is incomplete"
-        description="Part of the link is missing. Open it again from the email, or ask the person who invited you to send a new one."
+        description={`Part of the link is missing. Open it again from your invitation email. ${ASK_ADMIN.replace("Ask", "If that doesn't work, ask")}`}
       />
     );
   }
 
   let notice: string | null = null;
+  let title = "You're invited to Dossier";
+  let description = "Set up your account to join your team. It takes about two minutes.";
+  let note = "For your security, this link can be used once.";
 
   if (isInviteCode(token)) {
     const admin = createAdminClient();
@@ -56,8 +69,8 @@ export default async function AcceptInvitePage({
     if (!invitation) {
       return (
         <Problem
-          title="This invitation link isn't recognised"
-          description="Open it again from the email, or ask the person who invited you to send a new one."
+          title="We couldn't verify this invitation"
+          description={`The link may be incomplete or mistyped. Open it again from your invitation email. ${ASK_ADMIN.replace("Ask", "If that doesn't work, ask")}`}
         />
       );
     }
@@ -65,10 +78,10 @@ export default async function AcceptInvitePage({
       return (
         <AuthCard
           title="Your account is already set up"
-          description="You've finished joining, so this invitation isn't needed any more. Sign in with your email and password."
+          description="This invitation has been accepted. Sign in with your email and password to continue."
         >
           <Button asChild className="w-full">
-            <Link href="/login">Go to sign in</Link>
+            <Link href="/login">Sign in</Link>
           </Button>
         </AuthCard>
       );
@@ -77,54 +90,56 @@ export default async function AcceptInvitePage({
       return (
         <Problem
           title="This invitation has expired"
-          description={`Invitations last ${INVITE_LINK_DAYS} days. Ask the person who invited you to send a new one.`}
+          description={`Invitations are valid for ${INVITE_LINK_DAYS} days. ${ASK_ADMIN}`}
         />
       );
     }
     if (invitation.state === "revoked") {
       return (
         <Problem
-          title="This invitation was cancelled"
-          description="A newer one may have been sent to you. Check your inbox, or ask the person who invited you."
+          title="This invitation is no longer valid"
+          description="It was cancelled by your administrator. If you received a newer invitation, use that one instead."
         />
       );
     }
     if (invitation.state === "closed") {
       return (
         <Problem
-          title="This account isn't active"
-          description="Ask an owner or admin at your organization to reactivate it."
+          title="This account is inactive"
+          description="Contact your organization's administrator to restore access."
         />
       );
     }
 
     // After the page is sent, so counting the view never slows it down.
     after(() => noteInvitationOpened(admin, invitation.id));
-    if (error === "busy") notice = "Too many attempts. Wait a few minutes and press Continue again.";
-    else if (error === "failed") notice = "Something went wrong signing you in. Press Continue to try again.";
+    const name = firstName(invitation.fullName);
+    title = name ? `Welcome, ${name}` : "Welcome to Dossier";
+    description = invitation.organizationName
+      ? `You've been invited to join ${invitation.organizationName} on Dossier. Set up your account to get started. It takes about two minutes.`
+      : description;
+    note = `This invitation is valid until ${validUntil(invitation.expiresAt)}. You can return to this link until your account is set up.`;
+    if (error === "busy") notice = "Too many attempts. Please wait a few minutes and try again.";
+    else if (error === "failed") notice = "We couldn't start your session. Please try again.";
   } else if (error !== undefined) {
     // A link from before invitations had their own codes: one use only.
     return (
       <Problem
-        title="This invitation link can't be used"
-        description="It may have expired or already been used. Ask the person who invited you to send a new one."
+        title="This invitation is no longer valid"
+        description={`It has expired or has already been used. ${ASK_ADMIN}`}
       />
     );
   }
 
   return (
-    <AuthCard
-      title="Welcome to Dossier"
-      description="You've been invited to join your team. Continue to choose a password and finish setting up your account."
-      footer={SIGN_IN}
-    >
+    <AuthCard title={title} description={description} footer={SIGN_IN}>
       <form action={acceptInvite} className="flex flex-col gap-4">
         <input type="hidden" name="token" value={token} />
         {notice ? <AuthNotice tone="danger">{notice}</AuthNotice> : null}
-        <AuthNotice>Continue on the device you want to use. You can come back to this link until you&apos;ve finished.</AuthNotice>
         <Button type="submit" className="w-full">
-          Continue
+          Set up my account
         </Button>
+        <p className="text-center text-xs text-muted-foreground">{note}</p>
       </form>
     </AuthCard>
   );

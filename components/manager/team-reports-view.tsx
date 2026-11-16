@@ -93,8 +93,14 @@ export function TeamReportsView({
   }, [groups, query, filter, deadline, reportDate, isOffDay]);
 
   if (everyone.length === 0) {
-    const message = emptyMessage ?? "No one is reporting to you yet.";
-    return <EmptyState title={message} illustration={illustrationForTeamEmpty(message)} />;
+    const message = emptyMessage ?? "No one reports to you yet";
+    return (
+      <EmptyState
+        title={message}
+        illustration={illustrationForTeamEmpty(message) ?? "team"}
+        description="When people are added to your team, their daily reports will appear here."
+      />
+    );
   }
 
   const nothingMatches = sections.every((section) => section.members.length === 0);

@@ -5,13 +5,13 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-// One shape for every field in a form or dialog: label, an "optional" mark,
-// the control, then either the error or a hint. Keeps spacing, wording and
+// One shape for every field in a form or dialog: label, a * on the ones that
+// must be filled in, the control, then either the error or a hint. Keeps spacing, wording and
 // error styling the same everywhere instead of re-typed per dialog.
 export function Field({
   label,
   htmlFor,
-  optional = false,
+  required = false,
   hint,
   error,
   className,
@@ -20,6 +20,9 @@ export function Field({
   label: ReactNode;
   /** The control's id, so a click on the label focuses it. */
   htmlFor?: string;
+  /** Marks the field with a *. Fields without it can be left empty. */
+  required?: boolean;
+  /** Says the field can be left empty. Nothing is shown: only required fields are marked. */
   optional?: boolean;
   hint?: ReactNode;
   error?: string | null;
@@ -30,8 +33,10 @@ export function Field({
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <Label htmlFor={htmlFor}>
         {label}
-        {optional ? (
-          <span className="text-xs font-normal text-muted-foreground">Optional</span>
+        {required ? (
+          <span aria-hidden className="-ml-1 text-destructive">
+            *
+          </span>
         ) : null}
       </Label>
       {children}

@@ -138,7 +138,7 @@ export function EditEmployeeDialog({
         <form onSubmit={handleSubmit}>
           <DialogBody>
             <FieldRow>
-              <Field label="Full name" htmlFor={`edit-name-${employee.id}`} error={fieldErrors.fullName}>
+              <Field label="Full name" required htmlFor={`edit-name-${employee.id}`} error={fieldErrors.fullName}>
                 <Input
                   id={`edit-name-${employee.id}`}
                   value={fullName}
@@ -171,7 +171,7 @@ export function EditEmployeeDialog({
               </Field>
             </FieldRow>
 
-            <Field label="Email" htmlFor={`edit-email-${employee.id}`} error={fieldErrors.email}>
+            <Field label="Email" required htmlFor={`edit-email-${employee.id}`} error={fieldErrors.email}>
               <Input
                 id={`edit-email-${employee.id}`}
                 type="email"

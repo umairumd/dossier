@@ -98,7 +98,7 @@ export async function requestPasswordReset(formData: FormData): Promise<void> {
  * not used up here; it closes when the new password is saved.
  */
 export async function confirmPasswordReset(formData: FormData): Promise<void> {
-  const failed = `/reset-password?error=${encodeURIComponent("This reset link has expired or is invalid.")}`;
+  const failed = `/reset-password?error=${encodeURIComponent("This link has expired or has already been used. Request a new one to continue.")}`;
   const token = formData.get("token");
   if (typeof token !== "string" || !INVITE_TOKEN.test(token)) {
     redirect(failed);
@@ -148,17 +148,17 @@ export async function finishPasswordReset(password: string): Promise<{ success: 
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { success: false, error: "This reset link has expired. Ask for a new one." };
+    return { success: false, error: "Your session has expired. Request a new reset link to continue." };
   }
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     const reason = error.message.toLowerCase();
     if (reason.includes("different from the old")) {
-      return { success: false, error: "That is your current password. Choose a different one." };
+      return { success: false, error: "Your new password must be different from your current one." };
     }
     if (reason.includes("weak") || reason.includes("should contain") || reason.includes("at least")) {
-      return { success: false, error: "That password is too easy to guess. Choose a longer or less common one." };
+      return { success: false, error: "This password is too easy to guess. Choose a longer or less common one." };
     }
     return { success: false, error: friendlyAuthErrorMessage(error.message) };
   }

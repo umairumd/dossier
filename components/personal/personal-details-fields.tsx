@@ -101,15 +101,15 @@ export function EmergencyFields({
     <>
       <FieldRow>
         <Field
-          label="Emergency contact"
+          label="Contact name"
           htmlFor={`${idPrefix}-ec-name`}
-          optional={!contactRequired}
+          required={contactRequired}
           error={errors?.emergencyContactName}
         >
           <Input
             id={`${idPrefix}-ec-name`}
             autoComplete="off"
-            placeholder="Their full name"
+            placeholder="Full name"
             value={value.emergencyContactName}
             onChange={(event) => set({ emergencyContactName: event.target.value })}
             aria-invalid={!!errors?.emergencyContactName}
@@ -127,9 +127,9 @@ export function EmergencyFields({
       </FieldRow>
       <FieldRow>
         <Field
-          label="Their phone number"
+          label="Contact phone number"
           htmlFor={`${idPrefix}-ec-phone`}
-          optional={!contactRequired}
+          required={contactRequired}
           error={errors?.emergencyContactPhone}
         >
           <Input
@@ -163,10 +163,10 @@ export function EmergencyFields({
         </Field>
       </FieldRow>
       <Field
-        label="Anything we should know in an emergency"
+        label="Medical information"
         htmlFor={`${idPrefix}-medical`}
         optional
-        hint="Allergies, conditions or medication. Leave empty if there is nothing."
+        hint="Allergies, conditions or medication we should know about in an emergency."
       >
         <Textarea
           id={`${idPrefix}-medical`}
