@@ -12,6 +12,7 @@ import {
 } from "@/components/personal/personal-details-fields";
 import { DateField, toDateKey } from "@/components/shared/date-picker";
 import { Field } from "@/components/shared/form-field";
+import { BuddyScene } from "@/components/shared/buddy-scene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { markOnboarded } from "@/lib/actions/auth";
@@ -70,6 +71,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState<Step | null>(null);
   const [name, setName] = useState("");
   const [managers, setManagers] = useState<string[]>([]);
+  const [buddy, setBuddy] = useState<{ id: string; avatar: unknown } | null>(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
@@ -96,6 +98,7 @@ export default function OnboardingPage() {
       }
       setName(context?.firstName ?? "");
       setManagers(context?.managers ?? []);
+      if (context) setBuddy({ id: context.id, avatar: context.avatar });
       setDateOfBirth(context?.dateOfBirth ?? "");
       setHadBirthday(Boolean(context?.dateOfBirth));
       setDraft(toDraft(context?.details));
@@ -193,6 +196,7 @@ export default function OnboardingPage() {
         description="Your account is ready. Here is what happens next."
       >
         <div className="flex flex-col gap-4">
+          <BuddyScene name="welcome" avatar={buddy?.avatar} seed={buddy?.id} className="mx-auto" />
           <ul className="flex flex-col gap-2.5 text-sm">
             {[
               "Home shows today's report and anything waiting for you.",

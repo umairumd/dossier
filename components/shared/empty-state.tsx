@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BuddyScene, type BuddySceneName } from "@/components/shared/buddy-scene";
 import { cn } from "@/lib/utils";
 
 const ILLUSTRATION_CLASS = "size-20 text-muted-foreground/30";
@@ -282,6 +283,7 @@ function illustrationForTeamEmpty(message: string): EmptyIllustration | undefine
 export function EmptyState({
   icon,
   illustration,
+  art,
   title,
   description,
   action,
@@ -290,6 +292,8 @@ export function EmptyState({
 }: {
   icon?: ReactNode;
   illustration?: EmptyIllustration;
+  /** The person's own buddy with a prop, instead of the line drawing (full-size layout only). */
+  art?: BuddySceneName;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -307,7 +311,9 @@ export function EmptyState({
         className,
       )}
     >
-      {!compact && illustration ? (
+      {!compact && art ? (
+        <BuddyScene name={art} className="mb-1" />
+      ) : !compact && illustration ? (
         <EmptyIllustrationSvg illustration={illustration} />
       ) : icon ? (
         <div

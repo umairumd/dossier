@@ -7,6 +7,9 @@ import { getMyPersonalDetails } from "@/lib/supabase/queries/personal-details";
 import type { PersonalDetails } from "@/types/personal-details";
 
 export interface OnboardingContext {
+  id: string;
+  /** Their buddy, for the welcome screen. */
+  avatar: unknown;
   firstName: string;
   hasOnboarded: boolean;
   dateOfBirth: string | null;
@@ -24,6 +27,8 @@ export async function getOnboardingContext(): Promise<OnboardingContext | null> 
     getMyPeopleDirectory().catch(() => null),
   ]);
   return {
+    id: me.id,
+    avatar: me.avatar,
     firstName: firstName(me.full_name),
     hasOnboarded: me.has_onboarded,
     dateOfBirth: me.date_of_birth ?? null,

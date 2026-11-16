@@ -481,6 +481,7 @@ export function TasksView({
         visibleMine.length === 0 ? (
           <EmptyState
             icon={<ListTodo className="size-5" />}
+            art={filtering ? undefined : "no-tasks"}
             title={filtering ? "No tasks match" : "No tasks yet"}
             description={filtering ? "Try a different search or filter." : "Tasks given to you show here and at the end of your daily report."}
           />

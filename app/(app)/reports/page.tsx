@@ -102,6 +102,7 @@ export default async function DailyReportPage({
             {reportHistory.length === 0 && page === 1 && !viewReport ? (
               <EmptyState
                 illustration="reports"
+                art="no-reports"
                 title={profile?.is_reporting === false ? "No reports here" : "No reports submitted yet."}
                 description={
                   profile?.is_reporting === false

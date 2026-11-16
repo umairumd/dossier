@@ -304,6 +304,7 @@ export function AnnouncementsView({
       {notices.length === 0 ? (
         <EmptyState
           icon={<Megaphone className="size-5" />}
+          art="no-announcements"
           title="No announcements yet"
           description={compose ? "Post one and it shows on everyone's Home." : "News from the team will show here."}
         />
