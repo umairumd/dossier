@@ -1,5 +1,4 @@
-import { firstName as firstNameOf } from "@/lib/helpers/text";
-import { sendEmail } from "@/lib/email/send";
+import { sendMail } from "@/lib/email/mailer";
 import { getSiteUrl } from "@/lib/helpers/site-url";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { INVITE_LINK_DAYS } from "@/lib/invites/state";
@@ -67,27 +66,11 @@ export async function sendInvitation(
   if (!link) return { link: null, emailSent: false };
   if (!params.deliver) return { link, emailSent: false };
 
-  const organization = params.organizationName?.trim() || null;
-  const inviter = params.inviterName?.trim() || null;
-  const firstName = firstNameOf(params.fullName) || "there";
-  const result = await sendEmail({
-    to: params.email,
-    type: "invite",
-    priority: "essential",
-    subject: organization ? `You're invited to ${organization} on Dossier` : "You're invited to Dossier",
-    organizationId: params.organizationId,
-    profileId: params.profileId,
-    content: {
-      preview: "Choose a password to finish setting up your account.",
-      heading: organization ? `Join ${organization} on Dossier` : "Join your team on Dossier",
-      paragraphs: [
-        `Hi ${firstName},`,
-        `${inviter ?? "Your team"} has set up a Dossier account for you. Choose a password to finish and sign in.`,
-      ],
-      button: { label: "Set your password", url: link },
-      note: `This link works for ${INVITE_LINK_DAYS} days, until you have finished setting up. If it has expired, ask ${inviter ?? "your admin"} to send a new one.`,
-      organization: organization ?? undefined,
-    },
-  });
+  const result = await sendMail(
+    "invite",
+    { email: params.email, name: params.fullName, profileId: params.profileId },
+    { link, inviter: params.inviterName?.trim() || null, days: INVITE_LINK_DAYS },
+    { organizationId: params.organizationId, organizationName: params.organizationName },
+  );
   return { link, emailSent: result.ok };
 }

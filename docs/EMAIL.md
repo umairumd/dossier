@@ -2,18 +2,25 @@
 
 How email is set up and how to send one from code. Added Nov 2026.
 
-## Two senders, one provider
+## One sender, one path
 
-Both go out through Resend, from the same domain.
+Every email Dossier sends goes out through Resend from the app itself, and
+every one takes the same path:
 
-| Who sends | What | Configured in |
+| Step | File | What it does |
 |---|---|---|
-| Supabase Auth | Password reset (later: invitation links) | Supabase dashboard, custom SMTP |
-| The app (`lib/email/send.ts`) | Everything else | `RESEND_API_KEY`, `EMAIL_FROM` |
+| What the email says | `lib/email/catalog.ts` | One entry per email: its data, how urgent it is, its words |
+| Who gets it | `lib/email/mailer.ts` | `sendMail()` for one person, `sendMailToPeople()` for a group |
+| Getting it out | `lib/email/send.ts` | Daily cap, "never twice", one request for a group, one retry, the log |
+| How it looks | `lib/email/layout.ts` | The one layout: logo, heading, paragraphs, one button, footer |
 
-Resend's free plan allows 3,000 emails a month and 100 a day. Emails sent by
-Supabase Auth count toward that but are not in `email_log`, which is why the
-app's own cap defaults to 80, not 100.
+Supabase Auth no longer sends anything in normal use. Its custom SMTP and
+Reset Password template stay set up only as a fallback (used if the
+`password_resets` migration has not been run).
+
+Resend's free plan allows 3,000 emails a month and 100 a day. The app's own
+cap for non-urgent email defaults to 80, which leaves room for invitations
+and password resets.
 
 ## Setup
 
@@ -41,7 +48,7 @@ app's own cap defaults to 80, not 100.
 8. Test: `npm run email:test -- you@example.com`, then request a password
    reset for a non-admin account.
 
-## Reset password template
+## Reset password template (fallback only)
 
 Subject: `Reset your Dossier password`
 
@@ -56,39 +63,70 @@ The link must go to `/auth/confirm` with `token_hash` (see
 `app/auth/confirm/route.ts`); the default `{{ .ConfirmationURL }}` does not
 work with this app's server-side sessions.
 
-## Sending from code
+## Adding a new email
+
+1. Add an entry to `EMAILS` in `lib/email/catalog.ts`:
+
+```ts
+leave_decided: define<{ date: string; approved: boolean }>({
+  priority: "normal",
+  // Optional: the same key is only ever sent once.
+  dedupeKey: ({ date }, recipient) => `leave_decided:${recipient}:${date}`,
+  build: ({ date, approved }, { greeting, site }) => ({
+    subject: approved ? "Your leave was approved" : "Your leave was not approved",
+    content: {
+      heading: approved ? "Leave approved" : "Leave not approved",
+      paragraphs: [greeting, `Your leave for ${date} was ${approved ? "approved" : "not approved"}.`],
+      button: { label: "Open Dossier", url: `${site}/attendance` },
+    },
+  }),
+  sample: { date: "21 Nov", approved: true },
+}),
+```
+
+2. Send it:
 
 ```ts
 import { after } from "next/server";
-import { sendEmail } from "@/lib/email/send";
+import { sendMail, sendMailToPeople } from "@/lib/email/mailer";
 
+// One person
 after(() =>
-  sendEmail({
-    to: person.email,
-    type: "leave_decided",
-    subject: "Your leave request was approved",
-    organizationId: orgId,
-    profileId: person.id,
-    content: {
-      heading: "Leave approved",
-      paragraphs: ["Your leave for 21 Nov was approved."],
-      button: { label: "Open Dossier", url: `${getSiteUrl()}/attendance` },
-    },
-  }),
+  sendMail("leave_decided", { email, name: person.full_name, profileId: person.id }, { date, approved }, { organizationId }),
 );
+
+// A group: addresses are looked up in one query and sent in one request
+after(() => sendMailToPeople("notice_ack", people, { noticeId, kind, title, authorName }, { organizationId }));
 ```
+
+That is all. The greeting ("Hi Sara,"), the footer, the log row, the cap and
+the retry come with it, and `npm run check` builds the new email from its
+`sample` on every push (subject length, escaping, links stay on the site).
 
 Rules:
 
-- Server only. Never import `lib/email/send.ts` from a client component or
-  export it from a `"use server"` file.
-- It never throws and never blocks: wrap it in `after()`.
-- `priority: "essential"` only for invites and sign-in. Everything else is
-  `normal` and stops for the day at `EMAIL_DAILY_CAP` (default 80).
-- Give scheduled emails a `dedupeKey` (for example
-  `report_reminder:<profile id>:<date>`) so a retry never sends twice.
+- Server only. Never import `lib/email/*` from a client component or export
+  it from a `"use server"` file.
+- Sending never throws and should never block: wrap it in `after()`.
+- `priority: "essential"` only when the person is stuck without the email
+  (invitation, password reset). Everything else is `normal` and stops for the
+  day at `EMAIL_DAILY_CAP` (default 80).
+- Give anything that could be triggered twice a `dedupeKey`.
+- A group of more than 40 is not emailed at all unless `maxRecipients` says
+  otherwise, so one post can't spend the day's allowance.
 - Email is for things a person needs while they are not in the app.
   Everything else stays an in-app notification.
+
+## What is sent today
+
+| Type | When | Priority |
+|---|---|---|
+| `invite` | Someone is invited, or their invitation is emailed again | essential |
+| `password_reset` | Someone asks for a reset link | essential |
+| `password_changed` | A password was changed through a reset link | essential |
+| `notice_ack` | An announcement or notice that needs "I understand" | normal, once per person |
+| `error_alert` | Something threw on the live site (to `ERROR_ALERT_EMAIL`) | normal, once a day per error |
+| `test` | `npm run email:test -- you@example.com` | essential |
 
 ## Invitations
 
@@ -113,7 +151,7 @@ the code is stored).
 
 Links sent before this change are Supabase one-time tokens and still work
 once, within Supabase's Email OTP expiration. That setting now only matters
-for those old links and for password reset links.
+for those old links.
 
 ## Looking up what was sent
 
@@ -135,7 +173,19 @@ button (`lib/notices/email.ts`). Nothing else about announcements is emailed.
 
 ## Password reset links
 
-The reset email still comes from Supabase Auth and still points at
-`/auth/confirm?token_hash=…&type=recovery`. That route no longer uses the
-token: it passes it to `/reset-password/confirm`, where pressing Continue
-does. Mail apps and link previews that open the link can't spend it.
+"Forgot password" emails a link (`lib/resets/request.ts`) to
+`/reset-password/confirm`. Like an invitation, the link carries Dossier's own
+code, recorded in the `password_resets` table (only a fingerprint is stored).
+
+- It works for 60 minutes (`RESET_LINK_MINUTES`).
+- Opening the page uses nothing, and neither does pressing Continue. The
+  link is used up only when a new password is saved; that closes every reset
+  link the person has, signs out every device and sends them a "your
+  password was changed" email.
+- Asking again sends a new link; earlier ones keep working for their hour.
+  One account gets at most 3 reset emails an hour.
+- The screen says the same thing whether or not the address has an account,
+  and deactivated or archived accounts are sent nothing.
+
+Links sent before this change (Supabase tokens through `/auth/confirm`)
+still work once.

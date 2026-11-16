@@ -164,7 +164,7 @@ export async function postNotice(input: PostNoticeInput): Promise<Result<{ id: s
       .filter((person) => recipients.includes(person.id))
       .map((person) => ({ id: person.id, full_name: person.full_name ?? null }));
     after(() =>
-      emailNoticeRecipients(admin, {
+      emailNoticeRecipients({
         noticeId: inserted.id,
         kind,
         title,

@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { sendMail } from "@/lib/email/mailer";
+import { continuePasswordReset } from "@/lib/resets/continue";
+import { sendPasswordReset } from "@/lib/resets/request";
+import { closePasswordResetsFor, isResetCode } from "@/lib/resets/tokens";
 import { createNotification } from "@/lib/notifications/create";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -76,9 +81,21 @@ export async function acceptInvite(formData: FormData): Promise<void> {
 }
 
 /**
- * Spends a password reset link's one-time token and starts the session.
- * Called only from the Continue button on /reset-password/confirm, never by
- * opening the link, so link previews and mail scanners can't use it up.
+ * "Forgot password": emails a reset link if the address has an account. The
+ * answer is the same either way, and the work happens after the response, so
+ * neither the reply nor how long it takes says whether the account exists.
+ */
+export async function requestPasswordReset(formData: FormData): Promise<void> {
+  const email = formData.get("email");
+  if (typeof email !== "string" || !email.trim()) return;
+  after(() => sendPasswordReset(email));
+}
+
+/**
+ * The Continue button on /reset-password/confirm: starts the session so the
+ * person can choose a new password. Never run by opening the link, so link
+ * previews and mail scanners can't get in the way. A Dossier reset link is
+ * not used up here; it closes when the new password is saved.
  */
 export async function confirmPasswordReset(formData: FormData): Promise<void> {
   const failed = `/reset-password?error=${encodeURIComponent("This reset link has expired or is invalid.")}`;
@@ -87,6 +104,20 @@ export async function confirmPasswordReset(formData: FormData): Promise<void> {
     redirect(failed);
   }
 
+  if (isResetCode(token)) {
+    const outcome = await continuePasswordReset(token);
+    if (!outcome.ok) {
+      // The page works out used / expired from the link itself; only the two
+      // outcomes it cannot see are passed along.
+      const why = outcome.reason === "busy" || outcome.reason === "failed" ? `&error=${outcome.reason}` : "";
+      redirect(`/reset-password/confirm?token=${encodeURIComponent(token)}${why}`);
+    }
+    revalidatePath("/", "layout");
+    redirect("/reset-password");
+  }
+
+  // A link sent before resets had their own codes: a Supabase one-time
+  // token, spent here.
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: token });
   if (error) {
@@ -95,6 +126,62 @@ export async function confirmPasswordReset(formData: FormData): Promise<void> {
 
   revalidatePath("/", "layout");
   redirect("/reset-password");
+}
+
+const MIN_PASSWORD_LENGTH = 8;
+
+/**
+ * Saves the new password at the end of a reset. This is what uses a reset
+ * link up: every link the person still has is closed, every device is signed
+ * out, and they are told by email that the password changed.
+ */
+export async function finishPasswordReset(password: string): Promise<{ success: boolean; error?: string }> {
+  if (typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH) {
+    return { success: false, error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+  }
+  if (password.length > 200) {
+    return { success: false, error: "That password is too long." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: "This reset link has expired. Ask for a new one." };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    const reason = error.message.toLowerCase();
+    if (reason.includes("different from the old")) {
+      return { success: false, error: "That is your current password. Choose a different one." };
+    }
+    if (reason.includes("weak") || reason.includes("should contain") || reason.includes("at least")) {
+      return { success: false, error: "That password is too easy to guess. Choose a longer or less common one." };
+    }
+    return { success: false, error: friendlyAuthErrorMessage(error.message) };
+  }
+
+  try {
+    const admin = createAdminClient();
+    await closePasswordResetsFor(admin, user.id);
+    if (user.email) {
+      const { data: person } = await admin
+        .from("profiles")
+        .select("full_name, organization_id")
+        .eq("id", user.id)
+        .maybeSingle();
+      const recipient = { email: user.email, name: person?.full_name ?? null, profileId: user.id };
+      const organizationId = (person?.organization_id as string | null | undefined) ?? null;
+      after(() => sendMail("password_changed", recipient, {}, { organizationId }));
+    }
+  } catch (closeError) {
+    console.error("[reset] Could not close reset links:", closeError);
+  }
+
+  await supabase.auth.signOut();
+  return { success: true };
 }
 
 export async function markOnboarded(): Promise<{

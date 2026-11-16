@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { codePattern, fingerprint, newCode } from "@/lib/links/codes";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { INVITE_LINK_DAYS, invitationState, type InvitationState } from "@/lib/invites/state";
 
@@ -10,14 +10,10 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 
 /** New-style codes start with this, so old Supabase-token links can still be told apart. */
 export const INVITE_PREFIX = "inv_";
-const CODE = /^inv_[A-Za-z0-9_-]{43}$/;
+const CODE = codePattern(INVITE_PREFIX);
 
 export function isInviteCode(value: string): boolean {
   return CODE.test(value);
-}
-
-function fingerprint(code: string): string {
-  return createHash("sha256").update(code).digest("hex");
 }
 
 /** Makes an invitation for someone and returns the code for their link. */
@@ -25,7 +21,7 @@ export async function createInvitation(
   admin: AdminClient,
   params: { profileId: string; organizationId: string; createdBy: string | null },
 ): Promise<string | null> {
-  const code = `${INVITE_PREFIX}${randomBytes(32).toString("base64url")}`;
+  const code = newCode(INVITE_PREFIX);
   const expiresAt = new Date(Date.now() + INVITE_LINK_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const { error } = await admin.from("invitations").insert({
     organization_id: params.organizationId,

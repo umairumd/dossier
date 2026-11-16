@@ -1,6 +1,8 @@
 // What an invitation link is worth right now. Pure, so it can be checked in
 // scripts/check-rules.ts.
 
+import { withinHourlyLimit, type LinkWindow } from "../links/limit";
+
 export const INVITE_LINK_DAYS = 7;
 /** Continue presses allowed per link per hour. */
 export const INVITE_CONTINUES_PER_HOUR = 12;
@@ -30,12 +32,6 @@ export function invitationState(
 }
 
 /** True when another Continue is allowed in the current hour. */
-export function withinContinueLimit(
-  window: { startedAt: string | null; count: number },
-  now: Date = new Date(),
-): boolean {
-  if (!window.startedAt) return true;
-  const elapsed = now.getTime() - new Date(window.startedAt).getTime();
-  if (elapsed >= 60 * 60 * 1000) return true;
-  return window.count < INVITE_CONTINUES_PER_HOUR;
+export function withinContinueLimit(window: LinkWindow, now: Date = new Date()): boolean {
+  return withinHourlyLimit(window, INVITE_CONTINUES_PER_HOUR, now);
 }

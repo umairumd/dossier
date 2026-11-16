@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { finishPasswordReset } from "@/lib/actions/auth";
 import { createClient } from "@/lib/supabase/client";
 import { AuthCard, AuthNotice } from "@/components/auth/auth-card";
 import { Field } from "@/components/shared/settings-section";
@@ -124,16 +125,18 @@ export default function ResetPasswordPage() {
     setFieldError("");
     setIsSubmitting(true);
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({ password });
-
-    if (error) {
-      setFieldError(error.message);
+    let result: { success: boolean; error?: string };
+    try {
+      result = await finishPasswordReset(password);
+    } catch {
+      result = { success: false, error: "Something went wrong. Please try again." };
+    }
+    if (!result.success) {
+      setFieldError(result.error ?? "Something went wrong. Please try again.");
       setIsSubmitting(false);
       return;
     }
 
-    await supabase.auth.signOut();
     window.location.href =
       "/login?message=" +
       encodeURIComponent(

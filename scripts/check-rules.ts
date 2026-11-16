@@ -4,7 +4,11 @@ import { buildCompletionTrend } from "../lib/helpers/completion-trend";
 import { formatInCount, partitionReporters } from "../lib/helpers/report-stats";
 import { generateTempPassword } from "../lib/helpers/temp-password";
 import { firstName } from "../lib/helpers/text";
+import { EMAILS, composeEmail, type EmailType } from "../lib/email/catalog";
+import { renderEmailHtml, renderEmailText } from "../lib/email/layout";
 import { INVITE_CONTINUES_PER_HOUR, invitationState, withinContinueLimit } from "../lib/invites/state";
+import { nextWindow } from "../lib/links/limit";
+import { RESET_REQUESTS_PER_HOUR, canRequestReset, resetState } from "../lib/resets/state";
 
 // The rules that decide who sees what and how people are counted. These run
 // in CI on every push (npm run check), so a change that quietly widens an
@@ -190,5 +194,84 @@ assert.equal(
   true,
   "the limit resets after an hour",
 );
+
+assert.deepEqual(
+  nextWindow({ startedAt: "2026-11-20T11:30:00Z", count: 4 }, NOW),
+  { startedAt: "2026-11-20T11:30:00Z", count: 5 },
+  "an attempt inside the hour is counted",
+);
+assert.deepEqual(
+  nextWindow({ startedAt: "2026-11-20T10:00:00Z", count: 9 }, NOW),
+  { startedAt: NOW.toISOString(), count: 1 },
+  "a new hour starts the count again",
+);
+
+// --- Password reset links ----------------------------------------------------
+
+const liveReset = { expiresAt: "2026-11-20T12:30:00Z", usedAt: null };
+const activePerson = { isActive: true, archivedAt: null };
+
+assert.equal(resetState(liveReset, activePerson, NOW), "valid");
+assert.equal(
+  resetState({ ...liveReset, usedAt: "2026-11-20T11:50:00Z" }, activePerson, NOW),
+  "used",
+  "a link stops once a new password has been saved",
+);
+assert.equal(resetState({ ...liveReset, expiresAt: "2026-11-20T12:00:00Z" }, activePerson, NOW), "expired");
+assert.equal(
+  resetState(liveReset, { isActive: false, archivedAt: null }, NOW),
+  "closed",
+  "a deactivated account cannot reset its way back in",
+);
+assert.equal(
+  resetState(liveReset, { isActive: true, archivedAt: "2026-11-01T00:00:00Z" }, NOW),
+  "closed",
+  "nor can an archived one",
+);
+assert.equal(canRequestReset(RESET_REQUESTS_PER_HOUR - 1), true);
+assert.equal(canRequestReset(RESET_REQUESTS_PER_HOUR), false, "reset emails to one account are limited");
+
+// --- Every email in the catalog ----------------------------------------------
+
+const ESCAPED_HREF = /href="([^"]*)"/g;
+for (const type of Object.keys(EMAILS) as EmailType[]) {
+  const email = composeEmail(
+    type,
+    { email: "Person@Example.com", name: "<b>Sara</b> Khan", profileId: "p1" },
+    EMAILS[type].sample as never,
+    { site: "https://example.com/", organizationId: "o1", organizationName: "Acme & Sons" },
+  );
+  assert.equal(email.type, type);
+  assert.ok(email.subject.length > 0 && email.subject.length <= 300, `${type}: subject length`);
+  assert.ok(!/[\r\n]/.test(email.subject), `${type}: subject is one line`);
+  assert.ok(email.content.heading.length > 0, `${type}: has a heading`);
+  assert.ok(email.content.paragraphs.length > 0, `${type}: says something`);
+  assert.ok((email.dedupeKey?.length ?? 0) <= 200, `${type}: dedupe key fits email_log`);
+  assert.equal(email.priority, EMAILS[type].priority);
+
+  const html = renderEmailHtml(email.content);
+  assert.ok(!html.includes("<b>Sara"), `${type}: names are escaped`);
+  assert.ok(html.includes("Acme &amp; Sons"), `${type}: footer names the organization`);
+  for (const match of html.matchAll(ESCAPED_HREF)) {
+    assert.match(match[1], /^https:\/\/example\.com\//, `${type}: links stay on the site`);
+  }
+  assert.ok(!html.includes("example.com//"), `${type}: no doubled slash in links`);
+  assert.ok(renderEmailText(email.content).includes(email.content.heading), `${type}: has a plain-text version`);
+}
+
+const invite = composeEmail("invite", { email: "a@b.co", name: "Sara Khan" }, EMAILS.invite.sample, { site: "https://example.com" });
+assert.ok(invite.content.paragraphs[0] === "Hi Sara,", "emails greet people by first name");
+assert.equal(invite.dedupeKey, undefined, "an invitation can be sent again");
+assert.equal(
+  composeEmail("invite", { email: "a@b.co" }, EMAILS.invite.sample, { site: "https://example.com" }).content.paragraphs[0],
+  "Hi there,",
+);
+assert.equal(invite.priority, "essential", "invitations are never held back by the daily cap");
+assert.equal(EMAILS.password_reset.priority, "essential", "nor are password resets");
+assert.equal(EMAILS.notice_ack.priority, "normal", "announcements give way when the day's allowance is spent");
+const ack = (profileId: string) =>
+  composeEmail("notice_ack", { email: "a@b.co", profileId }, EMAILS.notice_ack.sample, { site: "https://example.com" }).dedupeKey;
+assert.equal(ack("p1"), ack("p1"), "the same notice to the same person is one email");
+assert.notEqual(ack("p1"), ack("p2"));
 
 console.log("check-rules: ok");

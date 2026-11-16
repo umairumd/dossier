@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { requestPasswordReset } from "@/lib/actions/auth";
 import { AuthCard, AuthNotice } from "@/components/auth/auth-card";
 import { Field } from "@/components/shared/settings-section";
 import { Button } from "@/components/ui/button";
@@ -14,16 +14,15 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const email = (
-      event.currentTarget.elements.namedItem("email") as HTMLInputElement
-    ).value;
-    if (!email) return;
+    const form = new FormData(event.currentTarget);
+    if (!String(form.get("email") ?? "").trim()) return;
 
     setIsPending(true);
-    const supabase = createClient();
-    await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/confirm`,
-    });
+    try {
+      await requestPasswordReset(form);
+    } catch {
+      // The message below is the same whatever happened.
+    }
     setIsPending(false);
     setSent(true);
   };
@@ -38,7 +37,7 @@ export default function ForgotPasswordPage() {
         {sent && (
           <AuthNotice>
             If an account exists for that email, a reset link is on its way.
-            It can take a few minutes; check spam if you don&apos;t see it.
+            It works for an hour. It can take a few minutes to arrive; check spam if you don&apos;t see it.
           </AuthNotice>
         )}
 

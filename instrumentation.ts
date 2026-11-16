@@ -28,28 +28,20 @@ export async function onRequestError(
     if (/NEXT_REDIRECT|NEXT_NOT_FOUND|NEXT_HTTP_ERROR_FALLBACK/.test(`${message} ${err?.digest ?? ""}`)) return;
 
     const route = context.routePath ?? request.path ?? "unknown page";
-    const day = new Date().toISOString().slice(0, 10);
-    // Same place and same message on the same day = one email.
-    const signature = `${route}|${message}`.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id").slice(0, 140);
-
-    const { sendEmail } = await import("@/lib/email/send");
-    await sendEmail({
-      to,
-      type: "error_alert",
-      priority: "normal",
-      dedupeKey: `error_alert:${day}:${signature}`,
-      subject: `Dossier error on ${route}`,
-      content: {
-        preview: message,
-        heading: "Something failed on the live site",
-        paragraphs: [
-          `Where: ${request.method ?? "GET"} ${route}${context.routeType ? ` (${context.routeType})` : ""}`,
-          `What: ${message}`,
-          err?.digest ? `Reference: ${err.digest}. Search the Vercel logs for this to see the full error.` : "The full error is in the Vercel logs.",
-        ],
-        note: "You get this once a day per error, however many times it happens.",
+    const { sendMail } = await import("@/lib/email/mailer");
+    await sendMail(
+      "error_alert",
+      { email: to },
+      {
+        route,
+        method: request.method ?? "GET",
+        routeType: context.routeType,
+        message,
+        digest: err?.digest,
+        // Same place and same message on the same day = one email.
+        day: new Date().toISOString().slice(0, 10),
       },
-    });
+    );
   } catch (alertError) {
     console.error("[error alert] Could not send the alert:", alertError);
   }
