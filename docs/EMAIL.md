@@ -92,18 +92,28 @@ Rules:
 
 ## Invitations
 
-Inviting someone creates their account and emails a one-time link
-(`lib/invites/link.ts`). The link goes to `/accept-invite`. Opening it does
-not use the token, so WhatsApp previews and mail scanners can't expire it;
-pressing Continue signs the person in and sends them to `/onboarding`, where
-they choose a password. No password is shown
-to the admin. Invitations > row menu has "Email invitation again" and "Get a
-new link"; a new link replaces the one before it.
+Inviting someone creates their account and emails a link
+(`lib/invites/link.ts`) to `/accept-invite`. The link carries Dossier's own
+invitation code, recorded in the `invitations` table (only a fingerprint of
+the code is stored).
 
-The link lasts as long as Supabase's Email OTP expiration (Authentication >
-Providers > Email). Set it to 86400 seconds (24 hours, the maximum) to match
-what the email says (`INVITE_LINK_HOURS`). The same setting applies to
-password reset links.
+- It works for 7 days (`INVITE_LINK_DAYS`), and until the person has
+  finished setting up their account.
+- Opening the page uses nothing. Pressing Continue signs the person in and
+  can be pressed again: the Supabase sign-in token is created and used inside
+  that one request (`lib/invites/accept.ts`), so link previews, mail scanners,
+  a second click or a later invitation cannot break the link.
+- Once setup is finished every link for that person says "your account is
+  already set up" and points to sign in.
+- Invitations > row menu: "Email invitation again", "Get a new link" (earlier
+  links keep working) and "Cancel their links" (for an invitation sent to the
+  wrong place). Changing someone's email cancels their links.
+- The Link column shows whether the newest link has been opened, is being
+  used, has expired, or failed (hover for the reason).
+
+Links sent before this change are Supabase one-time tokens and still work
+once, within Supabase's Email OTP expiration. That setting now only matters
+for those old links and for password reset links.
 
 ## Looking up what was sent
 

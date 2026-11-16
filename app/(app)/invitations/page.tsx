@@ -5,6 +5,8 @@ import { getOrganizationName } from "@/lib/supabase/queries/organization";
 import { InvitationList } from "@/components/admin/invitation-list";
 import { InviteEmployeeDialog } from "@/components/admin/invite-employee-dialog";
 import { PageHeader } from "@/components/shared/page-header";
+import { getInvitationStatuses } from "@/lib/invites/tokens";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Invitations" };
 
@@ -17,6 +19,12 @@ export default async function InvitationsPage() {
   ]);
 
   const pending = employees.filter((employee) => employee.status === "invited");
+  // Owners and admins only reach this page; the statuses are read with the
+  // service role so the page also works before anyone has opened a link.
+  const statuses = await getInvitationStatuses(
+    createAdminClient(),
+    pending.map((employee) => employee.id),
+  );
 
   const departments = allDepartments
     .filter((department) => department.archived_at === null)
@@ -46,6 +54,7 @@ export default async function InvitationsPage() {
 
       <InvitationList
         invitations={pending}
+        statuses={statuses}
         currentUserId={profile?.id ?? ""}
       />
     </div>

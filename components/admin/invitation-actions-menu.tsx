@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Copy, Link2, Mail, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Ban, Copy, Link2, Mail, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,7 @@ import {
   archiveEmployee,
   permanentlyDeleteEmployee,
   resendInvitation,
+  cancelInvitationLinks,
 } from "@/lib/actions/admin/employees";
 import type { EmployeeListItem } from "@/types/employee";
 
@@ -65,6 +66,19 @@ export function InvitationActionsMenu({
       }
       if (sendEmail) toast.warning("The email wasn't sent. Share the link instead.");
       setLink(result.inviteLink ?? null);
+    });
+  };
+
+  // For an invitation sent to the wrong place: every link they hold stops
+  // working. They stay invited; send a new one when ready.
+  const handleCancelLinks = () => {
+    startTransition(async () => {
+      const result = await cancelInvitationLinks(employee.id);
+      if (!result.success) {
+        toast.error(result.error ?? "Couldn't cancel the links.");
+        return;
+      }
+      toast.success("Their invitation links no longer work.");
     });
   };
 
@@ -120,6 +134,10 @@ export function InvitationActionsMenu({
           <DropdownMenuItem onSelect={() => handleResend(false)} disabled={isPending}>
             <Link2 className="size-4" />
             Get a new link
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={handleCancelLinks} disabled={isPending}>
+            <Ban className="size-4" />
+            Cancel their links
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setDeleteOpen(true)}

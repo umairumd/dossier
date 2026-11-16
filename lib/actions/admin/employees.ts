@@ -11,6 +11,7 @@ import {
 } from "@/lib/supabase/queries/admin/employees";
 import { randomBytes } from "node:crypto";
 import { sendInvitation } from "@/lib/invites/link";
+import { revokeInvitationsFor } from "@/lib/invites/tokens";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { getOrganizationName } from "@/lib/supabase/queries/organization";
 import {
@@ -255,6 +256,7 @@ export async function inviteEmployee(
     organizationName: await getOrganizationName(),
     inviterName: adminProfile?.full_name ?? null,
     profileId: userId,
+    createdBy: adminUser.id,
     deliver: true,
   });
 
@@ -267,8 +269,8 @@ export async function inviteEmployee(
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * A fresh one-time link for someone who hasn't finished onboarding, emailed
- * again or only returned for copying. The previous link stops working.
+ * A fresh link for someone who hasn't finished onboarding, emailed again or
+ * only returned for copying. Earlier links keep working until they expire.
  */
 export async function resendInvitation(
   employeeId: string,
@@ -314,6 +316,7 @@ export async function resendInvitation(
     organizationName: await getOrganizationName(),
     inviterName: me.full_name ?? null,
     profileId: employeeId,
+    createdBy: me.id,
     deliver: options?.sendEmail === true,
   });
 
@@ -321,6 +324,26 @@ export async function resendInvitation(
     return { success: false, error: "Couldn't create a new link. Try again." };
   }
   return { success: true, emailSent: invitation.emailSent, inviteLink: invitation.link };
+}
+
+/** Cancels every invitation link a person still has. They stay invited; send a new one when ready. */
+export async function cancelInvitationLinks(employeeId: string): Promise<EmployeeActionResult> {
+  await requireAdminUser();
+  if (!UUID_PATTERN.test(employeeId)) return { success: false, error: "Invitation not found." };
+  const me = await getCurrentProfile();
+  if (!me?.organization_id) return { success: false, error: "Not authenticated." };
+  const adminClient = createAdminClient();
+  const { data: profile } = await adminClient
+    .from("profiles")
+    .select("id, organization_id")
+    .eq("id", employeeId)
+    .maybeSingle();
+  if (!profile || profile.organization_id !== me.organization_id) {
+    return { success: false, error: "Invitation not found." };
+  }
+  await revokeInvitationsFor(adminClient, employeeId);
+  revalidatePath("/invitations");
+  return { success: true };
 }
 
 export async function updateEmployee(
@@ -394,6 +417,9 @@ export async function updateEmployee(
   // the new address a confirmation link first: the admin is making this
   // change deliberately, not the employee self-serving it.
   const adminClient = createAdminClient();
+  const { data: before } = await adminClient.auth.admin.getUserById(input.id);
+  const emailChanged =
+    (before?.user?.email ?? "").toLowerCase() !== validation.value.email.toLowerCase();
   const { error: authError } = await adminClient.auth.admin.updateUserById(
     input.id,
     { email: validation.value.email, email_confirm: true },
@@ -408,6 +434,8 @@ export async function updateEmployee(
     }
     return { success: false, error: "Failed to update employee email." };
   }
+  // An invitation sent to the old address must not let its reader in.
+  if (emailChanged) await revokeInvitationsFor(adminClient, input.id);
 
   // date_of_birth is stored only — birthday notifications are cron-only
   // (app/api/cron/birthdays), never triggered by this profile update.

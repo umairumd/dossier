@@ -2,32 +2,38 @@ import { firstName as firstNameOf } from "@/lib/helpers/text";
 import { sendEmail } from "@/lib/email/send";
 import { getSiteUrl } from "@/lib/helpers/site-url";
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { INVITE_LINK_DAYS } from "@/lib/invites/state";
+import { createInvitation } from "@/lib/invites/tokens";
 
 // Invitation links. Server only (not a "use server" file): callers check
 // that the requester is an owner or admin first.
 //
-// The link carries a one-time sign-in token to /accept-invite. Opening that
-// page does not use the token; pressing Continue there does (acceptInvite in
-// lib/actions/auth.ts), then /onboarding asks for a password. This matters
-// because WhatsApp, mail apps and security scanners fetch links to preview
-// them, and a token spent on that fetch would leave a dead link.
-// It is the same kind of token as a password reset, so one path covers the
-// first invitation and every later "send it again". A new link replaces the one
-// before it. How long it lasts is set in Supabase (Authentication > Providers
-// > Email > Email OTP expiration); INVITE_LINK_HOURS is what the email says.
+// The link carries Dossier's own invitation code to /accept-invite (see
+// lib/invites/tokens.ts and the invitations table). Opening the page does
+// nothing; pressing Continue there signs the person in (lib/invites/accept.ts)
+// and /onboarding asks for a password. The link works for INVITE_LINK_DAYS
+// and stays good until the person has finished setting up, so link previews,
+// mail scanners, a second click or a later invitation cannot break it.
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-export const INVITE_LINK_HOURS = 24;
+export async function createInviteLink(
+  admin: AdminClient,
+  params: { profileId: string; organizationId: string; createdBy: string | null; email: string },
+): Promise<string | null> {
+  const site = getSiteUrl().replace(/\/$/, "");
+  const code = await createInvitation(admin, params);
+  if (code) return `${site}/accept-invite?token=${encodeURIComponent(code)}`;
 
-export async function createInviteLink(admin: AdminClient, email: string): Promise<string | null> {
-  const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
+  // The invitations table could not be written (for example the migration
+  // has not been run yet). Fall back to a Supabase one-time link, which works
+  // once and for a shorter time, so inviting never stops working outright.
+  const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email: params.email });
   const token = data?.properties?.hashed_token;
   if (error || !token) {
-    console.error("[invite] Could not create the sign-in link:", error?.message);
+    console.error("[invite] Could not create any sign-in link:", error?.message);
     return null;
   }
-  const site = getSiteUrl().replace(/\/$/, "");
   return `${site}/accept-invite?token=${encodeURIComponent(token)}`;
 }
 
@@ -46,11 +52,18 @@ export async function sendInvitation(
     organizationName: string | null;
     inviterName: string | null;
     profileId: string;
+    /** Who is sending it, for the record. */
+    createdBy: string | null;
     /** False = only make the link (for copying). */
     deliver: boolean;
   },
 ): Promise<InvitationOutcome> {
-  const link = await createInviteLink(admin, params.email);
+  const link = await createInviteLink(admin, {
+    profileId: params.profileId,
+    organizationId: params.organizationId,
+    createdBy: params.createdBy,
+    email: params.email,
+  });
   if (!link) return { link: null, emailSent: false };
   if (!params.deliver) return { link, emailSent: false };
 
@@ -72,7 +85,7 @@ export async function sendInvitation(
         `${inviter ?? "Your team"} has set up a Dossier account for you. Choose a password to finish and sign in.`,
       ],
       button: { label: "Set your password", url: link },
-      note: `This link works once and expires in ${INVITE_LINK_HOURS} hours. If it has expired, ask ${inviter ?? "your admin"} to send a new one.`,
+      note: `This link works for ${INVITE_LINK_DAYS} days, until you have finished setting up. If it has expired, ask ${inviter ?? "your admin"} to send a new one.`,
       organization: organization ?? undefined,
     },
   });

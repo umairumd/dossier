@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { createNotification } from "@/lib/notifications/create";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { acceptInvitation } from "@/lib/invites/accept";
+import { completeInvitationsFor, isInviteCode } from "@/lib/invites/tokens";
 import { friendlyAuthErrorMessage } from "@/lib/helpers/auth-error-messages";
 import {
   ensureLeaveBalanceRecord,
@@ -45,6 +47,23 @@ export async function acceptInvite(formData: FormData): Promise<void> {
   if (typeof token !== "string" || !INVITE_TOKEN.test(token)) {
     redirect("/accept-invite?error=1");
   }
+
+  // Dossier's own invitation code: good until setup is finished, so this can
+  // be pressed again (see lib/invites/accept.ts).
+  if (isInviteCode(token)) {
+    const outcome = await acceptInvitation(token);
+    if (!outcome.ok) {
+      // The page works out expired / cancelled / finished from the link
+      // itself; only the two outcomes it cannot see are passed along.
+      const why = outcome.reason === "busy" || outcome.reason === "failed" ? `&error=${outcome.reason}` : "";
+      redirect(`/accept-invite?token=${encodeURIComponent(token)}${why}`);
+    }
+    revalidatePath("/", "layout");
+    redirect("/onboarding");
+  }
+
+  // A link sent before invitations had their own codes: a Supabase one-time
+  // token, spent here.
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: token });
@@ -99,6 +118,14 @@ export async function markOnboarded(): Promise<{
 
   if (error) {
     return { success: false, error: "Failed to complete onboarding." };
+  }
+
+  // Their invitation links have done their job. (The links already stop
+  // working once has_onboarded is true; this records when.)
+  try {
+    await completeInvitationsFor(createAdminClient(), user.id);
+  } catch (closeError) {
+    console.error("[invite] Could not close links after onboarding:", closeError);
   }
 
   // Leave balance init is secondary — never fail onboarding.

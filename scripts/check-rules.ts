@@ -4,6 +4,7 @@ import { buildCompletionTrend } from "../lib/helpers/completion-trend";
 import { formatInCount, partitionReporters } from "../lib/helpers/report-stats";
 import { generateTempPassword } from "../lib/helpers/temp-password";
 import { firstName } from "../lib/helpers/text";
+import { INVITE_CONTINUES_PER_HOUR, invitationState, withinContinueLimit } from "../lib/invites/state";
 
 // The rules that decide who sees what and how people are counted. These run
 // in CI on every push (npm run check), so a change that quietly widens an
@@ -142,5 +143,52 @@ assert.equal(passwords.size, 50, "temporary passwords do not repeat");
 for (const password of passwords) {
   assert.match(password, /^[a-z0-9]{4}(-[a-z0-9]{4}){3}$/i, "temporary password shape");
 }
+
+// --- Invitation links --------------------------------------------------------
+
+const NOW = new Date("2026-11-20T12:00:00Z");
+const liveLink = { expiresAt: "2026-11-25T12:00:00Z", revokedAt: null };
+const waiting = { hasOnboarded: false, isActive: true, archivedAt: null };
+
+assert.equal(invitationState(liveLink, waiting, NOW), "valid");
+assert.equal(
+  invitationState(liveLink, { ...waiting, hasOnboarded: true }, NOW),
+  "finished",
+  "every link stops once the person has finished setting up",
+);
+assert.equal(
+  invitationState({ ...liveLink, expiresAt: "2026-11-20T11:59:59Z" }, waiting, NOW),
+  "expired",
+);
+assert.equal(
+  invitationState({ ...liveLink, revokedAt: "2026-11-19T00:00:00Z" }, waiting, NOW),
+  "revoked",
+);
+assert.equal(
+  invitationState(liveLink, { ...waiting, isActive: false }, NOW),
+  "closed",
+  "a deactivated account cannot be joined",
+);
+assert.equal(
+  invitationState(
+    { expiresAt: "2026-11-01T00:00:00Z", revokedAt: "2026-11-02T00:00:00Z" },
+    { ...waiting, hasOnboarded: true },
+    NOW,
+  ),
+  "finished",
+  "an old link opened after joining says sign in, not expired",
+);
+
+assert.equal(withinContinueLimit({ startedAt: null, count: 0 }, NOW), true);
+assert.equal(
+  withinContinueLimit({ startedAt: "2026-11-20T11:30:00Z", count: INVITE_CONTINUES_PER_HOUR }, NOW),
+  false,
+  "a link cannot be hammered",
+);
+assert.equal(
+  withinContinueLimit({ startedAt: "2026-11-20T10:59:00Z", count: INVITE_CONTINUES_PER_HOUR }, NOW),
+  true,
+  "the limit resets after an hour",
+);
 
 console.log("check-rules: ok");
