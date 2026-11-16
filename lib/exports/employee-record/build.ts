@@ -20,6 +20,8 @@ export type RecordOptions = {
   showMissed: boolean;
   leaveAndFines: boolean;
   reviewPage: boolean;
+  /** A page with phone, emergency contact and blood group. Off unless asked for. */
+  personalDetails?: boolean;
 };
 
 export interface RecordAttendanceRow {
@@ -739,5 +741,6 @@ export function estimatePagesFromPreview(
     pages += Math.max(1, Math.ceil(units / 48));
   }
   if (options.reviewPage) pages += 1;
+  if (options.personalDetails) pages += 1;
   return pages;
 }

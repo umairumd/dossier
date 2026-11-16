@@ -1,5 +1,6 @@
 // The employee record PDF (A4). Layout follows the "Export record" design:
 // overview, attendance by month, report log, optional review page.
+import type { PersonalDetails } from "@/types/personal-details";
 import path from "node:path";
 import {
   Document,
@@ -819,6 +820,44 @@ function Lines({ n }: { n: number }) {
   );
 }
 
+function PersonalPage({ record, details }: { record: EmployeeRecord; details: PersonalDetails | null }) {
+  const contact = [details?.emergencyContactName, details?.emergencyContactRelationship]
+    .filter(Boolean)
+    .join(" · ");
+  const or = (value: string | null | undefined) => value || "Not given";
+  return (
+    <Page size="A4" style={s.page}>
+      <RunningHeader left={`${record.person.name} · Personal details`} right="Confidential" />
+      <Text style={{ fontSize: 17, fontWeight: 600, color: C.ink, marginTop: 14 }}>Personal details</Text>
+      <Text style={{ fontSize: 9, color: C.muted, marginTop: 2 }}>
+        Given by {record.person.name}. Keep this page private.
+      </Text>
+
+      <Heading>Contact</Heading>
+      <View>
+        <FactRow label="Phone" value={or(details?.phone)} />
+        <FactRow label="Home city" value={or(details?.homeCity)} last />
+      </View>
+
+      <Heading>In case of emergency</Heading>
+      <View>
+        <FactRow label="Emergency contact" value={or(contact)} />
+        <FactRow label="Their phone" value={or(details?.emergencyContactPhone)} />
+        <FactRow label="Blood group" value={or(details?.bloodGroup)} last />
+      </View>
+
+      {details?.medicalNote ? (
+        <>
+          <Heading>Medical note</Heading>
+          <Text style={{ color: C.body }}>{details.medicalNote}</Text>
+        </>
+      ) : null}
+
+      <Footer left={`${record.person.name} · Confidential`} />
+    </Page>
+  );
+}
+
 function ReviewPage({ record }: { record: EmployeeRecord }) {
   return (
     <Page size="A4" style={s.page}>
@@ -873,6 +912,7 @@ export function EmployeeRecordDocument({
   timeZone,
   generatedBy,
   generatedOn,
+  personalDetails,
 }: {
   record: EmployeeRecord;
   sections: RecordSections;
@@ -880,6 +920,8 @@ export function EmployeeRecordDocument({
   timeZone: string;
   generatedBy: string;
   generatedOn: string;
+  /** Only passed when the personal details page was asked for. */
+  personalDetails?: PersonalDetails | null;
 }) {
   registerFonts();
   return (
@@ -899,6 +941,7 @@ export function EmployeeRecordDocument({
       {sections.reports ? (
         <ReportLog record={record} sections={sections} options={options} timeZone={timeZone} />
       ) : null}
+      {options.personalDetails ? <PersonalPage record={record} details={personalDetails ?? null} /> : null}
       {options.reviewPage ? <ReviewPage record={record} /> : null}
     </Document>
   );

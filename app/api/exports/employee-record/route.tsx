@@ -14,6 +14,7 @@ import {
   type RecordOptions,
   type RecordSections,
 } from "@/lib/exports/employee-record/build";
+import { getPersonalDetailsFor } from "@/lib/supabase/queries/personal-details";
 import { EmployeeRecordDocument } from "@/lib/exports/employee-record/pdf";
 
 export const runtime = "nodejs";
@@ -58,11 +59,14 @@ export async function GET(request: Request) {
     showMissed: flag(params, "missed", true),
     leaveAndFines: flag(params, "money", true),
     reviewPage: flag(params, "review", false),
+    personalDetails: flag(params, "personal", false),
   };
 
-  const [raw, viewer] = await Promise.all([
+  const [raw, viewer, personalDetails] = await Promise.all([
     loadEmployeeRecordRaw(id, from, to, { withComments: sections.comments }),
     getCurrentProfile(),
+    // Row-level security lets owners and admins read it; only when asked for.
+    options.personalDetails ? getPersonalDetailsFor(id) : Promise.resolve(null),
   ]);
   if (!raw) {
     return NextResponse.json({ error: "Employee not found." }, { status: 404 });
@@ -85,6 +89,7 @@ export async function GET(request: Request) {
       timeZone={raw.timezone}
       generatedBy={generatedBy}
       generatedOn={plainDate(raw.today)}
+      personalDetails={personalDetails}
     />,
   );
 

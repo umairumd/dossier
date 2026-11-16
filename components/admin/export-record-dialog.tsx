@@ -44,7 +44,8 @@ function readSaved(): Saved {
     return {
       mode: parsed.mode ?? DEFAULTS.mode,
       sections: { ...DEFAULTS.sections, ...parsed.sections },
-      options: { ...DEFAULTS.options, ...parsed.options },
+      // The personal details page is never remembered: it is ticked on purpose each time.
+      options: { ...DEFAULTS.options, ...parsed.options, personalDetails: false },
     };
   } catch {
     return DEFAULTS;
@@ -195,6 +196,7 @@ export function ExportRecordDialog({
       missed: options.showMissed ? "1" : "0",
       money: options.leaveAndFines ? "1" : "0",
       review: options.reviewPage ? "1" : "0",
+      personal: options.personalDetails ? "1" : "0",
     });
     try {
       const response = await fetch(`/api/exports/employee-record?${params.toString()}`);
@@ -362,6 +364,11 @@ export function ExportRecordDialog({
                 checked={options.reviewPage}
                 onChange={(on) => setOptions((o) => ({ ...o, reviewPage: on }))}
               />
+              <OptionRow
+                label="Personal details page (phone, emergency contact, blood group)"
+                checked={Boolean(options.personalDetails)}
+                onChange={(on) => setOptions((o) => ({ ...o, personalDetails: on }))}
+              />
             </section>
           </div>
 
@@ -376,6 +383,7 @@ export function ExportRecordDialog({
                   "Summary",
                   sections.attendance && "attendance",
                   sections.reports && "report log",
+                  options.personalDetails && "personal details",
                   options.reviewPage && "review page",
                 ]
                   .filter(Boolean)
