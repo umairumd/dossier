@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
@@ -22,9 +22,14 @@ export function TwoStepSetup({ onDone, onCancel }: { onDone: () => void; onCance
   // Bumped by "Try again" to start setup over.
   const [attempt, setAttempt] = useState(0);
 
+  // One enrolment per attempt, however many times the effect runs. In
+  // development React runs effects twice; two enrolments at once collide
+  // ("a factor with that name already exists") and setup looked broken.
+  const started = useRef<{ attempt: number; result: Promise<Enrolment | null> } | null>(null);
+
   useEffect(() => {
     let cancelled = false;
-    const begin = async () => {
+    const begin = async (): Promise<Enrolment | null> => {
       const supabase = createClient();
       // A setup that was started and abandoned leaves an unverified factor
       // behind, which would block a new one. Clear those first.
@@ -36,20 +41,29 @@ export function TwoStepSetup({ onDone, onCancel }: { onDone: () => void; onCance
       }
       const { data, error: enrolError } = await supabase.auth.mfa.enroll({
         factorType: "totp",
-        friendlyName: `Authenticator ${new Date().toISOString().slice(0, 16)}`,
+        // Unique, so a leftover with the same name can never block this one.
+        friendlyName: `Authenticator ${new Date().toISOString().slice(0, 19)} ${Math.random().toString(36).slice(2, 8)}`,
       });
-      if (cancelled) return;
       if (enrolError || !data) {
         console.error("[two-step] Could not start setup:", enrolError?.message);
+        return null;
+      }
+      return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+    };
+    if (started.current?.attempt !== attempt) {
+      started.current = { attempt, result: begin() };
+    }
+    void started.current.result.then((enrolled) => {
+      if (cancelled) return;
+      if (!enrolled) {
         setError(
           "We couldn't start setup. Your session may have expired: sign out, sign in again and try once more.",
         );
         return;
       }
       setError("");
-      setEnrolment({ factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
-    };
-    void begin();
+      setEnrolment(enrolled);
+    });
     return () => {
       cancelled = true;
     };
