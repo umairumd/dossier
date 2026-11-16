@@ -17,22 +17,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { markOnboarded } from "@/lib/actions/auth";
 import { getOnboardingContext } from "@/lib/actions/onboarding";
+import { saveMyAvatar } from "@/lib/actions/avatar";
 import { saveMyPersonalDetails } from "@/lib/actions/personal-details";
 import { createClient } from "@/lib/supabase/client";
+import { BuddyStep } from "@/components/onboarding/buddy-step";
+import { sanitizeAvatar, type AvatarConfig } from "@/lib/mascot";
 import { cn } from "@/lib/utils";
 import type { PersonalDetailsErrors } from "@/lib/validations/personal-details";
 
 // First sign-in, in three short steps and a welcome:
 //   1. Password        required
-//   2. About you       birthday, phone, home city; can be skipped
-//   3. Emergency       an emergency contact is required; the rest is optional
+//   2. About you       birthday, phone, home city (optional) and an
+//                      emergency contact (required)
+//   3. Your buddy      colour, shape and eyes; can be left as it is
 //   4. All set
 // The account only counts as set up (has_onboarded) after step 3, so someone
 // who closes the tab half-way is brought back here and carries on from the
 // step they reached: a password they already chose is not asked for again.
 
 const MIN_PASSWORD_LENGTH = 8;
-const STEPS = ["Password", "About you", "Emergency"] as const;
+const STEPS = ["Password", "About you", "Your buddy"] as const;
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -71,7 +75,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState<Step | null>(null);
   const [name, setName] = useState("");
   const [managers, setManagers] = useState<string[]>([]);
-  const [buddy, setBuddy] = useState<{ id: string; avatar: unknown } | null>(null);
+  const [buddy, setBuddy] = useState<{ id: string; avatar: AvatarConfig } | null>(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
@@ -98,7 +102,7 @@ export default function OnboardingPage() {
       }
       setName(context?.firstName ?? "");
       setManagers(context?.managers ?? []);
-      if (context) setBuddy({ id: context.id, avatar: context.avatar });
+      if (context) setBuddy({ id: context.id, avatar: sanitizeAvatar(context.avatar, context.id) });
       setDateOfBirth(context?.dateOfBirth ?? "");
       setHadBirthday(Boolean(context?.dateOfBirth));
       setDraft(toDraft(context?.details));
@@ -152,8 +156,7 @@ export default function OnboardingPage() {
     setFormError("");
     setBusy(true);
     await saveBirthday();
-    // The emergency contact is asked for, and required, on the next step.
-    const result = await saveMyPersonalDetails(draft);
+    const result = await saveMyPersonalDetails(draft, { requireEmergencyContact: true });
     setBusy(false);
     if (!result.success) {
       setErrors(result.fieldErrors ?? {});
@@ -164,18 +167,15 @@ export default function OnboardingPage() {
     setStep(3);
   };
 
-  const submitEmergency = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  // The last step: keep the buddy as chosen (or as it was) and mark the
+  // account set up.
+  const finish = async () => {
     setFormError("");
     setBusy(true);
-    const result = await saveMyPersonalDetails(draft, { requireEmergencyContact: true });
-    if (!result.success) {
-      setBusy(false);
-      setErrors(result.fieldErrors ?? {});
-      setFormError(result.error);
-      return;
+    if (buddy) {
+      const saved = await saveMyAvatar(buddy.avatar);
+      if (!saved.ok) console.error("Failed to save the buddy:", saved.error);
     }
-    setErrors({});
     const onboarded = await markOnboarded();
     setBusy(false);
     if (onboarded?.error) {
@@ -269,7 +269,7 @@ export default function OnboardingPage() {
       {step === 2 ? (
         <AuthCard
           title="About you"
-          description="So your team can celebrate your birthday and reach you when needed. All of this is optional."
+          description="A few details so your team can reach you, and know who to call if something happens."
         >
           <form onSubmit={submitAbout} className="flex flex-col gap-4">
             {formError && <AuthNotice tone="danger">{formError}</AuthNotice>}
@@ -291,26 +291,13 @@ export default function OnboardingPage() {
               />
             </Field>
             <ContactFields value={draft} onChange={setDraft} errors={errors} idPrefix="onboard" />
-            <AuthNotice>Your phone number is visible to the owner, admins and your manager only.</AuthNotice>
-            <div className="mt-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="ghost" disabled={busy} onClick={() => setStep(3)}>
-                Skip for now
-              </Button>
-              <Button type="submit" disabled={busy}>
-                {busy ? "Saving…" : "Continue"}
-              </Button>
-            </div>
-          </form>
-        </AuthCard>
-      ) : null}
 
-      {step === 3 ? (
-        <AuthCard
-          title="In case of emergency"
-          description="Who should we call if something happens at work? Only the owner and admins can see this."
-        >
-          <form onSubmit={submitEmergency} className="flex flex-col gap-4">
-            {formError && <AuthNotice tone="danger">{formError}</AuthNotice>}
+            <div className="mt-1 flex flex-col gap-1 border-t border-line pt-4">
+              <p className="text-sm font-medium">In case of emergency</p>
+              <p className="text-xs text-muted-foreground">
+                Who should we call if something happens at work? Only the owner and admins can see this.
+              </p>
+            </div>
             <EmergencyFields
               value={draft}
               onChange={setDraft}
@@ -318,15 +305,31 @@ export default function OnboardingPage() {
               idPrefix="onboard"
               contactRequired
             />
+
+            <Button type="submit" className="mt-1 w-full" disabled={busy}>
+              {busy ? "Saving…" : "Continue"}
+            </Button>
+          </form>
+        </AuthCard>
+      ) : null}
+
+      {step === 3 && buddy ? (
+        <AuthCard
+          title="Make your buddy yours"
+          description="Pick a colour, a shape and a pair of eyes. You can change it any time, and earn hats and more as you go."
+        >
+          <div className="flex flex-col gap-4">
+            {formError && <AuthNotice tone="danger">{formError}</AuthNotice>}
+            <BuddyStep avatar={buddy.avatar} onChange={(avatar) => setBuddy({ ...buddy, avatar })} />
             <div className="mt-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
               <Button type="button" variant="ghost" disabled={busy} onClick={() => setStep(2)}>
                 Back
               </Button>
-              <Button type="submit" disabled={busy}>
+              <Button type="button" disabled={busy} onClick={finish}>
                 {busy ? "Finishing…" : "Finish setup"}
               </Button>
             </div>
-          </form>
+          </div>
         </AuthCard>
       ) : null}
     </div>

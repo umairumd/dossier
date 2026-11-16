@@ -183,7 +183,7 @@ export function InviteEmployeeDialog({
               ? invite.emailSent
                 ? `We emailed ${email} a link to choose a password and sign in.`
                 : `The account is ready, but the email to ${email} wasn't sent. Share the link below yourself.`
-              : "They get an email with a one-time link to choose a password and sign in."}
+              : "They get an email with a link to choose a password and finish setting up."}
           </DialogDescription>
         </DialogHeader>
 
@@ -209,8 +209,8 @@ export function InviteEmployeeDialog({
                 </div>
               ) : null}
               <p className="text-sm text-muted-foreground">
-                The link works once and expires in 24 hours. You can send a new
-                one from Invitations.
+                The link works for 7 days, until they finish setting up. You
+                can send a new one from Invitations.
               </p>
             </DialogBody>
             <DialogFooter>

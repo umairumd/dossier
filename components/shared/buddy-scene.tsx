@@ -94,10 +94,10 @@ function Door() {
 
 const SCENES: Record<Exclude<BuddySceneName, "team">, { prop: () => React.ReactNode; expression: Expression; after?: boolean }> = {
   "no-reports": { prop: PageAndPencil, expression: "neutral" },
-  "no-tasks": { prop: Checklist, expression: "happy" },
+  "no-tasks": { prop: Checklist, expression: "neutral" },
   "no-announcements": { prop: Megaphone, expression: "neutral" },
   // The buddy stands in front of the doorway.
-  welcome: { prop: Door, expression: "happy", after: true },
+  welcome: { prop: Door, expression: "neutral", after: true },
 };
 
 const TEAM_SEEDS = ["sage", "coral", "teal", "amber", "violet"];
