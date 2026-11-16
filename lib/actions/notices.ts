@@ -321,14 +321,36 @@ export async function dismissNotice(noticeId: string): Promise<Result> {
 export async function acknowledgeNotice(noticeId: string): Promise<Result> {
   const me = await getCurrentProfile();
   if (!me?.organization_id) return { success: false, error: "Not signed in." };
+  // Whether this is the first time, so Activity gets one line per person.
+  const { data: before } = UUID.test(noticeId)
+    ? await createAdminClient()
+        .from("notice_receipts")
+        .select("acknowledged_at")
+        .eq("notice_id", noticeId)
+        .eq("profile_id", me.id)
+        .maybeSingle()
+    : { data: null };
   const ok = await writeReceipt(noticeId, { acknowledged_at: new Date().toISOString() });
   if (!ok) return { success: false, error: "Couldn't record that." };
 
   const { data: notice } = await createAdminClient()
     .from("notices")
-    .select("id, kind, title, created_by, target_profile_id")
+    .select("id, kind, title, created_by, target_profile_id, requires_ack")
     .eq("id", noticeId)
     .maybeSingle();
+  // An announcement that asked for it: the same line in Activity that a
+  // personal notice gets, naming the announcement.
+  if (notice?.kind === "announcement" && notice.requires_ack && !before?.acknowledged_at) {
+    await logActivity({
+      orgId: me.organization_id,
+      eventType: "notice_acknowledged",
+      actorId: me.id,
+      actorName: me.full_name,
+      entityType: "notice",
+      entityId: notice.id,
+      entityName: notice.title as string,
+    });
+  }
   if (notice?.kind === "personal" && notice.target_profile_id === me.id) {
     if (notice.created_by && notice.created_by !== me.id) {
       await createNotification({

@@ -16,7 +16,7 @@ import {
   isWorkingDay,
   todayInTimezone,
 } from "@/lib/helpers/dates";
-import { isAttendanceExempt } from "@/lib/helpers/report-stats";
+import { isAwayFromWork } from "@/lib/helpers/report-stats";
 import type { TeamMemberReport } from "@/types/team";
 import { DateNav } from "@/components/shared/date-nav";
 import { PageHeader } from "@/components/shared/page-header";
@@ -31,7 +31,7 @@ function countIn(members: TeamMemberReport[], reportDate: string, workingDays: n
     return { submitted, total: submitted };
   }
   const countable = members.filter(
-    (member) => !((isAttendanceExempt(member.attendanceStatus) || member.joinedToday) && !member.report),
+    (member) => !((isAwayFromWork(member.attendanceStatus) || member.joinedToday) && !member.report),
   );
   return {
     submitted: countable.filter((member) => member.report != null).length,

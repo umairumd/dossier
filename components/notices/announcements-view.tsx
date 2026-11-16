@@ -33,7 +33,7 @@ import { SeenByDialog } from "@/components/notices/seen-by-dialog";
 import { acknowledgeNotice, archiveNotice, markNoticesSeen } from "@/lib/actions/notices";
 import { describeAudience } from "@/lib/handbook/audience";
 import { cn } from "@/lib/utils";
-import type { Notice, NoticeProgress } from "@/types/notice";
+import { NOTICE_EDIT_WINDOW_MS, type Notice, type NoticeProgress } from "@/types/notice";
 
 const PAGE_SIZE = 20;
 /** The filter only shows once the page has this many posts. */
@@ -61,6 +61,11 @@ function exact(iso: string | null): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+/** True while the author may still change the title and message. */
+function wordingOpen(notice: Notice): boolean {
+  return Boolean(notice.publishedAt) && Date.now() - new Date(notice.publishedAt!).getTime() < NOTICE_EDIT_WINDOW_MS;
 }
 
 function formatDate(date: string): string {
@@ -248,7 +253,11 @@ export function AnnouncementsView({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-44">
-                {personal ? null : <DropdownMenuItem onSelect={() => setEditing(notice)}>Edit</DropdownMenuItem>}
+                {/* A personal notice has only its wording to edit, and only by
+                    its author within the hour; after that Edit is not offered. */}
+                {personal && !(mine && wordingOpen(notice)) ? null : (
+                  <DropdownMenuItem onSelect={() => setEditing(notice)}>Edit</DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => setSeenBy(notice)}>
                   {notice.requiresAck ? "Who acknowledged" : "Who has seen it"}
                 </DropdownMenuItem>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { Tile, TileHeader } from "@/components/ui/tile";
 import { cn } from "@/lib/utils";
 import type { CompletionTrendPoint } from "@/types/team-insights";
@@ -18,13 +19,6 @@ function average(points: CompletionTrendPoint[]): number {
   return Math.round(points.reduce((sum, point) => sum + point.completionPercentage, 0) / points.length);
 }
 
-function deltaCopy(current: number, previous: number): string {
-  const delta = current - previous;
-  if (delta === 0) return "same as the 30 days before";
-  const word = delta > 0 ? "up" : "down";
-  return `${word} ${Math.abs(delta)} pts from the 30 days before`;
-}
-
 export function CompletionLineChart({
   title,
   trend,
@@ -37,33 +31,82 @@ export function CompletionLineChart({
   today: string;
 }) {
   const avg = average(trend);
+  const delta = previousAverage != null ? avg - previousAverage : null;
+  const lowest = trend.reduce<CompletionTrendPoint | null>(
+    (worst, point) => (!worst || point.completionPercentage < worst.completionPercentage ? point : worst),
+    null,
+  );
+  const fullDays = trend.filter((point) => point.completionPercentage >= 100).length;
+
   return (
-    <Tile surface="card">
+    // Fills the card it is given: beside a taller card the chart grows
+    // instead of leaving empty space under it.
+    <Tile surface="card" className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <TileHeader title={title} />
-          <p className="text-xs text-muted-foreground">Last 30 days · working days</p>
+          <p className="text-xs text-muted-foreground">Last 30 working days</p>
         </div>
-        <div className="text-right">
-          <p className="text-[30px] font-semibold leading-none tracking-tight">{avg}%</p>
-          {previousAverage != null && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              30-day average · {deltaCopy(avg, previousAverage)}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <p className="text-[30px] font-semibold leading-none tracking-tight tabular-nums">{avg}%</p>
+          {delta != null && (
+            <p
+              className={cn(
+                "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs tabular-nums",
+                delta > 0
+                  ? "bg-ok/12 text-ok"
+                  : delta < 0
+                    ? "bg-danger/12 text-danger"
+                    : "bg-fill-active text-muted-foreground",
+              )}
+            >
+              {delta > 0 ? <TrendingUp className="size-3.5" /> : delta < 0 ? <TrendingDown className="size-3.5" /> : null}
+              {delta === 0 ? "No change" : `${Math.abs(delta)} pts`}
+              <span className="text-muted-foreground">vs previous 30</span>
             </p>
           )}
         </div>
       </div>
+
       <Plot points={trend} today={today} />
+
+      {trend.length > 0 && (
+        <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3">
+          <Fact
+            label={trend[trend.length - 1].date === today ? "Today" : "Latest day"}
+            value={`${trend[trend.length - 1].completionPercentage}%`}
+          />
+          <Fact label="Everyone in" value={`${fullDays} of ${trend.length} days`} />
+          <Fact
+            label="Lowest day"
+            value={
+              lowest
+                ? `${lowest.completionPercentage}% · ${MONTH.format(new Date(`${lowest.date}T00:00:00Z`))}`
+                : "–"
+            }
+          />
+        </dl>
+      )}
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Weekends and holidays are skipped. Includes voluntary submissions.
+        Days off and people away aren't counted. Hover a day for details.
       </p>
     </Tile>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-col-reverse">
+      <dt className="truncate text-[11px] text-muted-foreground">{label}</dt>
+      <dd className="truncate text-sm font-medium tabular-nums">{value}</dd>
+    </div>
   );
 }
 
 function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [boxHeight, setBoxHeight] = useState(0);
   const [active, setActive] = useState<number | null>(null);
   const gradientId = useId();
 
@@ -71,14 +114,14 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
     const host = hostRef.current;
     if (!host) return;
     const observer = new ResizeObserver((entries) => {
-      const next = entries[0]?.contentRect.width ?? 0;
-      setWidth(next);
+      setWidth(entries[0]?.contentRect.width ?? 0);
+      setBoxHeight(entries[0]?.contentRect.height ?? 0);
     });
     observer.observe(host);
     return () => observer.disconnect();
   }, []);
 
-  const height = 200;
+  const height = Math.max(160, Math.round(boxHeight) || 200);
   const padL = 36;
   const padR = 16;
   const padT = 22;
@@ -87,14 +130,20 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
   const innerH = height - padT - padB;
   const xAt = (index: number) =>
     padL + (points.length <= 1 ? innerW / 2 : (index / (points.length - 1)) * innerW);
-  const yAt = (value: number) => padT + (1 - Math.min(100, Math.max(0, value)) / 100) * innerH;
+  // When every day is in the upper half, the axis starts at 50% so the ups
+  // and downs are readable instead of a line pressed against the top.
+  const lowestValue = points.reduce((min, point) => Math.min(min, point.completionPercentage), 100);
+  const floor = points.length > 0 && lowestValue >= 55 ? 50 : 0;
+  const ticks = floor === 50 ? [50, 75, 100] : [0, 50, 100];
+  const yAt = (value: number) =>
+    padT + (1 - (Math.min(100, Math.max(floor, value)) - floor) / (100 - floor)) * innerH;
 
   const line = points
     .map((point, index) => `${index === 0 ? "M" : "L"} ${xAt(index).toFixed(1)} ${yAt(point.completionPercentage).toFixed(1)}`)
     .join(" ");
   const area =
     points.length > 0
-      ? `${line} L ${xAt(points.length - 1).toFixed(1)} ${yAt(0).toFixed(1)} L ${xAt(0).toFixed(1)} ${yAt(0).toFixed(1)} Z`
+      ? `${line} L ${xAt(points.length - 1).toFixed(1)} ${yAt(floor).toFixed(1)} L ${xAt(0).toFixed(1)} ${yAt(floor).toFixed(1)} Z`
       : "";
   const last = points.length - 1;
   const todayX = points.length ? xAt(last) : 0;
@@ -121,7 +170,7 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
   return (
     <div
       ref={hostRef}
-      className="relative mt-3 h-40 outline-none md:h-[200px]"
+      className="relative mt-3 min-h-40 flex-1 outline-none md:min-h-[200px]"
       tabIndex={0}
       role="img"
       aria-label={
@@ -142,14 +191,19 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
       }}
     >
       {width > 0 && points.length > 0 && (
-        <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full text-[#3f434a] dark:text-[#c9ccd1]" aria-hidden>
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="absolute inset-0 h-full w-full"
+          style={{ color: "var(--status-ok)" }}
+          aria-hidden
+        >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="currentColor" stopOpacity="0.06" />
-              <stop offset="1" stopColor="currentColor" stopOpacity="0.06" />
+              <stop offset="0" stopColor="currentColor" stopOpacity="0.22" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
-          {[100, 50].map((tick) => (
+          {ticks.slice(1).map((tick) => (
             <line
               key={tick}
               x1={padL}
@@ -163,12 +217,12 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
           <line
             x1={padL}
             x2={width - padR}
-            y1={yAt(0)}
-            y2={yAt(0)}
+            y1={yAt(floor)}
+            y2={yAt(floor)}
             stroke="var(--foreground)"
             strokeOpacity={0.12}
           />
-          {[0, 50, 100].map((tick) => (
+          {ticks.map((tick) => (
             <text
               key={tick}
               x={padL - 8}
@@ -181,7 +235,7 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
               {tick === 0 ? "0" : `${tick}%`}
             </text>
           ))}
-          <path d={area} className="text-[#3f434a] dark:text-[#c9ccd1]" fill={`url(#${gradientId})`} />
+          <path d={area} fill={`url(#${gradientId})`} />
           <path
             d={line}
             fill="none"
@@ -189,7 +243,8 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="stroke-[#3f434a] motion-safe:[animation:completion-draw_400ms_ease-out] dark:stroke-[#c9ccd1]"
+            stroke="currentColor"
+            className="motion-safe:[animation:completion-draw_400ms_ease-out]"
             style={{ strokeDasharray: 1 }}
           />
           {points.map((point, index) => {
@@ -220,7 +275,7 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
               x1={xAt(active)}
               x2={xAt(active)}
               y1={padT}
-              y2={yAt(0)}
+              y2={yAt(floor)}
               stroke="var(--foreground)"
               strokeOpacity={0.25}
             />
@@ -230,14 +285,17 @@ function Plot({ points, today }: { points: CompletionTrendPoint[]; today: string
               cx={xAt(active)}
               cy={yAt(points[active].completionPercentage)}
               r={4}
-              className="fill-foreground"
+              fill="currentColor"
+              className="stroke-card"
+              strokeWidth={2}
             />
           )}
           <circle
             cx={xAt(last)}
             cy={yAt(points[last].completionPercentage)}
             r={5}
-            className="fill-foreground stroke-background"
+            fill="currentColor"
+            className="stroke-card"
             strokeWidth={2}
           />
           <text

@@ -9,7 +9,9 @@ import { renderEmailHtml, renderEmailText } from "../lib/email/layout";
 import { INVITE_CONTINUES_PER_HOUR, invitationState, withinContinueLimit } from "../lib/invites/state";
 import { nextWindow } from "../lib/links/limit";
 import { emailEntry, errorEntry, linkEntry, sortEntries, type EmailLogRow } from "../lib/system-log/entries";
+import { extractOutline } from "../lib/handbook/format";
 import { isJoinDay, reportingStart } from "../lib/reports/join-day";
+import { memberReportStatus } from "../lib/reports/submission-status";
 import { RESET_REQUESTS_PER_HOUR, canRequestReset, resetState } from "../lib/resets/state";
 
 // The rules that decide who sees what and how people are counted. These run
@@ -369,5 +371,50 @@ const newJoiner = partitionReporters([
 ]);
 assert.deepEqual(newJoiner.missing.map((member) => member.id), ["old"], "nobody is missing on the day they join");
 assert.equal(newJoiner.expected, 2, "a first-day report still counts when it is sent");
+
+// --- Absent, holidays and the status each person shows -----------------------
+
+const absentee = partitionReporters([
+  { id: "absent", hasReport: false, attendanceStatus: "absent" },
+  { id: "late", hasReport: false, attendanceStatus: "late_minor" },
+  { id: "came-in", hasReport: true, attendanceStatus: "absent" },
+]);
+assert.deepEqual(absentee.missing.map((member) => member.id), ["late"], "someone marked absent is not missing a report");
+assert.deepEqual(absentee.away.map((member) => member.id), ["absent"]);
+assert.equal(absentee.expected, 2, "a report sent by someone marked absent still counts");
+
+// A past working day, so nothing depends on the time the checks run.
+const pastDeadline = { deadlineHourUtc: 12, deadlineHourLocal: 17, timezone: "Asia/Karachi", workingDays: [1, 2, 3, 4, 5] };
+const PAST_DAY = "2026-10-07";
+const statusOf = (member: Parameters<typeof memberReportStatus>[0]) => memberReportStatus(member, pastDeadline, PAST_DAY);
+assert.equal(statusOf({ submittedAt: null }), "missed");
+assert.equal(statusOf({ submittedAt: null, attendanceStatus: "absent" }), "absent", "absent is not Missed");
+assert.equal(statusOf({ submittedAt: null, attendanceStatus: "holiday" }), "off", "a holiday is a day off, not Missed");
+assert.equal(statusOf({ submittedAt: null, attendanceStatus: "weekly_off" }), "off");
+assert.equal(statusOf({ submittedAt: null, isOnLeave: true, attendanceStatus: "leave" }), "on_leave");
+assert.equal(statusOf({ submittedAt: null, joinedToday: true }), "pending", "the day someone joins is never Missed");
+assert.equal(
+  statusOf({ submittedAt: "2026-10-07T04:00:00.000Z", attendanceStatus: "holiday" }),
+  "on_time",
+  "a report sent on a holiday still shows as sent",
+);
+
+// --- "On this page" ---------------------------------------------------------
+
+assert.deepEqual(
+  extractOutline("# Title\n\n## One\n\ntext\n\n### Detail\n\n## Two\n").map((item) => item.text),
+  ["One", "Two"],
+  "the list is the h2s",
+);
+assert.deepEqual(
+  extractOutline("# Day 1\n\ntext\n\n# Day 2\n\n# Day 3\n").map((item) => item.text),
+  ["Day 1", "Day 2", "Day 3"],
+  "a document written with only h1s still gets a list",
+);
+assert.equal(
+  new Set(extractOutline("## Same\n\n## Same\n").map((item) => item.id)).size,
+  2,
+  "two headings with the same words get different ids",
+);
 
 console.log("check-rules: ok");

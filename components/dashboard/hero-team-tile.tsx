@@ -1,5 +1,6 @@
 "use client";
 
+import { isAwayFromWork } from "@/lib/helpers/report-stats";
 import { firstName } from "@/lib/helpers/text";
 import { useState, type ReactNode } from "react";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
@@ -31,17 +32,10 @@ const LEAVE_DATE = new Intl.DateTimeFormat("en-US", {
 type Submitted = TeamMemberReport & { report: DailyReport };
 
 function bucket(member: TeamMemberReport, orgOffDay: boolean): "missing" | "submitted" | "away" {
-  // Mirrors partitionReporters: leave/half_leave/holiday/weekly_off without a
+  // Mirrors partitionReporters: leave/half_leave/holiday/weekly_off/absent without a
   // report (or org off day without a report) are away; a filed report wins.
   if (member.report) return "submitted";
-  const status = member.attendanceStatus;
-  if (
-    status === "leave" ||
-    status === "half_leave" ||
-    status === "holiday" ||
-    status === "weekly_off" ||
-    orgOffDay
-  ) {
+  if (isAwayFromWork(member.attendanceStatus) || orgOffDay || member.joinedToday) {
     return "away";
   }
   return "missing";
@@ -132,8 +126,8 @@ export function HeroTeamTile({
   const latest = submitted.slice(0, wide ? 6 : 3);
   // Wide: two columns of people, filled down then across.
   const listClass = wide
-    ? "mt-2 grid grid-cols-1 gap-2 md:grid-flow-col md:grid-cols-2 md:gap-x-6"
-    : "mt-2 flex flex-col gap-2";
+    ? "mt-2 grid grid-cols-1 gap-1 md:grid-flow-col md:grid-cols-2 md:gap-x-6"
+    : "mt-2 flex flex-col gap-1";
   const listRows = (count: number) =>
     wide ? { gridTemplateRows: `repeat(${Math.ceil(count / 2)}, auto)` } : undefined;
   const everyoneIn = members.length > 0 && missing.length === 0 && expected > 0;
@@ -220,7 +214,10 @@ export function HeroTeamTile({
                         >
                           <button
                             type="button"
-                            className="flex w-full items-center gap-2 rounded-lg py-1 text-left outline-none hover:bg-fill-hover focus-visible:ring-2 focus-visible:ring-ring"
+                            // The highlight reaches a little past the row on
+                            // both sides, so it frames the row instead of
+                            // cutting through the buddy and the text.
+                            className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none transition-colors hover:bg-fill-hover focus-visible:ring-2 focus-visible:ring-ring"
                             onClick={() => setIndex(itemIndex)}
                           >
                             <MemberAvatar
@@ -229,15 +226,11 @@ export function HeroTeamTile({
                               avatar={member.avatar}
                               size="md"
                             />
+                            {/* Who, then when and how, kept together under the name. */}
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-baseline justify-between gap-2">
-                                <p className="truncate text-sm font-medium">{firstName(member.fullName)}</p>
-                                <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                                  {formatLocalTime(member.report.submitted_at)}
-                                </p>
-                              </div>
-                              <p className="truncate text-xs text-muted-foreground">
-                                {statusLabel(member, deadline)}
+                              <p className="truncate text-sm font-medium">{firstName(member.fullName)}</p>
+                              <p className="truncate text-xs text-muted-foreground tabular-nums">
+                                {formatLocalTime(member.report.submitted_at)} · {statusLabel(member, deadline)}
                               </p>
                             </div>
                           </button>

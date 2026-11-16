@@ -9,6 +9,8 @@ export type SubmissionStatus =
   | "missed"
   | "pending"
   | "on_leave"
+  /** Marked absent in Attendance that day: no report was expected. */
+  | "absent"
   | "off";
 
 export const DEFAULT_REPORT_DEADLINE_HOUR_UTC = 17;
@@ -113,5 +115,40 @@ export const SUBMISSION_STATUS_LABELS: Record<SubmissionStatus, string> = {
   missed: "Missed",
   pending: "Pending",
   on_leave: "On leave",
+  absent: "Absent",
   off: "Day off",
 };
+
+/**
+ * The status of one person on one day, as every roster shows it. On top of
+ * getSubmissionStatus it knows about that person's own day:
+ *   - a holiday or weekly off in Attendance is a day off, not "Missed";
+ *   - marked absent means no report was expected: "Absent", not "Missed";
+ *   - the day they joined is never "Missed".
+ * A report that was sent always shows as on time or late.
+ */
+export function memberReportStatus(
+  member: {
+    submittedAt: string | null;
+    attendanceStatus?: string | null;
+    isOnLeave?: boolean;
+    joinedToday?: boolean;
+  },
+  deadline: DeadlineContext,
+  reportDate?: string,
+  isOffDay?: boolean,
+): SubmissionStatus {
+  const personalDayOff = member.attendanceStatus === "holiday" || member.attendanceStatus === "weekly_off";
+  const status = getSubmissionStatus(
+    member.submittedAt,
+    deadline.deadlineHourUtc,
+    deadline,
+    reportDate,
+    member.isOnLeave,
+    isOffDay || personalDayOff,
+  );
+  if (member.submittedAt) return status;
+  if (member.attendanceStatus === "absent" && (status === "missed" || status === "pending")) return "absent";
+  if (status === "missed" && member.joinedToday) return "pending";
+  return status;
+}

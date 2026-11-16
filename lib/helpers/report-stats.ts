@@ -74,6 +74,19 @@ export function isAttendanceExempt(
   );
 }
 
+/**
+ * Attendance that means "not at work that day", so no report is missing:
+ * the four above plus an absence. An absent person cannot have reported, and
+ * the absence is already on their record; listing them as "missing a report"
+ * as well says the same thing twice. (Streaks and rates still use
+ * isAttendanceExempt: an unexcused absence does not protect a streak.)
+ */
+export const AWAY_STATUSES: AttendanceStatus[] = ["leave", "half_leave", "holiday", "weekly_off", "absent"];
+
+export function isAwayFromWork(status: AttendanceStatus | null | undefined): boolean {
+  return isAttendanceExempt(status) || status === "absent";
+}
+
 /** Minimal shape for day-of expected / missing / away partitioning. */
 export interface PartitionableReporter {
   id: string;
@@ -93,7 +106,7 @@ export interface ReporterPartition<T extends PartitionableReporter> {
 
 /**
  * Split a reporting roster for one day.
- * Away = leave / half_leave / holiday / weekly_off with no report, an org
+ * Away = leave / half_leave / holiday / weekly_off / absent with no report, an org
  * off day with no report, or the day the person's account was created. A person who is away on attendance but still filed
  * counts as submitted (and therefore expected).
  */
@@ -112,7 +125,7 @@ export function partitionReporters<T extends PartitionableReporter>(
       continue;
     }
 
-    if (isAttendanceExempt(member.attendanceStatus) || orgOffDay || member.joinedToday) {
+    if (isAwayFromWork(member.attendanceStatus) || orgOffDay || member.joinedToday) {
       away.push(member);
       continue;
     }

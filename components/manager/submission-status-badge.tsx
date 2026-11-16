@@ -6,7 +6,7 @@ import {
 } from "@/lib/reports/submission-status";
 
 // Tinted pills, the same everywhere: green on time, amber late, red missed,
-// purple on leave, amber with a cup for a day off, grey pending.
+// purple on leave, amber with a cup for a day off, grey pending or absent.
 const VARIANT: Record<
   SubmissionStatus,
   "success" | "warning" | "danger" | "neutral" | "leave" | "off"
@@ -16,6 +16,7 @@ const VARIANT: Record<
   missed: "danger",
   pending: "neutral",
   on_leave: "leave",
+  absent: "neutral",
   off: "off",
 };
 

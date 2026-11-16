@@ -364,9 +364,12 @@ const EVENT_LABELS: Record<
           lead: e.actor_name ?? "Someone",
           rest: ` posted the announcement ${entityName(e.entity_name, "an announcement")}`,
         },
+  // Announcements carry their title; personal notices stay private.
   notice_acknowledged: (e) => ({
     lead: e.actor_name ?? "Someone",
-    rest: " acknowledged a personal notice",
+    rest: e.entity_name
+      ? ` acknowledged the announcement ${entityName(e.entity_name, "an announcement")}`
+      : " acknowledged a personal notice",
   }),
   task_created: (e) =>
     e.target_id
@@ -389,7 +392,7 @@ export function getHref(entry: ActivityLogEntry): string | undefined {
   if (entry.entity_type === "notice") {
     // Personal notices live on the person's profile, which shows whether and
     // when they acknowledged it. Announcements live on their own page.
-    if (entry.event_type === "notice_acknowledged" && entry.actor_id) {
+    if (entry.event_type === "notice_acknowledged" && entry.actor_id && !entry.entity_name) {
       return `/employees/${entry.actor_id}#notices`;
     }
     if (entry.target_id) return `/employees/${entry.target_id}#notices`;

@@ -1,3 +1,4 @@
+import { createAdminClient } from "@/lib/supabase/admin";
 import { cache } from "react";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import type {
@@ -143,3 +144,31 @@ export const getDepartmentNameMap = cache(
     return new Map((data ?? []).map((row) => [row.id as string, row.name as string]));
   },
 );
+
+/**
+ * Who manages these departments, by name, for the "Reports to" line of a job
+ * description. Names only, and only for departments the document itself
+ * names, so the service role is used: a member cannot read a manager's
+ * profile row in another department.
+ */
+export async function getDepartmentManagerNames(departmentIds: string[]): Promise<string[]> {
+  const user = await getAuthUser();
+  if (!user || departmentIds.length === 0) return [];
+  const admin = createAdminClient();
+  const { data: departments } = await admin
+    .from("departments")
+    .select("manager_id")
+    .in("id", departmentIds)
+    .is("archived_at", null);
+  const managerIds = [
+    ...new Set((departments ?? []).map((row) => row.manager_id as string | null).filter((id): id is string => Boolean(id))),
+  ];
+  if (managerIds.length === 0) return [];
+  const { data: people } = await admin
+    .from("profiles")
+    .select("full_name")
+    .in("id", managerIds)
+    .eq("is_active", true)
+    .is("archived_at", null);
+  return (people ?? []).map((row) => (row.full_name as string | null)?.trim()).filter((name): name is string => Boolean(name));
+}

@@ -438,15 +438,20 @@ export function HandbookEditor({
               {view !== "write" ? (
                 <div
                   className={
-                    "scrollbar-visible h-[70vh] min-h-[28rem] overflow-y-auto rounded-lg p-5 ring-1 ring-inset ring-edge " +
+                    "scrollbar-visible h-[70vh] min-h-[28rem] overflow-y-auto rounded-lg ring-1 ring-inset ring-edge " +
                     (view === "split" ? "bg-fill-subtle" : "")
                   }
                 >
-                  {draft.draftMd.trim() ? (
-                    <MarkdownBody markdown={draft.draftMd} steps={draft.kind === "sop"} />
-                  ) : (
-                    <p className="text-sm text-muted-foreground">Nothing to preview yet.</p>
-                  )}
+                  {/* The space sits on the content, not the scrolling box, so
+                      the first heading never touches the top border and the
+                      last line keeps its room at the bottom. */}
+                  <div className="px-5 pt-6 pb-8">
+                    {draft.draftMd.trim() ? (
+                      <MarkdownBody markdown={draft.draftMd} steps={draft.kind === "sop"} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Nothing to preview yet.</p>
+                    )}
+                  </div>
                 </div>
               ) : null}
             </div>

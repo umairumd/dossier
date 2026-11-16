@@ -151,6 +151,7 @@ export default async function DepartmentDetailPage({
     missed: "bg-danger",
     pending: "bg-fill-active",
     on_leave: "bg-info",
+    absent: "bg-fill-active",
     off: "bg-fill-active",
   };
   const FACE_LABEL: Record<string, string> = {
@@ -159,6 +160,7 @@ export default async function DepartmentDetailPage({
     missed: "Missed",
     pending: "Not yet",
     on_leave: "On leave",
+    absent: "Absent",
     off: "Day off",
   };
 

@@ -1,3 +1,4 @@
+import { AWAY_STATUSES } from "@/lib/helpers/report-stats";
 import { isJoinDay } from "@/lib/reports/join-day";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { cache } from "react";
@@ -73,7 +74,7 @@ export const getOrgReportsForDate = cache(
         .from("attendance_records")
         .select("profile_id, status")
         .eq("date", date)
-        .in("status", ["leave", "half_leave", "holiday", "weekly_off"]),
+        .in("status", AWAY_STATUSES),
       // All assignments, filtered to the roster below: one round, not two.
       adminClient.from("profile_departments").select("profile_id, department_id"),
     ]);

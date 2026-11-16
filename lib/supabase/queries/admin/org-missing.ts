@@ -4,7 +4,7 @@ import { REPORTING_MATCH } from "@/lib/supabase/queries/reporting-rule";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminUser } from "@/lib/supabase/require-admin";
 import { daysBetweenDateStrings, isWorkingDay, todayInTimezone } from "@/lib/helpers/dates";
-import { partitionReporters } from "@/lib/helpers/report-stats";
+import { partitionReporters, AWAY_STATUSES } from "@/lib/helpers/report-stats";
 import { getOrgRosterSize } from "@/lib/supabase/queries/admin/org-reports";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import type { AttendanceStatus } from "@/types/attendance";
@@ -62,7 +62,7 @@ export const getOrgMissingReportsToday = cache(
           "profile_id",
           roster.map((employee) => employee.id),
         )
-        .in("status", ["leave", "half_leave", "holiday", "weekly_off"]);
+        .in("status", AWAY_STATUSES);
 
       if (attendanceError) {
         throw new Error("Failed to load today's attendance.");

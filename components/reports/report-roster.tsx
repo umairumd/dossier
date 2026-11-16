@@ -14,9 +14,9 @@ import { PersonTagLegend, PersonTags } from "@/components/shared/person-tags";
 import { ReportDetailSheet } from "@/components/manager/report-detail-sheet";
 import { SubmissionStatusBadge } from "@/components/manager/submission-status-badge";
 import {
-  getSubmissionStatus,
   type DeadlineContext,
   type SubmissionStatus,
+  memberReportStatus,
 } from "@/lib/reports/submission-status";
 import type { DailyReport, ReportComment } from "@/types/report";
 import type { TeamMemberReport } from "@/types/team";
@@ -27,7 +27,7 @@ import type { UserRole } from "@/types/profile";
 // Departments or groups are section rows inside the same list; the whole row
 // opens the reader, the name opens the profile.
 
-export type RosterFilter = "all" | "submitted" | "pending" | "missed" | "on_leave" | "off";
+export type RosterFilter = "all" | "submitted" | "pending" | "missed" | "on_leave" | "absent" | "off";
 
 export function rosterStatus(
   member: TeamMemberReport,
@@ -35,16 +35,17 @@ export function rosterStatus(
   reportDate?: string,
   isOffDay?: boolean,
 ): SubmissionStatus {
-  const status = getSubmissionStatus(
-    member.report?.submitted_at ?? null,
-    deadline.deadlineHourUtc,
+  return memberReportStatus(
+    {
+      submittedAt: member.report?.submitted_at ?? null,
+      attendanceStatus: member.attendanceStatus,
+      isOnLeave: member.isOnLeave,
+      joinedToday: member.joinedToday,
+    },
     deadline,
     reportDate,
-    member.isOnLeave,
     isOffDay,
   );
-  // The day their account was created: nothing was expected, so not "Missed".
-  return status === "missed" && member.joinedToday ? "pending" : status;
 }
 
 export function matchesRosterFilter(status: SubmissionStatus, filter: RosterFilter): boolean {
@@ -53,7 +54,7 @@ export function matchesRosterFilter(status: SubmissionStatus, filter: RosterFilt
   return status === filter;
 }
 
-/** All, Submitted and Pending always; Missed, On leave and Off only when present. */
+/** All, Submitted and Pending always; Missed, On leave, Absent and Off only when present. */
 export function rosterFilterOptions(statuses: SubmissionStatus[]): SegmentedOption<RosterFilter>[] {
   const count = (filter: RosterFilter) =>
     statuses.filter((status) => matchesRosterFilter(status, filter)).length;
@@ -65,6 +66,7 @@ export function rosterFilterOptions(statuses: SubmissionStatus[]): SegmentedOpti
   for (const [value, label] of [
     ["missed", "Missed"],
     ["on_leave", "On leave"],
+    ["absent", "Absent"],
     ["off", "Off"],
   ] as const) {
     const n = count(value);

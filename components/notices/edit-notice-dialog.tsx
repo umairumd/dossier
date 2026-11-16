@@ -59,6 +59,7 @@ function EditForm({
     notice.createdBy === viewerId &&
     Boolean(notice.publishedAt) &&
     openedAt - new Date(notice.publishedAt!).getTime() < NOTICE_EDIT_WINDOW_MS;
+  const personal = notice.kind === "personal";
   const [title, setTitle] = useState(notice.title);
   const [body, setBody] = useState(notice.bodyMd);
   const [pinnedUntil, setPinnedUntil] = useState(notice.pinnedUntil ?? "");
@@ -85,7 +86,9 @@ function EditForm({
   return (
     <>
       <div className="flex items-center justify-between gap-3 px-5 pt-4">
-        <DialogTitle className="text-[13px] font-medium text-muted-foreground">Edit announcement</DialogTitle>
+        <DialogTitle className="text-[13px] font-medium text-muted-foreground">
+          {personal ? "Edit personal notice" : "Edit announcement"}
+        </DialogTitle>
         <DialogDescription className="sr-only">Change the wording, the pin or the Home date.</DialogDescription>
         <Button variant="ghost" size="icon" className="size-8" aria-label="Close" onClick={onClose}>
           <X className="size-4" />
@@ -113,7 +116,7 @@ function EditForm({
             </p>
           </>
         )}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={personal ? "hidden" : "flex flex-wrap items-center gap-1.5"}>
           <DateChip
             icon={<Pin />}
             emptyLabel="Not pinned"
@@ -144,7 +147,7 @@ function EditForm({
       </div>
       <div className="flex items-center gap-3 border-t border-line px-5 py-3">
         <span className="ml-auto text-xs text-muted-foreground max-sm:hidden">
-          {wordingOpen ? "People see it marked Edited" : ""}
+          {wordingOpen ? (personal ? "They see it marked Edited" : "People see it marked Edited") : ""}
         </span>
         <Button onClick={save} disabled={pending || (wordingOpen && !title.trim())} className="max-sm:ml-auto">
           {pending ? "Saving…" : "Save"}

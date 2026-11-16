@@ -160,6 +160,14 @@ export function HandbookAudiencePicker({
     [people, value, matchDoc?.kind, matchDoc?.jdDesignation],
   );
   const sentence = describeAudience(value, lookups, { maxPeople: 3 });
+  // People named one by one are added on top of the filters. When both are
+  // set, say so and offer the other reading: only the people named.
+  const named = value.filter((rule) => rule.kind === "profile");
+  const filters = value.filter((rule) => rule.kind !== "profile");
+  const namedLabel =
+    named.length === 1 ? audienceLabel(named[0], lookups) : `these ${named.length} people`;
+  const reachedIds = new Set(reached.map((person) => person.id));
+  const onlyNamed = named.length > 0 && filters.length > 0 && reached.length > named.length;
   const kinds = new Set(value.filter((rule) => rule.kind !== "profile" && rule.kind !== "everyone").map((rule) => rule.kind));
 
   return (
@@ -261,17 +269,34 @@ export function HandbookAudiencePicker({
               placeholder="Search people…"
               options={unused(
                 "profile",
-                (personChoices ?? people).map((person) => ({
-                  value: person.id,
-                  label: person.full_name,
-                  hint: person.designation,
-                })),
+                // People the filters already reach are marked and listed
+                // last: adding them changes nothing.
+                (personChoices ?? people)
+                  .map((person) => ({
+                    value: person.id,
+                    label: person.full_name,
+                    hint: reachedIds.has(person.id) ? "Already included" : person.designation,
+                    included: reachedIds.has(person.id),
+                  }))
+                  .sort((a, b) => Number(a.included) - Number(b.included)),
               )}
               onPick={(id) => add("profile", id)}
             />
           ) : null}
         </div>
       )}
+
+      {onlyNamed ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-warn/8 px-3 py-2 text-[13px] ring-1 ring-inset ring-warn/25">
+          <span className="min-w-0">
+            {named.length === 1 ? `${namedLabel} is` : `${namedLabel[0].toUpperCase()}${namedLabel.slice(1)} are`} added to
+            the group above, so {reached.length} people will get this.
+          </span>
+          <Button type="button" variant="outline" size="sm" onClick={() => onChange(named)}>
+            Send only to {namedLabel}
+          </Button>
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-1">
         {sentence && sentence !== "Everyone" ? (

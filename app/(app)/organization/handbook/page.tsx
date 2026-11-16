@@ -1,16 +1,9 @@
 import Link from "next/link";
 import { BookOpen, Plus } from "lucide-react";
-import { HandbookKindTag } from "@/components/handbook/kind-tag";
+import { HandbookAdminList, type HandbookAdminRow } from "@/components/admin/handbook-admin-list";
 import { HandbookLaunchBanner } from "@/components/handbook/launch-banner";
-import {
-  DataList,
-  DataListChevron,
-  DataListRow,
-  DataListSection,
-} from "@/components/shared/data-list";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { countHandbookLaunchAudience } from "@/lib/actions/admin/handbook";
 import { summariseAudience } from "@/lib/handbook/audience";
@@ -23,9 +16,6 @@ import {
   getOrgHandbookDocs,
 } from "@/lib/supabase/queries/admin/handbook";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
-import type { HandbookDoc } from "@/types/handbook";
-
-const COLUMNS = "minmax(0,1fr) 8rem 11rem 6rem 5rem 2rem";
 
 export const metadata = { title: "Handbook documents" };
 
@@ -44,62 +34,21 @@ export default async function HandbookAdminPage() {
     personNames: new Map(people.map((person) => [person.id, person.full_name])),
   };
   const active = docs.filter((doc) => !doc.archivedAt);
-  const archived = docs.filter((doc) => doc.archivedAt);
   const published = active.filter((doc) => doc.version > 0).length;
 
-  const row = (doc: HandbookDoc) => {
-    const status = docStatus(doc);
-    const progress =
-      doc.requiresAck && doc.version > 0 && !doc.archivedAt
-        ? computeReadProgress(doc, people, acks)
-        : null;
-    const audience = summariseAudience(doc, lookups);
-    return (
-      <DataListRow
-        key={doc.id}
-        href={doc.archivedAt ? undefined : `/organization/handbook/${doc.id}`}
-        label={doc.archivedAt ? undefined : `Edit ${doc.title}`}
-      >
-        <span className="flex min-w-0 flex-col">
-          <span className="flex min-w-0 items-center gap-2">
-            <HandbookKindTag kind={doc.kind} />
-            <span
-              className={
-                doc.archivedAt
-                  ? "truncate text-sm font-medium text-muted-foreground"
-                  : "truncate text-sm font-medium"
-              }
-            >
-              {doc.title}
-            </span>
-          </span>
-          <span className="truncate text-[13px] text-muted-foreground">
-            <span className="md:hidden">{audience}</span>
-            <span className="hidden md:inline">{doc.summary ?? "No summary"}</span>
-          </span>
-        </span>
-        <span className="flex justify-end md:justify-start">
-          <Badge variant={status.variant}>{status.label}</Badge>
-        </span>
-        <span className="hidden truncate text-[13px] text-muted-foreground md:block">
-          {audience}
-        </span>
-        <span className="hidden text-[13px] tabular-nums text-muted-foreground md:block">
-          {progress ? (
-            <span className={progress.current === progress.total ? "text-ok" : undefined}>
-              {progress.current} of {progress.total}
-            </span>
-          ) : (
-            "—"
-          )}
-        </span>
-        <span className="hidden text-[13px] tabular-nums text-muted-foreground md:block">
-          {formatShortDate(doc.updatedAt, settings.timezone)}
-        </span>
-        <DataListChevron show={!doc.archivedAt} />
-      </DataListRow>
-    );
-  };
+  const rows: HandbookAdminRow[] = docs.map((doc) => ({
+    id: doc.id,
+    title: doc.title,
+    summary: doc.summary ?? null,
+    kind: doc.kind,
+    audience: summariseAudience(doc, lookups),
+    status: docStatus(doc),
+    state: doc.version > 0 ? "published" : "draft",
+    progress:
+      doc.requiresAck && doc.version > 0 && !doc.archivedAt ? computeReadProgress(doc, people, acks) : null,
+    updated: formatShortDate(doc.updatedAt, settings.timezone),
+    archived: Boolean(doc.archivedAt),
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -141,18 +90,7 @@ export default async function HandbookAdminPage() {
           }
         />
       ) : (
-        <DataList
-          columns={COLUMNS}
-          header={["Document", "Status", "Who can see it", "Read", "Updated", ""]}
-        >
-          {active.map(row)}
-          {archived.length > 0 && (
-            <>
-              <DataListSection title="Archived" aside={archived.length} />
-              {archived.map(row)}
-            </>
-          )}
-        </DataList>
+        <HandbookAdminList rows={rows} />
       )}
     </div>
   );

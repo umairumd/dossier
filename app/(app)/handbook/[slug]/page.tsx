@@ -1,6 +1,7 @@
 import { firstName } from "@/lib/helpers/text";
 import { notFound, redirect } from "next/navigation";
 import { AckBar } from "@/components/handbook/ack-bar";
+import { DocOutline, DocOutlineBar } from "@/components/handbook/doc-outline";
 import { HandbookKindTag } from "@/components/handbook/kind-tag";
 import { MarkOpened } from "@/components/handbook/mark-opened";
 import { HandbookComingSoon } from "@/components/handbook/coming-soon";
@@ -19,6 +20,7 @@ import {
   readingMinutes,
 } from "@/lib/handbook/format";
 import {
+  getDepartmentManagerNames,
   getDepartmentNameMap,
   getHandbookDocBySlug,
   getHandbookSlugById,
@@ -114,6 +116,21 @@ export default async function HandbookDocPage({
     .filter((rule) => rule.kind === "employment_type" && rule.value)
     .map((rule) => EMPLOYMENT_LABELS[rule.value!]);
 
+  const reportsTo = [
+    ...new Set(
+      [...(directory?.managers ?? []), ...(directory?.supervisors ?? [])]
+        .map((person) => person.full_name?.trim())
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ];
+  const jdDepartmentIds = doc.audiences
+    .filter((rule) => rule.kind === "department" && rule.value)
+    .map((rule) => rule.value as string);
+  const jdDepartmentManagers =
+    doc.kind === "jd" && !isOwnJd && jdDepartmentIds.length > 0
+      ? await getDepartmentManagerNames(jdDepartmentIds)
+      : [];
+
   const jdDetails =
     doc.kind === "jd"
       ? [
@@ -125,9 +142,12 @@ export default async function HandbookDocPage({
           },
           {
             label: "Reports to",
+            // Their own job description names everyone they answer to:
+            // department managers, then supervisors. Anyone else's names the
+            // managers of the departments the role sits in.
             value: isOwnJd
-              ? (directory?.managers[0]?.full_name ?? "")
-              : "",
+              ? reportsTo.join(", ")
+              : jdDepartmentManagers.join(", "),
           },
           {
             label: "Employment",
@@ -193,6 +213,8 @@ export default async function HandbookDocPage({
             </dl>
           ) : null}
 
+          {outline.length > 1 ? <DocOutlineBar items={outline} /> : null}
+
           <MarkdownBody markdown={doc.bodyMd} steps={doc.kind === "sop"} className="max-w-[72ch]" />
 
           {doc.requiresAck && viewAs ? (
@@ -213,25 +235,7 @@ export default async function HandbookDocPage({
           ) : null}
         </article>
 
-        {outline.length > 1 ? (
-          <nav aria-label="On this page" className="hidden xl:block">
-            <div className="sticky top-6 flex flex-col gap-2">
-              <p className="text-[13px] font-medium">On this page</p>
-              <ul className="flex flex-col gap-1.5 border-l border-line">
-                {outline.map((item) => (
-                  <li key={item.id}>
-                    <a
-                      href={`#${item.id}`}
-                      className="-ml-px block border-l border-transparent pl-3 text-[13px] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-                    >
-                      {item.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </nav>
-        ) : null}
+        {outline.length > 1 ? <DocOutline items={outline} /> : null}
       </div>
     </div>
   );

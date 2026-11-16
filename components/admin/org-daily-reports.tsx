@@ -14,11 +14,12 @@ import {
 } from "@/components/reports/report-roster";
 import { cn } from "@/lib/utils";
 import { isWorkingDay } from "@/lib/helpers/dates";
-import { isAttendanceExempt } from "@/lib/helpers/report-stats";
+import { isAwayFromWork } from "@/lib/helpers/report-stats";
 import {
   getSubmissionStatus,
   type DeadlineContext,
   type SubmissionStatus,
+  memberReportStatus,
 } from "@/lib/reports/submission-status";
 import type {
   OrgDepartment,
@@ -37,7 +38,8 @@ const STATUS_RANK: Record<SubmissionStatus, number> = {
   pending: 2,
   missed: 3,
   on_leave: 4,
-  off: 5,
+  absent: 5,
+  off: 6,
 };
 
 function memberStatus(
@@ -46,12 +48,15 @@ function memberStatus(
   reportDate?: string,
   isOffDay?: boolean,
 ): SubmissionStatus {
-  return getSubmissionStatus(
-    member.report?.submitted_at ?? null,
-    deadline.deadlineHourUtc,
+  return memberReportStatus(
+    {
+      submittedAt: member.report?.submitted_at ?? null,
+      attendanceStatus: member.attendanceStatus,
+      isOnLeave: member.isOnLeave,
+      joinedToday: member.joinedToday,
+    },
     deadline,
     reportDate,
-    member.isOnLeave,
     isOffDay,
   );
 }
@@ -74,7 +79,7 @@ function isVisibleOnReportDate(
 
 function isCountableForSubmission(member: TeamMemberReport): boolean {
   const hasReport = member.report != null;
-  return !((isAttendanceExempt(member.attendanceStatus) || member.joinedToday) && !hasReport);
+  return !((isAwayFromWork(member.attendanceStatus) || member.joinedToday) && !hasReport);
 }
 
 function submissionCounts(

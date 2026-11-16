@@ -6,8 +6,7 @@ import { requireAdminUser } from "@/lib/supabase/require-admin";
 import { todayInTimezone } from "@/lib/helpers/dates";
 import {
   partitionReporters,
-  type PartitionableReporter,
-} from "@/lib/helpers/report-stats";
+  type PartitionableReporter, AWAY_STATUSES } from "@/lib/helpers/report-stats";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import type { AttendanceStatus } from "@/types/attendance";
 
@@ -107,7 +106,7 @@ export const getDeptCompletionForDate = cache(
             .select("profile_id, status")
             .eq("date", date)
             .in("profile_id", eligibleList)
-            .in("status", ["leave", "half_leave", "holiday", "weekly_off"]),
+            .in("status", AWAY_STATUSES),
         ]);
 
       if (reportsError) {

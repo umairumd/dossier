@@ -51,10 +51,15 @@ function headingText(source: string): string {
     .trim();
 }
 
-/** h2s for "On this page", with the same ids the renderer gives them. */
+/**
+ * Headings for "On this page", with the same ids the renderer gives them.
+ * Normally the h2s. A document written with only h1s or only h3s for its
+ * sections still gets a list: the shallowest level with two or more headings
+ * is used.
+ */
 export function extractOutline(markdown: string): { id: string; text: string }[] {
   const slug = createHeadingSlugger();
-  const outline: { id: string; text: string }[] = [];
+  const byLevel: Record<number, { id: string; text: string }[]> = { 1: [], 2: [], 3: [] };
   let fence: string | null = null;
   for (const line of markdown.split(/\r?\n/)) {
     const fenceMatch = line.match(/^\s{0,3}(`{3,}|~{3,})/);
@@ -70,10 +75,13 @@ export function extractOutline(markdown: string): { id: string; text: string }[]
     const level = heading[1].length;
     const text = headingText(heading[2]);
     if (level > 3 || !text) continue;
-    const id = slug(text);
-    if (level === 2) outline.push({ id, text });
+    // Every h1-h3 takes an id, in order, exactly as the renderer does.
+    byLevel[level].push({ id: slug(text), text });
   }
-  return outline;
+  if (byLevel[2].length >= 2) return byLevel[2];
+  if (byLevel[1].length >= 2) return byLevel[1];
+  if (byLevel[3].length >= 2) return byLevel[3];
+  return byLevel[2];
 }
 
 export function readingMinutes(markdown: string): number {

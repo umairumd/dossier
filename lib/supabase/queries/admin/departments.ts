@@ -1,3 +1,4 @@
+import { AWAY_STATUSES } from "@/lib/helpers/report-stats";
 import { reportingStart } from "@/lib/reports/join-day";
 import { cache } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
@@ -284,7 +285,7 @@ export const getDepartmentDetail = cache(
             .from("attendance_records")
             .select("profile_id")
             .eq("date", today)
-            .in("status", ["leave", "half_leave", "holiday", "weekly_off"])
+            .in("status", AWAY_STATUSES)
             .in("profile_id", memberIds),
         ]);
 

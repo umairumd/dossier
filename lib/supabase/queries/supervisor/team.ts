@@ -4,7 +4,7 @@ import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { requireSupervisorUser } from "@/lib/supabase/require-admin";
 import { loadActiveLeaveRemainingByProfile } from "@/lib/helpers/leave-balance";
 import { daysBetweenDateStrings, isWorkingDay, todayInTimezone } from "@/lib/helpers/dates";
-import { partitionReporters } from "@/lib/helpers/report-stats";
+import { partitionReporters, AWAY_STATUSES } from "@/lib/helpers/report-stats";
 import { isJoinDay } from "@/lib/reports/join-day";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import type { TeamRosterMember } from "@/lib/supabase/queries/manager/team";
@@ -125,7 +125,7 @@ export const getSupervisedReportsForDate = cache(
         .from("attendance_records")
         .select("profile_id, status")
         .eq("date", date)
-        .in("status", ["leave", "half_leave", "holiday", "weekly_off"])
+        .in("status", AWAY_STATUSES)
         .in("profile_id", employeeIds),
     ]);
 

@@ -13,7 +13,7 @@ import {
   completionWindows,
 } from "@/lib/helpers/completion-trend";
 import { deadlineWindow } from "@/lib/helpers/deadline-window";
-import { partitionReporters } from "@/lib/helpers/report-stats";
+import { partitionReporters, AWAY_STATUSES } from "@/lib/helpers/report-stats";
 import type { AttendanceStatus } from "@/types/attendance";
 import type { CompletionTrendPoint, OrganizationTrends } from "@/types/team-insights";
 
@@ -110,7 +110,7 @@ export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> =
       : await admin
           .from("attendance_records")
           .select("profile_id, date, status")
-          .in("status", ["leave", "half_leave", "holiday", "weekly_off"])
+          .in("status", AWAY_STATUSES)
           .in("profile_id", rosterIdList)
           .gte("date", since);
   if (attendanceError) {

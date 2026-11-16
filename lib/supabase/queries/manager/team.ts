@@ -1,3 +1,4 @@
+import { AWAY_STATUSES } from "@/lib/helpers/report-stats";
 import { cache } from "react";
 import { REPORTING_MATCH } from "@/lib/supabase/queries/reporting-rule";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
@@ -147,7 +148,7 @@ export const getTeamReportsForDate = cache(
         .from("attendance_records")
         .select("profile_id, status")
         .eq("date", reportDate)
-        .in("status", ["leave", "half_leave", "holiday", "weekly_off"])
+        .in("status", AWAY_STATUSES)
         .in("profile_id", employeeIds),
     ]);
 

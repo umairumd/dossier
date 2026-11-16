@@ -6,7 +6,7 @@ import { requireAdminUser } from "@/lib/supabase/require-admin";
 import { getAllEmployees } from "@/lib/supabase/queries/admin/employees";
 import { getAllDepartments } from "@/lib/supabase/queries/admin/departments";
 import { todayInTimezone } from "@/lib/helpers/dates";
-import { partitionReporters } from "@/lib/helpers/report-stats";
+import { partitionReporters, AWAY_STATUSES } from "@/lib/helpers/report-stats";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import type { AttendanceStatus } from "@/types/attendance";
 import type { OrganizationSummary } from "@/types/admin-overview";
@@ -70,7 +70,7 @@ export const getOrganizationSummary = cache(
             .select("profile_id, status")
             .eq("date", today)
             .in("profile_id", eligibleIds)
-            .in("status", ["leave", "half_leave", "holiday", "weekly_off"]),
+            .in("status", AWAY_STATUSES),
         ]);
 
       if (error) {
