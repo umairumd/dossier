@@ -88,7 +88,7 @@ export function CompletionLineChart({
         </dl>
       )}
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Days off and people away aren't counted. Hover a day for details.
+        Days off and people away aren&apos;t counted. Hover a day for details.
       </p>
     </Tile>
   );
