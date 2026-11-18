@@ -1,5 +1,7 @@
 "use server";
 
+import { attachFiles } from "@/lib/storage/files";
+import { MAX_NOTICE_FILES } from "@/lib/storage/rules";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/helpers/activity-log";
 import { isValidDateString, todayInTimezone } from "@/lib/helpers/dates";
@@ -46,6 +48,8 @@ export type PostNoticeInput = {
   pinnedUntil: string | null;
   endsAt: string | null;
   notify: boolean;
+  /** Files uploaded while writing it. */
+  fileIds?: string[];
 };
 
 export async function postNotice(input: PostNoticeInput): Promise<Result<{ id: string; reached: number }>> {
@@ -174,6 +178,17 @@ export async function postNotice(input: PostNoticeInput): Promise<Result<{ id: s
       }),
     );
   }
+
+  const fileIds = (Array.isArray(input.fileIds) ? input.fileIds : [])
+    .filter((id) => typeof id === "string" && UUID.test(id))
+    .slice(0, MAX_NOTICE_FILES);
+  await attachFiles(admin, {
+    fileIds,
+    ownerType: "notice",
+    ownerId: inserted.id,
+    uploadedBy: me.id,
+    organizationId: orgId,
+  });
 
   const target = targetId ? pool.find((person) => person.id === targetId) : null;
   await logActivity({

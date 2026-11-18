@@ -147,7 +147,7 @@ export function EmployeeActionsMenu({
       successMessage: "Employee permanently deleted.",
     },
     resetTwoStep: {
-      title: "Reset two-step sign-in?",
+      title: "Reset 2FA?",
       description: `Use this when ${employee.full_name} has lost their phone. Their password alone will sign them in until they turn two-step sign-in on again.`,
       confirmLabel: "Reset",
       confirmVariant: "destructive",
@@ -261,7 +261,7 @@ export function EmployeeActionsMenu({
                 {!isSelf && (
                   <DropdownMenuItem onSelect={() => setDialogAction("resetTwoStep")}>
                     <ShieldOff className="size-4" />
-                    Reset two-step sign-in
+                    Reset 2FA
                   </DropdownMenuItem>
                 )}
 

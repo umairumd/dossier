@@ -1,7 +1,7 @@
 # Dossier — File storage
 
 The base for attachments, saved exports and safety copies. Added Nov 2026.
-Nothing uses it yet: this is the part that everything later plugs into.
+Tasks are the first place that takes files; the rest plug in the same way.
 
 ## How it works
 
@@ -124,6 +124,47 @@ are `STORAGE_WARN_AT` and `STORAGE_CRITICAL_AT` in `lib/storage/rules.ts`.
 
 Without the four `R2_` settings the app behaves exactly as before.
 
+## Stable file addresses
+
+The bucket's own links last minutes, so anything written down points at
+`/api/files/<id>` instead (`app/api/files/[id]/route.ts`). Each request
+checks the person may open the file (`lib/storage/access.ts`) and sends
+them to a fresh link. Signed out, not allowed and not found all answer 404.
+Handbook pictures are Markdown images with this address; files on an
+announcement are links to it.
+
+## Staff documents
+
+Contracts, IDs, offer letters, certificates and bank details, on a person's
+profile (Team Members > the person > Staff documents). Each has a label.
+
+- Only owners and admins can add, see, open or remove them. The person
+  cannot see their own, and neither can their manager. This is checked in
+  `lib/storage/owners.ts` and again in `lib/actions/admin/staff-documents.ts`.
+- Pictures are stored as given, not shrunk, so a scan stays readable.
+- No clean-up by age or size ever removes them (`KEPT_FROM_CLEANUP`).
+- They are deleted when the person is permanently deleted.
+- They appear on Activity > Files, which the same people see.
+
+Needs migration `20261124000001_file_labels.sql`.
+
+## Nightly safety copy
+
+Every night the tasks cron job writes each database table to the bucket as
+compressed JSON under `backups/<date>/`, with a `manifest.json` listing the
+tables, row counts and sizes. Thirty days are kept. Activity > Files shows
+the date and size of the latest one.
+
+- It is a second copy for emergencies, not a one-click restore. To use one,
+  download the files from the bucket in Cloudflare; putting rows back is
+  done by hand.
+- Not included: sign-in accounts (Supabase keeps emails and passwords in its
+  own tables), the email and error logs, and the files in the bucket.
+- The copies are not counted against the organization's limit; the 1 GB
+  between that limit and R2's free 10 GB is their room.
+
+Needs migration `20261124000002_safety_copy.sql`.
+
 ## Plugging a feature in
 
 Example: attachments on tasks.
@@ -145,16 +186,30 @@ task: {
 5. To open one: `getFileLink(fileId)` from `lib/actions/files.ts`.
 6. Where a task is deleted for good: `deleteFilesFor(admin, "task", [taskId])`.
 
-## Planned plugs, in order
+## Where files exist in the app
 
-| # | What | Needs |
-|---|---|---|
-| 1 | Nightly safety copy of the main tables, 30 days kept | `putObject`, a cron step |
-| 2 | Attachments on tasks and task comments | owners entry, a small uploader in the task window |
-| 3 | Images uploaded in the Handbook editor; copy in externally linked ones | owners entry, editor button |
-| 4 | Attachments on daily reports and announcements | owners entries |
-| 5 | Saved copies of monthly exports | `putObject` after an export is made |
-| 6 | Old log entries moved out of the database | `putObject`, a cron step |
+Decided Nov 2026. A place takes files only if the file is part of the work
+and someone will look for it there later.
 
-Not planned: video, profile photos, and staff documents (contracts, IDs)
-until who may see them and how long they are kept has been decided.
+| Place | Status | Who adds | Who opens | Limit | Kept |
+|---|---|---|---|---|---|
+| Tasks | Built | Anyone who can see the task | The same people | 20 a task | With the task, archived too |
+| Staff documents | Built | Owners and admins | Owners and admins only | 30 a person | With the person; never in a clean-up |
+| Handbook pages | Built | Owners and admins, in the editor | Anyone signed in to the organization | Pictures only | Until removed by hand; never in a clean-up |
+| Announcements and notices | Built | Whoever posts it, while writing | Whoever can see the notice | 5 a notice | With the notice |
+| Daily reports | After that | The report's author | Whoever can read the report | 5 a report | With the report |
+| Nightly safety copy | Built | The system | Owners, from Cloudflare | 30 days | Rolling |
+| Saved exports | Later | The system, when an export is made | Owners and admins | | 12 months |
+
+Tasks keep their files in one list on the task. A comment does not carry
+its own files: adding one shows in the task's activity ("attached brief.pdf"),
+which keeps one place to look and one place to remove.
+
+Not places for files, on purpose:
+
+- **Profile photos**: people have a buddy, not a photo.
+- **Leave requests**: leave is a manual email process.
+- **Chat, video and audio**: not what Dossier is for, and they fill storage fastest.
+- **Files while writing a new task**: one form can create a task for several
+  people, and a file can only belong to one. Add files after it is created.
+

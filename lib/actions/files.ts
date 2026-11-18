@@ -1,10 +1,11 @@
 "use server";
 
+import { linkForViewer } from "@/lib/storage/access";
 import { fileOwner } from "@/lib/storage/owners";
+import { isImageType } from "@/lib/storage/rules";
 import {
   finishUpload,
   getFile,
-  linkToOpen,
   removeFiles,
   startUpload,
   type StoredFile,
@@ -32,6 +33,20 @@ export async function requestFileUpload(input: {
   const ownerId = input.ownerId && UUID.test(input.ownerId) ? input.ownerId : null;
   if (!owner || (input.ownerId && !ownerId)) return { ok: false, error: NOT_ALLOWED };
   if (!(await owner.canAttach(me, ownerId))) return { ok: false, error: NOT_ALLOWED };
+  if (owner.only === "images" && !isImageType(String(input.contentType ?? ""))) {
+    return { ok: false, error: "Only pictures can be added here (PNG, JPG, WebP or GIF)." };
+  }
+  if (ownerId) {
+    const { count } = await createAdminClient()
+      .from("files")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_type", input.ownerType)
+      .eq("owner_id", ownerId)
+      .neq("status", "deleting");
+    if ((count ?? 0) >= owner.maxFiles) {
+      return { ok: false, error: `That's the most files this can hold (${owner.maxFiles}). Remove one to add another.` };
+    }
+  }
 
   return startUpload(createAdminClient(), {
     organizationId: me.organization_id,
@@ -54,24 +69,13 @@ export async function confirmFileUpload(
 
 /** A link to open one file, good for a few minutes. */
 export async function getFileLink(fileId: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
-  const me = await getCurrentProfile();
   const missing = { ok: false as const, error: "That file isn't available." };
-  if (!me?.organization_id || !UUID.test(fileId)) return missing;
-  const file = await getFile(createAdminClient(), fileId);
-  if (!file || file.organizationId !== me.organization_id || file.status === "deleting") return missing;
-
-  // Their own upload that isn't attached yet (the preview while writing).
-  const ownDraft = file.uploadedBy === me.id && file.status !== "attached";
-  if (!ownDraft) {
-    const owner = fileOwner(file.ownerType);
-    if (!owner || !file.ownerId || file.status !== "attached") return missing;
-    if (!(await owner.canRead(me, file.ownerId))) return missing;
-  }
-  const url = linkToOpen(file);
+  if (!UUID.test(fileId)) return missing;
+  const url = await linkForViewer(await getCurrentProfile(), fileId);
   return url ? { ok: true, url } : missing;
 }
 
-/** Removes a file: its uploader, or anyone who may change what it belongs to. */
+/** Removes a file: its uploader, or anyone who manages what it belongs to. */
 export async function removeFile(fileId: string): Promise<{ ok: boolean; error?: string }> {
   const me = await getCurrentProfile();
   const refused = { ok: false, error: "You can't remove that file." };
@@ -79,9 +83,11 @@ export async function removeFile(fileId: string): Promise<{ ok: boolean; error?:
   const admin = createAdminClient();
   const file = await getFile(admin, fileId);
   if (!file || file.organizationId !== me.organization_id) return refused;
-  if (file.uploadedBy !== me.id) {
+  // Their own upload that isn't attached yet can always be taken back.
+  // Once attached, only someone who manages what it belongs to removes it.
+  if (file.uploadedBy !== me.id || file.status === "attached") {
     const owner = fileOwner(file.ownerType);
-    if (!owner || !file.ownerId || !(await owner.canAttach(me, file.ownerId))) return refused;
+    if (!owner || !file.ownerId || !(await owner.canManage(me, file.ownerId))) return refused;
   }
   await removeFiles(admin, [fileId]);
   return { ok: true };

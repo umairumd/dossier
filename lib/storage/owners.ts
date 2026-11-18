@@ -1,3 +1,8 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { getPostingRights } from "@/lib/notices/server";
+import { MAX_STAFF_DOCUMENTS } from "./rules";
+import { getTaskRights, canEditTask, type TaskRow } from "@/lib/tasks/rights";
 import type { Profile } from "@/types/profile";
 
 // What files can belong to, and who decides.
@@ -17,10 +22,11 @@ import type { Profile } from "@/types/profile";
 
 export type FileOwnerType =
   | "task"
-  | "task_comment"
   | "report"
   | "notice"
-  | "handbook_doc";
+  | "handbook_doc"
+  | "staff_document";
+
 
 export interface FileOwner {
   /** Most files one item may have. */
@@ -30,12 +36,99 @@ export interface FileOwner {
    * being written (a new comment): answer for "may they create one at all".
    */
   canAttach: (me: Profile, ownerId: string | null) => Promise<boolean>;
-  /** May this person open a file that belongs to this item? */
-  canRead: (me: Profile, ownerId: string) => Promise<boolean>;
+  /** Set when only pictures are taken. */
+  only?: "images";
+  /**
+   * May this person open a file that belongs to this item? `ownerId` is null
+   * only for kinds that keep files without an item (handbook pictures).
+   */
+  canRead: (me: Profile, ownerId: string | null) => Promise<boolean>;
+  /** May this person remove a file someone else added to this item? */
+  canManage: (me: Profile, ownerId: string) => Promise<boolean>;
 }
 
-/** Empty on purpose: the base is in place, nothing takes attachments yet. */
-export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {};
+/** The task as this person is allowed to see it (row level security decides), or null. */
+async function visibleTask(taskId: string): Promise<(TaskRow & { archived_at: string | null }) | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("tasks")
+    .select("id, organization_id, owner_id, created_by, department_id, archived_at")
+    .eq("id", taskId)
+    .maybeSingle();
+  return (data as (TaskRow & { archived_at: string | null }) | null) ?? null;
+}
+
+/**
+ * Staff documents: an active owner or admin, and a person in their own
+ * organization. Nobody else, including the person the documents are about.
+ */
+async function mayHandleStaffDocuments(me: Profile, profileId: string | null): Promise<boolean> {
+  if (!profileId || !me.is_active || (me.role !== "owner" && me.role !== "admin")) return false;
+  const { data } = await createAdminClient()
+    .from("profiles")
+    .select("organization_id")
+    .eq("id", profileId)
+    .maybeSingle();
+  return Boolean(data && data.organization_id === me.organization_id);
+}
+
+/** The notice as this person is allowed to see it (row level security decides), or null. */
+async function visibleNotice(noticeId: string): Promise<{ created_by: string | null } | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("notices").select("id, created_by").eq("id", noticeId).maybeSingle();
+  return (data as { created_by: string | null } | null) ?? null;
+}
+
+const isLeader = (me: Profile) => me.is_active && (me.role === "owner" || me.role === "admin");
+
+export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
+  // Announcements and personal notices: files are added while writing one,
+  // by anyone who may post, and opened by whoever can see the notice.
+  notice: {
+    maxFiles: 5,
+    canAttach: async (me, noticeId) => {
+      if (noticeId) return false;
+      const rights = await getPostingRights(me);
+      return rights.all || rights.departmentIds.length > 0 || rights.personIds.length > 0;
+    },
+    canRead: async (_me, noticeId) => Boolean(noticeId && (await visibleNotice(noticeId))),
+    canManage: async (me, noticeId) => {
+      if (isLeader(me)) return true;
+      return (await visibleNotice(noticeId))?.created_by === me.id;
+    },
+  },
+  // Handbook pictures: added by owners and admins in the editor. Anyone in
+  // the organization can load one; the page's text is what has an audience.
+  handbook_doc: {
+    maxFiles: 60,
+    only: "images",
+    canAttach: async (me) => isLeader(me),
+    canRead: async (me) => me.is_active,
+    canManage: async (me) => isLeader(me),
+  },
+  staff_document: {
+    maxFiles: MAX_STAFF_DOCUMENTS,
+    canAttach: mayHandleStaffDocuments,
+    canRead: mayHandleStaffDocuments,
+    canManage: mayHandleStaffDocuments,
+  },
+  // Tasks: like comments, anyone who can see a task can add a file to it
+  // and open its files. Files are added to a task that exists, not before.
+  task: {
+    maxFiles: 20,
+    canAttach: async (_me, taskId) => {
+      if (!taskId) return false;
+      const task = await visibleTask(taskId);
+      return Boolean(task && !task.archived_at);
+    },
+    canRead: async (_me, taskId) => Boolean(taskId && (await visibleTask(taskId))),
+    canManage: async (me, taskId) => {
+      const task = await visibleTask(taskId);
+      if (!task) return false;
+      return canEditTask(await getTaskRights(me), me.id, task);
+    },
+  },
+};
 
 export function fileOwner(type: string): FileOwner | null {
   return (FILE_OWNERS as Record<string, FileOwner | undefined>)[type] ?? null;

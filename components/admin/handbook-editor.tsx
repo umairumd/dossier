@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, HelpCircle, MoreHorizontal, Upload } from "lucide-react";
+import { Archive, HelpCircle, ImagePlus, MoreHorizontal, Upload } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -46,10 +46,12 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   archiveHandbookDoc,
   publishHandbookDoc,
+  keepHandbookImage,
   saveHandbookDraft,
   type HandbookDraftInput,
 } from "@/lib/actions/admin/handbook";
 import { matchesHandbookAudience, normaliseAudiences } from "@/lib/handbook/audience";
+import { uploadFile } from "@/lib/storage/client";
 import {
   HANDBOOK_KINDS,
   HANDBOOK_KIND_LABELS,
@@ -137,6 +139,8 @@ export function HandbookEditor({
   const [changeNote, setChangeNote] = useState("");
   const [smallFix, setSmallFix] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const pictureInput = useRef<HTMLInputElement>(null);
+  const [addingPicture, setAddingPicture] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const archive = () => {
     if (!doc) return;
@@ -257,6 +261,32 @@ export function HandbookEditor({
         router.refresh();
       }
     });
+  };
+
+  // A picture is uploaded, kept, and written into the text where the cursor
+  // is, as Markdown that points at the picture's stable address.
+  const addPicture = async (file: File | undefined) => {
+    if (!file) return;
+    setAddingPicture(true);
+    const uploaded = await uploadFile("handbook_doc", doc?.id ?? null, file);
+    const kept = uploaded.ok ? await keepHandbookImage(uploaded.file.id, doc?.id ?? null) : uploaded;
+    setAddingPicture(false);
+    if (!kept.ok) {
+      toast.error(kept.error);
+      return;
+    }
+    const label = file.name.replace(/\.[^.]+$/, "").replace(/[\[\]]/g, "");
+    const markdown = `![${label}](${kept.path})`;
+    const box = document.getElementById("handbook-body") as HTMLTextAreaElement | null;
+    setDraft((current) => {
+      const at = box ? box.selectionStart : current.draftMd.length;
+      const before = current.draftMd.slice(0, at);
+      const after = current.draftMd.slice(at);
+      const lead = before && !before.endsWith("\n\n") ? (before.endsWith("\n") ? "\n" : "\n\n") : "";
+      const tail = after && !after.startsWith("\n") ? "\n\n" : "";
+      return { ...current, draftMd: `${before}${lead}${markdown}${tail}${after}` };
+    });
+    toast.success("Picture added.");
   };
 
   const importFile = async (file: File | undefined) => {
@@ -398,6 +428,28 @@ export function HandbookEditor({
                     event.target.value = "";
                   }}
                 />
+                <input
+                  ref={pictureInput}
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.webp,.gif"
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden
+                  onChange={(event) => {
+                    void addPicture(event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={addingPicture}
+                  onClick={() => pictureInput.current?.click()}
+                >
+                  <ImagePlus className="size-3.5" />
+                  <span className="hidden sm:inline">{addingPicture ? "Uploading…" : "Add picture"}</span>
+                </Button>
                 <Button
                   type="button"
                   variant="outline"

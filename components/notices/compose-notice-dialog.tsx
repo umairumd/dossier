@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, BellOff, CalendarClock, CircleCheckBig, Pin, UserRound, Users, X } from "lucide-react";
+import { Bell, BellOff, CalendarClock, CircleCheckBig, Pin, UserRound, Users, X, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import {
   HandbookAudiencePicker,
@@ -16,7 +16,11 @@ import { AssigneePicker, PropertyChip } from "@/components/tasks/task-pickers";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { FileChips, type ChipFile } from "@/components/shared/file-chips";
+import { removeFile } from "@/lib/actions/files";
 import { postNotice } from "@/lib/actions/notices";
+import { uploadFile } from "@/lib/storage/client";
+import { ALLOWED_TYPES, MAX_NOTICE_FILES } from "@/lib/storage/rules";
 import { describeAudience, matchesHandbookAudience } from "@/lib/handbook/audience";
 import { shiftReportDate } from "@/lib/helpers/dates";
 import { cn } from "@/lib/utils";
@@ -117,6 +121,36 @@ export function ComposeNoticeDialog({
   const [pinnedUntil, setPinnedUntil] = useState("");
   const [endsAt, setEndsAt] = useState("");
   const [notify, setNotify] = useState(true);
+  const [files, setFiles] = useState<ChipFile[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  // Files upload as soon as they are picked and are tied to the notice when
+  // it is posted. One that is never posted is cleared within a day.
+  const addFiles = async (picked: File[]) => {
+    if (picked.length === 0) return;
+    if (files.length + picked.length > MAX_NOTICE_FILES) {
+      toast.error(`A notice can carry ${MAX_NOTICE_FILES} files.`);
+      return;
+    }
+    setUploading(true);
+    for (const file of picked) {
+      const result = await uploadFile("notice", null, file);
+      if (result.ok) {
+        const added = result.file;
+        setFiles((current) => [
+          ...current,
+          { id: added.id, name: added.name, contentType: added.contentType, sizeBytes: added.sizeBytes },
+        ]);
+      } else toast.error(`${file.name}: ${result.error}`);
+    }
+    setUploading(false);
+  };
+
+  const dropFile = (file: ChipFile) => {
+    setFiles((current) => current.filter((item) => item.id !== file.id));
+    void removeFile(file.id);
+  };
 
   const personal = kind === "personal";
   const reach = useMemo(
@@ -133,7 +167,8 @@ export function ComposeNoticeDialog({
   const audienceReady = data.restricted
     ? audiences.some((rule) => rule.kind === "department")
     : audiences.length > 0;
-  const canSubmit = Boolean(title.trim()) && (personal ? Boolean(targetId) : audienceReady) && !pending;
+  const canSubmit =
+    Boolean(title.trim()) && (personal ? Boolean(targetId) : audienceReady) && !pending && !uploading;
 
   const submit = () => {
     if (!canSubmit) return;
@@ -148,6 +183,7 @@ export function ComposeNoticeDialog({
         pinnedUntil: pinnedUntil || null,
         endsAt: endsAt || null,
         notify,
+        fileIds: files.map((file) => file.id),
       });
       if (!result.success) {
         toast.error(result.error);
@@ -160,6 +196,7 @@ export function ComposeNoticeDialog({
       );
       setTitle("");
       setBody("");
+      setFiles([]);
       setEditorKey((key) => key + 1);
       setPinnedUntil("");
       setEndsAt("");
@@ -325,6 +362,7 @@ export function ComposeNoticeDialog({
               </>
             ) : null}
           </div>
+          <FileChips files={files} onRemove={dropFile} />
           <p className="text-xs text-muted-foreground">
             {personal
               ? "They get an email, and it stays at the top of their Home until they tap “I understand”. Only they, their managers, owners and admins can see it."
@@ -335,6 +373,30 @@ export function ComposeNoticeDialog({
         </div>
 
         <div className="flex items-center gap-3 border-t border-line px-5 py-3">
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            accept={Object.values(ALLOWED_TYPES)
+              .flatMap((type) => type.extensions.map((extension) => `.${extension}`))
+              .join(",")}
+            className="hidden"
+            onChange={(event) => {
+              const picked = [...(event.target.files ?? [])];
+              event.target.value = "";
+              void addFiles(picked);
+            }}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={uploading || files.length >= MAX_NOTICE_FILES}
+            onClick={() => fileInput.current?.click()}
+          >
+            <Paperclip aria-hidden />
+            {uploading ? "Uploading…" : "Attach"}
+          </Button>
           <span className="ml-auto text-xs text-muted-foreground max-sm:hidden">Cmd+Enter to post</span>
           <Button onClick={submit} disabled={!canSubmit} className="max-sm:ml-auto">
             {pending ? "Posting…" : personal ? "Send" : "Post"}

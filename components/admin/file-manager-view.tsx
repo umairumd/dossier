@@ -555,6 +555,23 @@ export function FileManagerView({
             </ul>
           ) : null}
 
+          <p className="text-sm">
+            <span className="text-muted-foreground">Safety copy of your data: </span>
+            {manager.safetyCopy ? (
+              <>
+                {new Date(`${manager.safetyCopy.date}T00:00:00Z`).toLocaleDateString("en-US", {
+                  timeZone: "UTC",
+                  month: "short",
+                  day: "numeric",
+                })}{" "}
+                · {manager.safetyCopy.tables} tables · {formatBytes(manager.safetyCopy.bytes)}
+                {manager.safetyCopy.complete ? "" : " · incomplete"}
+              </>
+            ) : (
+              <span className="text-muted-foreground">none in the last few days</span>
+            )}
+          </p>
+
           <p className="text-xs leading-relaxed text-muted-foreground">
             One file can be up to {formatBytes(MAX_FILE_BYTES)}. Owners get an
             email at {Math.round(STORAGE_WARN_AT * 100)}% and{" "}

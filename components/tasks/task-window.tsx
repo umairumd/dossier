@@ -10,6 +10,7 @@ import { MemberAvatar } from "@/components/mascot/member-avatar";
 import { RichEditor } from "@/components/shared/rich-editor";
 import { RichText } from "@/components/shared/rich-text";
 import { StatusPill, StepsBar } from "@/components/tasks/task-bits";
+import { TaskFiles } from "@/components/tasks/task-files";
 import { fetchTask, getCachedTask, setCachedTask } from "@/components/tasks/task-cache";
 import {
   AssigneePicker,
@@ -42,10 +43,12 @@ import { PickerPopover } from "@/components/shared/picker";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   addTaskComment,
+  addTaskFiles,
   addTaskStep,
   archiveTask,
   claimTask,
   deleteTaskStep,
+  removeTaskFile,
   setTaskStatus,
   toggleTaskStep,
   updateTask,
@@ -783,6 +786,19 @@ export function TaskWindow({
                         </div>
                       )}
                     </section>
+
+                    <TaskFiles
+                      taskId={taskId}
+                      files={task.files ?? []}
+                      canAdd
+                      onAdded={(fileIds) => run(() => addTaskFiles(taskId, fileIds))}
+                      onRemove={(file) =>
+                        run(
+                          () => removeTaskFile(taskId, file.id),
+                          (current) => ({ ...current, files: (current.files ?? []).filter((item) => item.id !== file.id) }),
+                        )
+                      }
+                    />
 
                     <section className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-3">

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/helpers/activity-log";
 import { isValidDateString } from "@/lib/helpers/dates";
 import { notifyGrouped } from "@/lib/notifications/grouped";
+import { attachFiles, getFile, removeFiles } from "@/lib/storage/files";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -559,6 +560,68 @@ export async function addTaskComment(taskId: string, body: string): Promise<Resu
     `${author} commented on ${loaded.task.title}`,
     loaded.task.title,
   );
+  revalidateTasks();
+  return { success: true };
+}
+
+/**
+ * Ties files that were just uploaded to the task and notes it in the
+ * task's activity. Like comments, anyone who can see the task can add files.
+ */
+export async function addTaskFiles(taskId: string, fileIds: string[]): Promise<Result> {
+  const ctx = await context();
+  if (!ctx) return { success: false, error: "Not signed in." };
+  const ids = (Array.isArray(fileIds) ? fileIds : []).filter(isId).slice(0, 20);
+  if (ids.length === 0) return { success: false, error: "No files to add." };
+  const loaded = await loadTask(ctx, taskId);
+  if (!loaded) return { success: false, error: "Task not found." };
+  const supabase = await createClient();
+  const { data: visible } = await supabase.from("tasks").select("id").eq("id", taskId).maybeSingle();
+  if (!visible) return { success: false, error: "Task not found." };
+
+  // Only this person's own finished uploads for this task are taken.
+  const { data: mine } = await ctx.admin
+    .from("files")
+    .select("id, name")
+    .in("id", ids)
+    .eq("uploaded_by", ctx.me.id)
+    .eq("owner_type", "task")
+    .eq("owner_id", taskId)
+    .eq("status", "uploaded");
+  if (!mine || mine.length === 0) return { success: false, error: "Those files didn't finish uploading. Try again." };
+  await attachFiles(ctx.admin, {
+    fileIds: mine.map((file) => file.id as string),
+    ownerType: "task",
+    ownerId: taskId,
+    uploadedBy: ctx.me.id,
+    organizationId: ctx.orgId,
+  });
+  const names = mine.map((file) => file.name as string);
+  await addEvent(ctx, taskId, names.length === 1 ? `attached ${names[0]}` : `attached ${names.length} files`, {
+    event: "files_added",
+    names,
+  });
+  await touch(ctx, taskId, {});
+  revalidateTasks();
+  return { success: true };
+}
+
+/** Removes a file from a task: whoever added it, or anyone who can edit the task. */
+export async function removeTaskFile(taskId: string, fileId: string): Promise<Result> {
+  const ctx = await context();
+  if (!ctx) return { success: false, error: "Not signed in." };
+  if (!isId(fileId)) return { success: false, error: "File not found." };
+  const loaded = await loadTask(ctx, taskId);
+  if (!loaded) return { success: false, error: "Task not found." };
+  const file = await getFile(ctx.admin, fileId);
+  if (!file || file.organizationId !== ctx.orgId || file.ownerType !== "task" || file.ownerId !== taskId) {
+    return { success: false, error: "File not found." };
+  }
+  if (!loaded.edit && file.uploadedBy !== ctx.me.id) {
+    return { success: false, error: "You can't remove this file." };
+  }
+  await removeFiles(ctx.admin, [fileId]);
+  await addEvent(ctx, taskId, `removed ${file.name}`, { event: "file_removed", name: file.name });
   revalidateTasks();
   return { success: true };
 }

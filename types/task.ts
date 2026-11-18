@@ -75,8 +75,23 @@ export interface TaskUpdate {
   createdAt: string;
 }
 
+export interface TaskFile {
+  id: string;
+  name: string;
+  contentType: string;
+  sizeBytes: number;
+  /** Who added it; null when that person has left. */
+  addedBy: string | null;
+  createdAt: string;
+  /** Pictures only: a short-lived link to show it small. */
+  previewUrl: string | null;
+  /** The viewer added it, or manages the task. */
+  canRemove: boolean;
+}
+
 export interface TaskDetail extends TaskSummary {
   detailsMd: string;
+  files: TaskFile[];
   helpers: TaskPerson[];
   steps: TaskStep[];
   updates: TaskUpdate[];

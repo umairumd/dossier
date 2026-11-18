@@ -6,6 +6,13 @@ export type NoticeKind = "announcement" | "personal";
 export const NOTICE_EDIT_WINDOW_MS = 60 * 60 * 1000;
 
 /** A posted notice as the reader sees it. */
+export interface NoticeFile {
+  id: string;
+  name: string;
+  contentType: string;
+  sizeBytes: number;
+}
+
 export interface Notice {
   id: string;
   kind: NoticeKind;
@@ -25,6 +32,8 @@ export interface Notice {
   editedAt: string | null;
   archivedAt: string | null;
   audiences: HandbookAudience[];
+  /** Files posted with it. */
+  files?: NoticeFile[];
   /** The viewer's own state. */
   seenAt: string | null;
   dismissedAt: string | null;

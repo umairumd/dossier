@@ -182,10 +182,10 @@ export function fileKind(contentType: string): FileKind {
 /** What a file belongs to, in words. Unknown kinds still get a readable name. */
 export const OWNER_LABELS: Record<string, string> = {
   task: "Tasks",
-  task_comment: "Task comments",
   report: "Daily reports",
   notice: "Announcements",
   handbook_doc: "Handbook",
+  staff_document: "Staff documents",
 };
 
 export function ownerLabel(ownerType: string): string {
@@ -200,16 +200,17 @@ export function ownerLabel(ownerType: string): string {
 //   only files over a size   so the big ones go and the small ones stay
 //
 // At least one of the two must be set: "any age, any size" would be "delete
-// everything", and that is never one click. Handbook files are left alone by
-// every clean-up, because a handbook page is not dated work: its pictures
-// are needed for as long as the page is. They can still be removed by hand.
+// everything", and that is never one click. Handbook files and staff
+// documents are left alone by every clean-up, because they are not dated
+// work: a page needs its pictures, and a contract is kept, for as long as
+// the page or the person is there. They can still be removed by hand.
 
 /** "Keep the last ..." choices, in months. 0 means no age rule. */
 export const KEEP_MONTHS_OPTIONS = [1, 2, 3, 6, 12] as const;
 /** "Only files over ..." choices. 0 means any size. */
 export const MIN_SIZE_OPTIONS = [0, 1 * MB, 5 * MB] as const;
 /** Kinds of file a clean-up never touches. */
-export const KEPT_FROM_CLEANUP = ["handbook_doc"];
+export const KEPT_FROM_CLEANUP = ["handbook_doc", "staff_document"];
 /** Most files one clean-up run removes; the page says when more are left. */
 export const CLEANUP_RUN_LIMIT = 500;
 
@@ -257,4 +258,29 @@ export function cleanupRuleLabel(rule: CleanupRule): string {
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+// --- Staff documents ---------------------------------------------------------
+//
+// Contracts, IDs and the like, kept on a person's profile. Only owners and
+// admins can add, see, open or remove them: not the person's manager, and
+// not the person. They are stored as given (pictures are not shrunk, so a
+// scan stays readable), never removed by a clean-up, and deleted with the
+// person when the person is deleted for good.
+
+export const STAFF_DOCUMENT_LABELS = [
+  "Contract",
+  "Offer letter",
+  "ID",
+  "Certificate",
+  "Bank details",
+  "Other",
+] as const;
+
+export const MAX_STAFF_DOCUMENTS = 30;
+/** Files one announcement or notice can carry. */
+export const MAX_NOTICE_FILES = 5;
+
+export function isStaffDocumentLabel(value: unknown): value is (typeof STAFF_DOCUMENT_LABELS)[number] {
+  return typeof value === "string" && (STAFF_DOCUMENT_LABELS as readonly string[]).includes(value);
 }

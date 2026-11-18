@@ -19,6 +19,8 @@ import { EmployeeHeroClient } from "@/components/admin/employee-hero-client";
 import { getAwardedItems } from "@/lib/supabase/queries/admin/awards";
 import { EmployeeMonthCalendar } from "@/components/attendance/employee-month-calendar";
 import { ProfileNotices } from "@/components/notices/profile-notices";
+import { StaffDocumentsCard } from "@/components/admin/staff-documents-card";
+import { getStaffDocuments } from "@/lib/supabase/queries/admin/staff-documents";
 import { AssignmentsCard } from "./assignments-card";
 import { DetailsCard } from "./details-card";
 import { PersonalDetailsCard } from "@/components/personal/personal-details-card";
@@ -241,6 +243,12 @@ export async function AdminEmployeeProfile({
         </Suspense>
       ) : null}
 
+      {isOwnerOrAdmin ? (
+        <Suspense fallback={null}>
+          <StaffDocumentsSection profileId={employee.id} firstName={firstName} />
+        </Suspense>
+      ) : null}
+
       <Suspense fallback={<ProfileReportHistorySkeleton />}>
         <ProfileReportHistory
           authorId={employee.id}
@@ -255,4 +263,11 @@ export async function AdminEmployeeProfile({
       </Suspense>
     </div>
   );
+}
+
+// Contracts, IDs and the like. Hidden entirely until storage is connected.
+async function StaffDocumentsSection({ profileId, firstName }: { profileId: string; firstName: string }) {
+  const staff = await getStaffDocuments(profileId);
+  if (!staff.available) return null;
+  return <StaffDocumentsCard profileId={profileId} firstName={firstName} documents={staff.documents} />;
 }

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { requireAdminUser } from "@/lib/supabase/require-admin";
+import { latestSafetyCopy } from "@/lib/storage/backup";
 import { isStorageConfigured } from "@/lib/storage/r2";
 import { FILE_LIST_LIMIT, KEPT_FROM_CLEANUP, cleanupCutoff, orgLimitBytes, type CleanupRule } from "@/lib/storage/rules";
 
@@ -37,6 +38,8 @@ export interface FileManager {
   byMonth: MonthUsage[] | null;
   /** What "keep the last month" would remove: the clean-up the page opens on. */
   defaultCleanup: CleanupPreview | null;
+  /** The most recent nightly copy of the database, if one was made in the last few days. */
+  safetyCopy: { date: string; complete: boolean; tables: number; bytes: number } | null;
 }
 
 /** The clean-up the page opens on. */
@@ -84,11 +87,12 @@ export async function getFileManager(): Promise<FileManager> {
     truncated: false,
     byMonth: null,
     defaultCleanup: null,
+    safetyCopy: null,
   };
   if (!me?.organization_id) return empty;
 
   const admin = createAdminClient();
-  const [{ data: used, error: usedError }, { data: rows, error }, months, defaultCleanup] = await Promise.all([
+  const [{ data: used, error: usedError }, { data: rows, error }, months, defaultCleanup, copy] = await Promise.all([
     admin.rpc("storage_used_bytes", { p_organization_id: me.organization_id }),
     admin
       .from("files")
@@ -99,6 +103,7 @@ export async function getFileManager(): Promise<FileManager> {
       .limit(FILE_LIST_LIMIT + 1),
     admin.rpc("storage_by_month", { p_organization_id: me.organization_id }),
     previewCleanup(admin, me.organization_id, DEFAULT_CLEANUP),
+    latestSafetyCopy(),
   ]);
   if (error || usedError) return empty;
 
@@ -129,6 +134,9 @@ export async function getFileManager(): Promise<FileManager> {
     })),
     truncated: (rows ?? []).length > FILE_LIST_LIMIT,
     defaultCleanup,
+    safetyCopy: copy
+      ? { date: copy.date, complete: copy.complete, tables: copy.tables.length, bytes: copy.totalBytes }
+      : null,
     byMonth: months.error
       ? null
       : ((months.data ?? []) as { month: string; file_count: number; total_bytes: number }[]).map((row) => ({

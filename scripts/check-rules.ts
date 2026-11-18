@@ -14,12 +14,14 @@ import { isJoinDay, reportingStart } from "../lib/reports/join-day";
 import { memberReportStatus } from "../lib/reports/submission-status";
 import {
   MAX_FILE_BYTES,
+  KEPT_FROM_CLEANUP,
   checkCleanupRule,
   checkUpload,
   cleanupCutoff,
   cleanupRuleLabel,
   fileKind,
   fitsUnderLimit,
+  isStaffDocumentLabel,
   objectKey,
   orgLimitBytes,
   ownerLabel,
@@ -481,7 +483,10 @@ assert.equal(percentUsed(limit * 2, limit), 100, "never shown above 100%");
 assert.equal(fileKind("image/webp"), "image");
 assert.equal(fileKind("text/csv"), "sheet");
 assert.equal(fileKind("application/msword"), "document");
-assert.equal(ownerLabel("task_comment"), "Task comments");
+assert.equal(ownerLabel("handbook_doc"), "Handbook");
+assert.ok(KEPT_FROM_CLEANUP.includes("staff_document"), "a clean-up never removes contracts or IDs");
+assert.equal(isStaffDocumentLabel("Contract"), true);
+assert.equal(isStaffDocumentLabel("Anything"), false);
 assert.equal(ownerLabel("safety_copy"), "Safety copy", "a new kind still reads as words");
 
 // Free up space: a clean-up always has a rule, and never means "everything".

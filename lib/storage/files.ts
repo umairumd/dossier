@@ -6,6 +6,7 @@ import {
   UPLOADS_PER_HOUR,
   checkUpload,
   fitsUnderLimit,
+  isImageType,
   objectKey,
   orgLimitBytes,
   refusalMessage,
@@ -218,6 +219,28 @@ export async function listFilesFor(
     grouped.set(row.owner_id as string, list);
   }
   return grouped;
+}
+
+/**
+ * Short-lived links to show pictures small, by file id. Only pictures get
+ * one. The caller has checked the person may see what the files belong to.
+ */
+export async function previewLinksFor(admin: AdminClient, files: StoredFile[]): Promise<Map<string, string>> {
+  const links = new Map<string, string>();
+  const pictures = files.filter((file) => isImageType(file.contentType));
+  if (pictures.length === 0) return links;
+  const { data } = await admin
+    .from("files")
+    .select("id, object_key, name, content_type")
+    .in("id", pictures.map((file) => file.id));
+  for (const row of data ?? []) {
+    const url = downloadLink(row.object_key as string, {
+      name: row.name as string,
+      contentType: row.content_type as string,
+    });
+    if (url) links.set(row.id as string, url);
+  }
+  return links;
 }
 
 /** One file with what is needed to decide who may open it. */

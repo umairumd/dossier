@@ -57,7 +57,9 @@ export function EmployeeHeroClient({
           departmentNames={employee.department_names}
           roleBadge={getRoleLabel(employee.role)}
           notes={[
-            employee.status === "invited" ? "Invited, hasn't signed in yet" : null,
+            employee.status === "invited"
+              ? "Invited, hasn't signed in yet"
+              : null,
             employee.status === "disabled" ? "Deactivated" : null,
             employee.status === "archived" ? "Archived" : null,
             employee.is_reporting ? null : "Not in daily reports",
@@ -66,9 +68,15 @@ export function EmployeeHeroClient({
         />
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:ml-auto">
+      {/* On a phone the row spans the width: every button sits on the right. */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-end sm:ml-auto">
         {awarded && !isSelf && (
-          <AwardItemDialog employeeId={employee.id} name={name} avatar={avatar} awarded={awarded} />
+          <AwardItemDialog
+            employeeId={employee.id}
+            name={name}
+            avatar={avatar}
+            awarded={awarded}
+          />
         )}
         {exportRecord && (
           <ExportRecordDialog
@@ -80,18 +88,20 @@ export function EmployeeHeroClient({
             today={exportRecord.today}
           />
         )}
-        <EmployeeActionsMenu
-          employee={employee}
-          isSelf={isSelf}
-          departments={departments}
-          candidates={candidates}
-          redirectOnDelete="/employees"
-          templates={templates}
-          currentTemplateSource={currentTemplateSource}
-          currentTemplateSourceName={currentTemplateSourceName}
-          hideAssignments={true}
-          separateEditButton
-        />
+        <div>
+          <EmployeeActionsMenu
+            employee={employee}
+            isSelf={isSelf}
+            departments={departments}
+            candidates={candidates}
+            redirectOnDelete="/employees"
+            templates={templates}
+            currentTemplateSource={currentTemplateSource}
+            currentTemplateSourceName={currentTemplateSourceName}
+            hideAssignments={true}
+            separateEditButton
+          />
+        </div>
       </div>
     </div>
   );

@@ -100,6 +100,15 @@ export async function deleteObject(objectKey: string): Promise<boolean> {
   return Boolean(response && (response.ok || response.status === 404));
 }
 
+/** Reads a small text object from the server. Null when it is not there. */
+export async function getObjectText(objectKey: string): Promise<string | null> {
+  const url = sign("GET", objectKey, 60);
+  if (!url) return null;
+  const response = await call(url, { method: "GET" });
+  if (!response?.ok) return null;
+  return response.text();
+}
+
 /** Writes an object from the server: saved exports, the nightly safety copy. */
 export async function putObject(objectKey: string, body: Uint8Array | string, contentType: string): Promise<boolean> {
   const url = sign("PUT", objectKey, 120, { headers: { "content-type": contentType } });

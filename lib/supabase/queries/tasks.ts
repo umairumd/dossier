@@ -2,9 +2,11 @@ import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
+import { listFilesFor, previewLinksFor } from "@/lib/storage/files";
 import { canEditTask, canWorkOnTask, getTaskRights } from "@/lib/tasks/rights";
 import type {
   TaskDetail,
+  TaskFile,
   TaskOpenTo,
   TaskPerson,
   TaskPriority,
@@ -245,7 +247,7 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail | null> 
   if (!me) return null;
   const supabase = await createClient();
   // Everything keyed by the task id goes out at once; RLS still decides.
-  const [{ data: row }, { data: helperRows }, { data: stepRows }, { data: updateRows }, rights] = await Promise.all([
+  const [{ data: row }, { data: helperRows }, { data: stepRows }, { data: updateRows }, rights, fileMap] = await Promise.all([
     supabase.from("tasks").select(`${TASK_SELECT}, details_md`).eq("id", taskId).maybeSingle(),
     supabase.from("task_helpers").select("profile_id").eq("task_id", taskId),
     supabase
@@ -260,14 +262,23 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail | null> 
       .order("created_at", { ascending: false })
       .limit(200),
     getTaskRights(me),
+    // Read with the service role; thrown away below unless the task itself is visible.
+    listFilesFor(createAdminClient(), "task", [taskId]),
   ]);
   if (!row) return null;
+  const storedFiles = fileMap.get(taskId) ?? [];
   const summaryPromise = summarise(supabase, [row as TaskRowFull]);
   const helperIds = (helperRows ?? []).map((h) => h.profile_id as string);
   const stepOwnerIds = (stepRows ?? []).flatMap((s) => (s.owner_id ? [s.owner_id as string] : []));
-  const [[summary], people] = await Promise.all([
+  const [[summary], previews, people] = await Promise.all([
     summaryPromise,
-    loadPeople([...helperIds, ...stepOwnerIds, ...(updateRows ?? []).map((u) => u.author_id as string | null)]),
+    previewLinksFor(createAdminClient(), storedFiles),
+    loadPeople([
+      ...helperIds,
+      ...stepOwnerIds,
+      ...(updateRows ?? []).map((u) => u.author_id as string | null),
+      ...storedFiles.map((file) => file.uploadedBy),
+    ]),
   ]);
   const taskRow = row as TaskRowFull;
   const edit = canEditTask(rights, me.id, taskRow);
@@ -297,9 +308,20 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail | null> 
     reportDate: update.report_date,
     createdAt: update.created_at,
   }));
+  const files: TaskFile[] = storedFiles.map((file) => ({
+    id: file.id,
+    name: file.name,
+    contentType: file.contentType,
+    sizeBytes: file.sizeBytes,
+    addedBy: file.uploadedBy ? (people.get(file.uploadedBy)?.name ?? null) : null,
+    createdAt: file.createdAt,
+    previewUrl: previews.get(file.id) ?? null,
+    canRemove: edit || file.uploadedBy === me.id,
+  }));
   return {
     ...summary,
     detailsMd: (row as { details_md: string }).details_md,
+    files,
     helpers: helperIds.flatMap((id) => (people.get(id) ? [people.get(id)!] : [])),
     steps,
     updates,

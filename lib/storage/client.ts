@@ -38,8 +38,10 @@ export async function uploadFile(
   ownerType: FileOwnerType,
   ownerId: string | null,
   original: File,
+  /** `keepOriginal`: store pictures as given (scans of documents must stay readable). */
+  options: { keepOriginal?: boolean } = {},
 ): Promise<{ ok: true; file: StoredFile } | { ok: false; error: string }> {
-  const file = isImageType(original.type) ? await shrinkImage(original) : original;
+  const file = isImageType(original.type) && !options.keepOriginal ? await shrinkImage(original) : original;
   // The same check the server makes, first, so a wrong file fails at once.
   const refusal = checkUpload({ name: file.name, contentType: file.type, sizeBytes: file.size });
   if (refusal) return { ok: false, error: refusalMessage(refusal) };

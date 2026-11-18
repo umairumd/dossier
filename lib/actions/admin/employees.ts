@@ -1,5 +1,6 @@
 "use server";
 
+import { deleteFilesFor } from "@/lib/storage/files";
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/lib/notifications/create";
 import { createClient } from "@/lib/supabase/server";
@@ -803,6 +804,9 @@ export async function permanentlyDeleteEmployee(
   if (error) {
     return { success: false, error: "Failed to permanently delete employee." };
   }
+
+  // Their staff documents (contracts, IDs) go with them.
+  await deleteFilesFor(adminClient, "staff_document", [employeeId]);
 
   revalidatePath("/employees");
   revalidatePath("/admin/departments");

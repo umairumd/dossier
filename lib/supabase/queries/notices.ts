@@ -6,6 +6,7 @@ import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { resolveNoticeRules } from "@/lib/notices/rules";
+import { listFilesFor } from "@/lib/storage/files";
 import type { HandbookAudience } from "@/types/handbook";
 import type { Notice, NoticeKind, NoticeRuleKey, NoticeRuleSetting } from "@/types/notice";
 import type { Profile } from "@/types/profile";
@@ -36,7 +37,7 @@ async function hydrate(rows: NoticeRow[], viewerId: string): Promise<Notice[]> {
   const personIds = [
     ...new Set(rows.flatMap((row) => [row.created_by, row.target_profile_id]).filter(Boolean)),
   ] as string[];
-  const [{ data: audienceRows }, { data: receiptRows }, { data: names }] = await Promise.all([
+  const [{ data: audienceRows }, { data: receiptRows }, { data: names }, filesBy] = await Promise.all([
     supabase.from("notice_audiences").select("notice_id, kind, value").in("notice_id", ids),
     supabase
       .from("notice_receipts")
@@ -48,6 +49,8 @@ async function hydrate(rows: NoticeRow[], viewerId: string): Promise<Notice[]> {
     personIds.length
       ? createAdminClient().from("profiles").select("id, full_name, avatar").in("id", personIds)
       : Promise.resolve({ data: [] as { id: string; full_name: string; avatar: unknown }[] }),
+    // Files of notices RLS already let this viewer read.
+    listFilesFor(createAdminClient(), "notice", ids),
   ]);
   const audiencesBy = new Map<string, HandbookAudience[]>();
   for (const row of audienceRows ?? []) {
@@ -77,6 +80,12 @@ async function hydrate(rows: NoticeRow[], viewerId: string): Promise<Notice[]> {
       editedAt: row.edited_at,
       archivedAt: row.archived_at,
       audiences: audiencesBy.get(row.id) ?? [],
+      files: (filesBy.get(row.id) ?? []).map((file) => ({
+        id: file.id,
+        name: file.name,
+        contentType: file.contentType,
+        sizeBytes: file.sizeBytes,
+      })),
       seenAt: receipt?.seen_at ?? null,
       dismissedAt: receipt?.dismissed_at ?? null,
       acknowledgedAt: receipt?.acknowledged_at ?? null,

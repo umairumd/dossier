@@ -522,3 +522,38 @@ export async function updateAskMeAbout(
   revalidatePath("/handbook");
   return { success: true };
 }
+
+/**
+ * Keeps a picture that was just uploaded in the Handbook editor. It is
+ * marked as kept straight away, because a page is often saved long after
+ * the picture is added, and unkept uploads are cleared within a day.
+ */
+export async function keepHandbookImage(
+  fileId: string,
+  docId: string | null,
+): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
+  let userId: string;
+  try {
+    userId = (await requireAdminUser()).id;
+  } catch {
+    return { ok: false, error: "Only owners and admins can add pictures." };
+  }
+  const valid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!valid.test(fileId)) return { ok: false, error: "The picture didn't finish uploading. Try again." };
+  const { data, error } = await createAdminClient()
+    .from("files")
+    .update({
+      status: "attached",
+      attached_at: new Date().toISOString(),
+      owner_id: docId && valid.test(docId) ? docId : null,
+    })
+    .eq("id", fileId)
+    .eq("uploaded_by", userId)
+    .eq("owner_type", "handbook_doc")
+    .eq("status", "uploaded")
+    .select("id");
+  if (error || !data || data.length === 0) {
+    return { ok: false, error: "The picture didn't finish uploading. Try again." };
+  }
+  return { ok: true, path: `/api/files/${fileId}` };
+}

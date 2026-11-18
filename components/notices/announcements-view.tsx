@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
+import { FileChips } from "@/components/shared/file-chips";
 import { RichText } from "@/components/shared/rich-text";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
 import {
@@ -274,6 +275,7 @@ export function AnnouncementsView({
         <div className="flex max-w-[75ch] flex-col gap-1.5 md:pl-11">
           <h2 className="text-base font-semibold tracking-tight">{notice.title}</h2>
           {notice.bodyMd ? <RichText text={notice.bodyMd} className="text-foreground/85" /> : null}
+          <FileChips files={notice.files ?? []} className="pt-1" />
         </div>
 
         {stats && stats.total > 0 ? (
