@@ -12,6 +12,22 @@ import { emailEntry, errorEntry, linkEntry, sortEntries, type EmailLogRow } from
 import { extractOutline } from "../lib/handbook/format";
 import { isJoinDay, reportingStart } from "../lib/reports/join-day";
 import { memberReportStatus } from "../lib/reports/submission-status";
+import {
+  MAX_FILE_BYTES,
+  checkCleanupRule,
+  checkUpload,
+  cleanupCutoff,
+  cleanupRuleLabel,
+  fileKind,
+  fitsUnderLimit,
+  objectKey,
+  orgLimitBytes,
+  ownerLabel,
+  percentUsed,
+  safeFileName,
+  storageLevel,
+} from "../lib/storage/rules";
+import { presignUrl } from "../lib/storage/sigv4";
 import { RESET_REQUESTS_PER_HOUR, canRequestReset, resetState } from "../lib/resets/state";
 
 // The rules that decide who sees what and how people are counted. These run
@@ -416,5 +432,92 @@ assert.equal(
   2,
   "two headings with the same words get different ids",
 );
+
+// --- File storage ------------------------------------------------------------
+
+const upload = (over: Partial<Parameters<typeof checkUpload>[0]> = {}) =>
+  checkUpload({ name: "brief.pdf", contentType: "application/pdf", sizeBytes: 200_000, ...over });
+assert.equal(upload(), null);
+assert.equal(upload({ sizeBytes: MAX_FILE_BYTES + 1 }), "too_big");
+assert.equal(upload({ sizeBytes: 0 }), "empty");
+assert.equal(upload({ name: "clip.mp4", contentType: "video/mp4" }), "type", "no video");
+assert.equal(upload({ name: "page.html", contentType: "text/html" }), "type", "nothing a browser would run");
+assert.equal(upload({ name: "logo.svg", contentType: "image/svg+xml" }), "type", "SVG can carry scripts");
+assert.equal(
+  upload({ name: "setup.exe", contentType: "image/png" }),
+  "extension",
+  "a program cannot be passed off as a picture",
+);
+assert.equal(upload({ name: "Photo.JPG", contentType: "image/jpeg" }), null, "extensions are not case sensitive");
+
+assert.equal(safeFileName("Q3 report (final).pdf"), "Q3-report-final.pdf");
+assert.equal(safeFileName("../../etc/passwd"), "passwd", "a name cannot climb out of its folder");
+assert.equal(safeFileName("  .pdf"), "file.pdf");
+assert.ok(safeFileName(`${"a".repeat(300)}.docx`).length <= 80);
+
+const key = objectKey({
+  organizationId: "org-1",
+  ownerType: "task",
+  fileId: "file-1",
+  name: "My brief.pdf",
+  now: new Date("2026-11-20T12:00:00Z"),
+});
+assert.equal(key, "org/org-1/task/2026/11/file-1/My-brief.pdf", "files are grouped by organization, kind and month");
+
+assert.equal(orgLimitBytes(undefined), 9 * 1024 ** 3, "9 GB unless set: 1 GB under R2's free 10 GB");
+assert.equal(orgLimitBytes("2"), 2 * 1024 ** 3);
+assert.equal(orgLimitBytes("nonsense"), 9 * 1024 ** 3);
+assert.equal(fitsUnderLimit(4.9 * 1024 ** 3, 200 * 1024 ** 2, 5 * 1024 ** 3), false, "uploads stop at the limit");
+assert.equal(fitsUnderLimit(1 * 1024 ** 3, 10 * 1024 ** 2, 5 * 1024 ** 3), true);
+
+// Running out of room: owners hear at 80% and 95%, uploads stop at 100%.
+const limit = 5 * 1024 ** 3;
+assert.equal(storageLevel(0.5 * limit, limit), "ok");
+assert.equal(storageLevel(0.8 * limit, limit), "warning", "the first notice is at 80%");
+assert.equal(storageLevel(0.95 * limit, limit), "critical");
+assert.equal(storageLevel(limit, limit), "full");
+assert.equal(storageLevel(10, 0), "full", "no limit set means no room, not unlimited");
+assert.equal(percentUsed(limit * 2, limit), 100, "never shown above 100%");
+assert.equal(fileKind("image/webp"), "image");
+assert.equal(fileKind("text/csv"), "sheet");
+assert.equal(fileKind("application/msword"), "document");
+assert.equal(ownerLabel("task_comment"), "Task comments");
+assert.equal(ownerLabel("safety_copy"), "Safety copy", "a new kind still reads as words");
+
+// Free up space: a clean-up always has a rule, and never means "everything".
+assert.equal(checkCleanupRule({ keepMonths: 0, minBytes: 0 }), null, "no rule is not a clean-up");
+assert.deepEqual(checkCleanupRule({ keepMonths: 1, minBytes: 0 }), { keepMonths: 1, minBytes: 0 });
+assert.deepEqual(checkCleanupRule({ keepMonths: 0, minBytes: 5 * 1024 ** 2 }), { keepMonths: 0, minBytes: 5 * 1024 ** 2 });
+assert.equal(checkCleanupRule({ keepMonths: 7, minBytes: 0 }), null, "only the offered choices");
+assert.equal(checkCleanupRule({ keepMonths: "x", minBytes: 0 }), null);
+assert.equal(cleanupCutoff(0), null);
+assert.equal(cleanupCutoff(1, new Date("2026-11-19T10:00:00Z"))?.toISOString(), "2026-10-19T10:00:00.000Z");
+assert.equal(
+  cleanupCutoff(1, new Date("2026-03-31T10:00:00Z"))?.toISOString(),
+  "2026-02-28T10:00:00.000Z",
+  "a month back from the 31st is the end of the shorter month",
+);
+assert.equal(cleanupRuleLabel({ keepMonths: 3, minBytes: 5 * 1024 ** 2 }), "older than 3 months, larger than 5.0 MB");
+assert.equal(cleanupRuleLabel({ keepMonths: 1, minBytes: 0 }), "older than 1 month");
+assert.equal(cleanupCutoff(12, new Date("2026-11-19T10:00:00Z"))?.toISOString(), "2025-11-19T10:00:00.000Z");
+
+// AWS's own published example of a signed link: if this matches, the signing
+// is right, and R2 accepts the same signature.
+const signed = presignUrl(
+  { accessKeyId: "AKIAIOSFODNN7EXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" },
+  {
+    method: "GET",
+    host: "examplebucket.s3.amazonaws.com",
+    path: "/test.txt",
+    region: "us-east-1",
+    expiresSeconds: 86400,
+    now: new Date("2013-05-24T00:00:00Z"),
+  },
+);
+assert.ok(
+  signed.endsWith("X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404"),
+  "signed links match AWS's published example",
+);
+assert.ok(signed.includes("X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20130524%2Fus-east-1%2Fs3%2Faws4_request"));
 
 console.log("check-rules: ok");

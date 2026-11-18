@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-// Activity has two views for owners and admins: what people did, and what
-// the system did (emails, errors, sign-in links). Same look as the Tabs list.
-export function ActivityTabs({ current }: { current: "activity" | "system" }) {
+// Activity has three views for owners and admins: what people did, what the
+// system did (emails, errors, sign-in links), and the files it stores. Same
+// look as the Tabs list.
+export function ActivityTabs({ current }: { current: "activity" | "system" | "files" }) {
   const tabs = [
     { key: "activity" as const, label: "Activity", href: "/activity" },
     { key: "system" as const, label: "System log", href: "/activity/system" },
+    { key: "files" as const, label: "Files", href: "/activity/files" },
   ];
   return (
     <nav

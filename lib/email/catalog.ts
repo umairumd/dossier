@@ -164,6 +164,41 @@ export const EMAILS = {
     sample: { route: "/reports", method: "GET", routeType: "render", message: "Example failure", digest: "1234567890", day: "2026-11-20" },
   }),
 
+  /** File storage is nearly full. Goes to the owners, once a month per level. */
+  storage_warning: define<{
+    level: "warning" | "critical" | "full";
+    percent: number;
+    used: string;
+    limit: string;
+    /** YYYY-MM, so a level that is still true next month is mentioned again. */
+    month: string;
+  }>({
+    priority: "normal",
+    dedupeKey: ({ level, month }, recipient) => `storage_warning:${level}:${month}:${recipient}`,
+    build: ({ level, percent, used, limit }, { greeting, site, organization }) => {
+      const full = level === "full";
+      return {
+        subject: full ? "Dossier file storage is full" : `Dossier file storage is ${percent}% full`,
+        content: {
+          preview: full ? "New uploads are paused until space is freed." : `${used} of ${limit} is in use.`,
+          heading: full ? "File storage is full" : "File storage is filling up",
+          paragraphs: [
+            greeting,
+            `${organization ?? "Your organization"} is using ${used} of its ${limit} of file storage on Dossier.`,
+            full
+              ? "New uploads are paused. Everything already stored keeps working. Remove files you no longer need to make room."
+              : level === "critical"
+                ? "There is very little room left. When it runs out, new uploads stop until space is freed."
+                : "Nothing has stopped. This is an early notice so there is time to tidy up.",
+          ],
+          button: { label: "Open Files", url: `${site}/activity/files` },
+          note: "Nothing is deleted automatically. You get this at most once a month for each level.",
+        },
+      };
+    },
+    sample: { level: "warning", percent: 82, used: "7.4 GB", limit: "9 GB", month: "2026-11" },
+  }),
+
   /** `npm run email:test`: proves the sending domain and key work. */
   test: define<{ from: string }>({
     priority: "essential",

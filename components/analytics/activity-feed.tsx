@@ -382,6 +382,10 @@ const EVENT_LABELS: Record<
     lead: e.actor_name ?? "Someone",
     rest: ` finished ${entityName(e.entity_name, "a task")}`,
   }),
+  files_removed: (e) => ({
+    lead: e.actor_name ?? "Someone",
+    rest: ` removed ${e.entity_name ?? "files"} from storage`,
+  }),
 };
 
 export function getHref(entry: ActivityLogEntry): string | undefined {

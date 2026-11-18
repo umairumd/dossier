@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { warnAboutStorage } from "@/lib/storage/alerts";
+import { cleanUpStorage } from "@/lib/storage/files";
 import { sendTaskReminders } from "@/lib/tasks/reminders";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -21,7 +23,12 @@ async function handle(request: Request): Promise<NextResponse> {
   for (const org of orgs ?? []) {
     results.push(await sendTaskReminders(org.id));
   }
-  return NextResponse.json({ ok: true, results });
+  // The same nightly run tidies file storage: uploads nobody attached and
+  // deletes that could not reach the bucket. Does nothing until R2 is set up.
+  const storage = await cleanUpStorage(createAdminClient());
+  // After the tidy-up, so the owners are only told about space that is really in use.
+  const warned = await warnAboutStorage(createAdminClient(), (orgs ?? []).map((org) => org.id as string));
+  return NextResponse.json({ ok: true, results, storage, storageWarnings: warned });
 }
 
 export async function GET(request: Request) {

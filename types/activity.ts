@@ -32,7 +32,8 @@ export type ActivityEventType =
   | "notice_posted"
   | "notice_acknowledged"
   | "task_created"
-  | "task_completed";
+  | "task_completed"
+  | "files_removed";
 
 export interface ActivityLogEntry {
   id: string;

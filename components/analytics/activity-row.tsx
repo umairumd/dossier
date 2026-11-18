@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import {
   Award,
   Archive,
+  HardDrive,
   ArchiveRestore,
   BookOpen,
   Megaphone,
@@ -83,6 +84,7 @@ export const EVENT_ICON: Record<ActivityEventType, LucideIcon> = {
   notice_acknowledged: Megaphone,
   task_created: ListTodo,
   task_completed: CircleCheck,
+  files_removed: HardDrive,
 };
 
 export function eventCategory(type: ActivityEventType): ActivityCategory {

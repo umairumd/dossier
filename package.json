@@ -17,6 +17,7 @@
     "seed-demo:reset": "npx tsx scripts/seed-demo.ts --reset",
     "recovery": "npx tsx scripts/recovery-cli.ts",
     "email:test": "npx tsx scripts/send-test-email.ts",
+    "storage:test": "npx tsx scripts/storage-test.ts",
     "test-accounts": "npx tsx scripts/test-accounts.ts"
   },
   "dependencies": {

@@ -1,0 +1,110 @@
+import { DOWNLOAD_LINK_SECONDS, UPLOAD_LINK_SECONDS, isImageType, safeFileName } from "./rules";
+import { presignUrl, type SigningKeys } from "./sigv4";
+
+// The bucket. Server only: it reads the R2 keys. Everything else in the app
+// goes through lib/storage/files.ts and never touches this directly.
+//
+// Without the four R2_ settings the app works exactly as before: storage
+// reports "not set up" and nothing that needs it is offered.
+
+interface Bucket {
+  keys: SigningKeys;
+  host: string;
+  bucket: string;
+}
+
+function bucket(): Bucket | null {
+  const accountId = process.env.R2_ACCOUNT_ID?.trim();
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+  const name = process.env.R2_BUCKET?.trim();
+  if (!accountId || !accessKeyId || !secretAccessKey || !name) return null;
+  return { keys: { accessKeyId, secretAccessKey }, host: `${accountId}.r2.cloudflarestorage.com`, bucket: name };
+}
+
+/** True when the four R2_ settings are present. */
+export function isStorageConfigured(): boolean {
+  return bucket() !== null;
+}
+
+function sign(
+  method: "GET" | "PUT" | "HEAD" | "DELETE",
+  objectKey: string,
+  expiresSeconds: number,
+  extra: { query?: Record<string, string>; headers?: Record<string, string> } = {},
+): string | null {
+  const target = bucket();
+  if (!target) return null;
+  return presignUrl(target.keys, {
+    method,
+    host: target.host,
+    path: `/${target.bucket}/${objectKey}`,
+    region: "auto",
+    expiresSeconds,
+    ...extra,
+  });
+}
+
+/**
+ * A link the browser can PUT one file to. The content type is part of the
+ * signature, so the upload must be the type that was approved.
+ */
+export function uploadLink(objectKey: string, contentType: string): string | null {
+  return sign("PUT", objectKey, UPLOAD_LINK_SECONDS, { headers: { "content-type": contentType } });
+}
+
+/**
+ * A short-lived link to open one file. Pictures open in the browser;
+ * everything else downloads, so a document is never run by the page.
+ */
+export function downloadLink(objectKey: string, file: { name: string; contentType: string }): string | null {
+  const name = safeFileName(file.name);
+  const disposition = `${isImageType(file.contentType) ? "inline" : "attachment"}; filename="${name}"`;
+  return sign("GET", objectKey, DOWNLOAD_LINK_SECONDS, {
+    query: { "response-content-disposition": disposition, "response-content-type": file.contentType },
+  });
+}
+
+const TIMEOUT_MS = 15_000;
+
+async function call(url: string, init: RequestInit): Promise<Response | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal, cache: "no-store" });
+  } catch (error) {
+    console.error("[storage] Could not reach the bucket:", error);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The object's real size and type once it has arrived. Null when it is not there. */
+export async function headObject(objectKey: string): Promise<{ sizeBytes: number; contentType: string } | null> {
+  const url = sign("HEAD", objectKey, 60);
+  if (!url) return null;
+  const response = await call(url, { method: "HEAD" });
+  if (!response?.ok) return null;
+  return {
+    sizeBytes: Number.parseInt(response.headers.get("content-length") ?? "0", 10) || 0,
+    contentType: response.headers.get("content-type") ?? "",
+  };
+}
+
+/** Removes an object. True when it is gone (including when it was never there). */
+export async function deleteObject(objectKey: string): Promise<boolean> {
+  const url = sign("DELETE", objectKey, 60);
+  if (!url) return false;
+  const response = await call(url, { method: "DELETE" });
+  return Boolean(response && (response.ok || response.status === 404));
+}
+
+/** Writes an object from the server: saved exports, the nightly safety copy. */
+export async function putObject(objectKey: string, body: Uint8Array | string, contentType: string): Promise<boolean> {
+  const url = sign("PUT", objectKey, 120, { headers: { "content-type": contentType } });
+  if (!url) return false;
+  const response = await call(url, { method: "PUT", headers: { "content-type": contentType }, body: body as BodyInit });
+  if (response && !response.ok) console.error("[storage] The bucket refused a write:", response.status);
+  return Boolean(response?.ok);
+}

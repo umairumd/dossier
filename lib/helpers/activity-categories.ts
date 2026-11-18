@@ -50,6 +50,7 @@ export const EVENT_CATEGORY: Record<ActivityEventType, ActivityCategory> = {
   task_created: "reports",
   task_completed: "reports",
   org_settings_changed: "settings",
+  files_removed: "settings",
 };
 
 // Minimal colour per kind of activity: a faint tint on the icon chip and the
