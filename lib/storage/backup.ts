@@ -1,6 +1,11 @@
 import { gzipSync } from "node:zlib";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { deleteObject, getObjectText, isStorageConfigured, putObject } from "./r2";
+import {
+  deleteObject,
+  getObjectText,
+  isStorageConfigured,
+  putObject,
+} from "./r2";
 
 // The nightly safety copy: every table in the database, written to the
 // bucket as one compressed JSON file per table, under backups/<date>/.
@@ -33,7 +38,10 @@ export interface BackupManifest {
 const dayKey = (date: Date) => date.toISOString().slice(0, 10);
 const folder = (day: string) => `backups/${day}`;
 
-export async function runSafetyCopy(admin: AdminClient, now = new Date()): Promise<BackupManifest | null> {
+export async function runSafetyCopy(
+  admin: AdminClient,
+  now = new Date(),
+): Promise<BackupManifest | null> {
   if (!isStorageConfigured()) return null;
   try {
     const started = Date.now();
@@ -45,7 +53,13 @@ export async function runSafetyCopy(admin: AdminClient, now = new Date()): Promi
       .map((row) => row.table_name)
       .filter((name) => !SKIP_TABLES.has(name));
 
-    const manifest: BackupManifest = { date: day, finishedAt: "", complete: true, tables: [], totalBytes: 0 };
+    const manifest: BackupManifest = {
+      date: day,
+      finishedAt: "",
+      complete: true,
+      tables: [],
+      totalBytes: 0,
+    };
     for (const name of names) {
       if (Date.now() - started > TIME_BUDGET_MS) {
         manifest.complete = false;
@@ -70,23 +84,45 @@ export async function runSafetyCopy(admin: AdminClient, now = new Date()): Promi
         }
       }
       const body = gzipSync(JSON.stringify(rows));
-      if (await putObject(`${folder(day)}/${name}.json.gz`, body, "application/gzip")) {
-        manifest.tables.push({ name, rows: rows.length, bytes: body.byteLength });
+      if (
+        await putObject(
+          `${folder(day)}/${name}.json.gz`,
+          body,
+          "application/gzip",
+        )
+      ) {
+        manifest.tables.push({
+          name,
+          rows: rows.length,
+          bytes: body.byteLength,
+        });
         manifest.totalBytes += body.byteLength;
       } else {
         manifest.complete = false;
       }
     }
     manifest.finishedAt = new Date().toISOString();
-    await putObject(`${folder(day)}/manifest.json`, JSON.stringify(manifest, null, 2), "application/json");
+    await putObject(
+      `${folder(day)}/manifest.json`,
+      JSON.stringify(manifest, null, 2),
+      "application/json",
+    );
 
     // Copies past the keeping period go. A few days are swept each night so
     // a night the job did not run leaves nothing behind.
-    for (let age = BACKUP_KEEP_DAYS + 1; age <= BACKUP_KEEP_DAYS + 3; age += 1) {
+    for (
+      let age = BACKUP_KEEP_DAYS + 1;
+      age <= BACKUP_KEEP_DAYS + 3;
+      age += 1
+    ) {
       const old = dayKey(new Date(now.getTime() - age * 24 * 60 * 60 * 1000));
       const previous = await readManifest(old);
       if (!previous) continue;
-      await Promise.all(previous.tables.map((table) => deleteObject(`${folder(old)}/${table.name}.json.gz`)));
+      await Promise.all(
+        previous.tables.map((table) =>
+          deleteObject(`${folder(old)}/${table.name}.json.gz`),
+        ),
+      );
       await deleteObject(`${folder(old)}/manifest.json`);
     }
     return manifest;
@@ -107,10 +143,14 @@ async function readManifest(day: string): Promise<BackupManifest | null> {
 }
 
 /** The most recent safety copy from the last few days, for the Files page. */
-export async function latestSafetyCopy(now = new Date()): Promise<BackupManifest | null> {
+export async function latestSafetyCopy(
+  now = new Date(),
+): Promise<BackupManifest | null> {
   if (!isStorageConfigured()) return null;
   for (let age = 0; age <= 3; age += 1) {
-    const manifest = await readManifest(dayKey(new Date(now.getTime() - age * 24 * 60 * 60 * 1000)));
+    const manifest = await readManifest(
+      dayKey(new Date(now.getTime() - age * 24 * 60 * 60 * 1000)),
+    );
     if (manifest) return manifest;
   }
   return null;

@@ -12,7 +12,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { getFileLink } from "@/lib/actions/files";
+import { getFileLink, getFileLinks } from "@/lib/actions/files";
 import {
   DOCX_TYPE,
   DocxView,
@@ -36,6 +36,8 @@ export interface ViewerFile {
   name: string;
   contentType: string;
   sizeBytes: number;
+  /** A small preview of a picture, when the page already has one. */
+  previewUrl?: string | null;
 }
 
 export interface FileViewerState {
@@ -76,6 +78,66 @@ export function prefetchFileLink(
   resolve: ResolveLink = getFileLink,
 ) {
   void cachedLink(resolve, fileId, "view");
+}
+
+/** Small previews of pictures, by file id, as they become known. */
+const previews = new Map<string, string>();
+
+/**
+ * Links for every file a page shows, in one request, as soon as the files
+ * appear: by the time someone clicks, the link is already here.
+ */
+export function prefetchFileLinks(fileIds: string[]) {
+  const wanted = fileIds
+    .filter((id) => {
+      const hit = links.get(`${id}:view`);
+      return !hit || Date.now() - hit.at >= LINK_REUSE_MS;
+    })
+    .slice(0, 50);
+  if (wanted.length === 0) return;
+  const batch = getFileLinks(wanted).catch(
+    () => ({}) as Awaited<ReturnType<typeof getFileLinks>>,
+  );
+  const at = Date.now();
+  for (const id of wanted) {
+    links.set(`${id}:view`, {
+      at,
+      result: batch.then((found) => {
+        const entry = found[id];
+        if (!entry) {
+          links.delete(`${id}:view`);
+          return { ok: false as const, error: "That file isn't available." };
+        }
+        if (entry.previewUrl) previews.set(id, entry.previewUrl);
+        return { ok: true as const, url: entry.url };
+      }),
+    });
+  }
+}
+
+/** Starts loading the Word or spreadsheet reader as soon as such a file is on the page. */
+export function warmViewerFor(files: { contentType: string }[]) {
+  if (files.some((file) => file.contentType === DOCX_TYPE))
+    void import("docx-preview");
+  if (
+    files.some(
+      (file) =>
+        file.contentType === XLSX_TYPE || file.contentType === "text/csv",
+    )
+  ) {
+    void import("@/lib/storage/sheets");
+  }
+}
+
+/** Prepares a file so it opens instantly: its link, and for a picture the picture itself. */
+function prepare(file: ViewerFile, resolve: ResolveLink) {
+  if (kindOf(file.contentType) === "none") return;
+  void cachedLink(resolve, file.id, "view").then((result) => {
+    if (result.ok && isImageType(file.contentType)) {
+      const image = new Image();
+      image.src = result.url;
+    }
+  });
 }
 
 type Kind = "image" | "pdf" | "text" | "csv" | "docx" | "xlsx" | "none";
@@ -148,6 +210,16 @@ export function FileViewer({
       live = false;
     };
   }, [file, resolveLink]);
+
+  // Get the files either side ready while this one is looked at.
+  useEffect(() => {
+    if (!state || count < 2) return;
+    const timer = setTimeout(() => {
+      prepare(state.files[(state.index + 1) % count], resolveLink);
+      prepare(state.files[(state.index - 1 + count) % count], resolveLink);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [state, count, resolveLink]);
 
   const go = (step: number) => {
     if (!state || count < 2) return;
@@ -263,10 +335,20 @@ export function FileViewer({
                   </Button>
                 </div>
               ) : !current ? (
-                <Loader2
-                  className="size-5 animate-spin text-muted-foreground"
-                  aria-label="Loading"
-                />
+                kind === "image" &&
+                (file.previewUrl ?? previews.get(file.id)) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={(file.previewUrl ?? previews.get(file.id))!}
+                    alt=""
+                    className="max-h-full max-w-full object-contain blur-sm"
+                  />
+                ) : (
+                  <Loader2
+                    className="size-5 animate-spin text-muted-foreground"
+                    aria-label="Loading"
+                  />
+                )
               ) : current.error ? (
                 <p className="p-6 text-sm text-muted-foreground">
                   {current.error}
@@ -285,12 +367,11 @@ export function FileViewer({
                   onError={failed}
                 />
               ) : kind === "image" ? (
-                // A signed link to a private bucket: next/image cannot fetch it.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={current.url}
+                <ProgressiveImage
+                  key={file.id}
+                  src={current.url!}
+                  preview={file.previewUrl ?? previews.get(file.id) ?? null}
                   alt={file.name}
-                  className="max-h-full max-w-full object-contain"
                 />
               ) : kind === "pdf" ? (
                 <iframe
@@ -308,5 +389,48 @@ export function FileViewer({
         ) : null}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The small preview straight away, sharpened into the full picture as soon
+ * as it has loaded.
+ */
+function ProgressiveImage({
+  src,
+  preview,
+  alt,
+}: {
+  src: string;
+  preview: string | null;
+  alt: string;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <div className="relative flex size-full items-center justify-center">
+      {preview && !loaded ? (
+        // A signed link to a private bucket: next/image cannot fetch it.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={preview}
+          alt=""
+          aria-hidden
+          className="absolute max-h-full max-w-full object-contain blur-sm"
+        />
+      ) : null}
+      {!preview && !loaded ? (
+        <Loader2
+          className="absolute size-5 animate-spin text-muted-foreground"
+          aria-label="Loading"
+        />
+      ) : null}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        onLoad={() => setLoaded(true)}
+        className={`relative max-h-full max-w-full object-contain transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
+      />
+    </div>
   );
 }

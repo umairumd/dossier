@@ -16,6 +16,8 @@ import {
   objectKey,
   orgLimitBytes,
   refusalMessage,
+  MAX_PREVIEW_BYTES,
+  previewKey,
 } from "./rules";
 
 // File records (public.files) and their life. Server only (not a "use
@@ -39,10 +41,12 @@ export interface StoredFile {
   ownerType: string;
   ownerId: string | null;
   createdAt: string;
+  /** A small preview is stored beside the picture. */
+  hasPreview: boolean;
 }
 
 const COLUMNS =
-  "id, name, content_type, size_bytes, uploaded_by, owner_type, owner_id, created_at";
+  "id, name, content_type, size_bytes, uploaded_by, owner_type, owner_id, created_at, has_preview";
 
 type Row = {
   id: string;
@@ -53,6 +57,7 @@ type Row = {
   owner_type: string;
   owner_id: string | null;
   created_at: string;
+  has_preview?: boolean | null;
 };
 
 function toFile(row: Row): StoredFile {
@@ -65,6 +70,7 @@ function toFile(row: Row): StoredFile {
     ownerType: row.owner_type,
     ownerId: row.owner_id,
     createdAt: row.created_at,
+    hasPreview: Boolean(row.has_preview),
   };
 }
 
@@ -84,7 +90,13 @@ export async function getStorageUsage(
 }
 
 export type StartUploadResult =
-  | { ok: true; fileId: string; uploadUrl: string; contentType: string }
+  | {
+      ok: true;
+      fileId: string;
+      uploadUrl: string;
+      contentType: string;
+      previewUploadUrl: string | null;
+    }
   | { ok: false; error: string };
 
 export async function startUpload(
@@ -143,6 +155,10 @@ export async function startUpload(
   });
   const uploadUrl = uploadLink(key, input.contentType);
   if (!uploadUrl) return { ok: false, error: "Attachments aren't set up yet." };
+  // Pictures may also send a small preview, always WebP, to its own place.
+  const previewUploadUrl = isImageType(input.contentType)
+    ? uploadLink(previewKey(key), "image/webp")
+    : null;
 
   const { error } = await admin.from("files").insert({
     id: fileId,
@@ -160,7 +176,13 @@ export async function startUpload(
     console.error("[storage] Could not record the upload:", error.message);
     return { ok: false, error: "Couldn't start the upload. Try again." };
   }
-  return { ok: true, fileId, uploadUrl, contentType: input.contentType };
+  return {
+    ok: true,
+    fileId,
+    uploadUrl,
+    contentType: input.contentType,
+    previewUploadUrl,
+  };
 }
 
 /**
@@ -172,6 +194,8 @@ export async function finishUpload(
   admin: AdminClient,
   fileId: string,
   uploadedBy: string,
+  /** The browser says it also sent a small preview. */
+  withPreview = false,
 ): Promise<{ ok: true; file: StoredFile } | { ok: false; error: string }> {
   const { data: row } = await admin
     .from("files")
@@ -183,7 +207,18 @@ export async function finishUpload(
   if (row.status !== "pending")
     return { ok: true, file: toFile(row as unknown as Row) };
 
-  const arrived = await headObject(row.object_key as string);
+  const key = row.object_key as string;
+  const [arrived, preview] = await Promise.all([
+    headObject(key),
+    withPreview && isImageType(row.content_type as string)
+      ? headObject(previewKey(key))
+      : Promise.resolve(null),
+  ]);
+  // A preview that is missing or too big is simply not used.
+  const previewOk = Boolean(
+    preview && preview.sizeBytes > 0 && preview.sizeBytes <= MAX_PREVIEW_BYTES,
+  );
+  if (preview && !previewOk) await deleteObject(previewKey(key));
   if (!arrived || arrived.sizeBytes <= 0) {
     return { ok: false, error: "The file didn't finish uploading. Try again." };
   }
@@ -193,7 +228,11 @@ export async function finishUpload(
   }
   const { data: updated, error } = await admin
     .from("files")
-    .update({ status: "uploaded", size_bytes: arrived.sizeBytes })
+    .update({
+      status: "uploaded",
+      size_bytes: arrived.sizeBytes,
+      has_preview: previewOk,
+    })
     .eq("id", fileId)
     .select(COLUMNS)
     .single();
@@ -271,16 +310,22 @@ export async function previewLinksFor(
   if (pictures.length === 0) return links;
   const { data } = await admin
     .from("files")
-    .select("id, object_key, name, content_type")
+    .select("id, object_key, name, content_type, has_preview")
     .in(
       "id",
       pictures.map((file) => file.id),
     );
   for (const row of data ?? []) {
-    const url = downloadLink(row.object_key as string, {
-      name: row.name as string,
-      contentType: row.content_type as string,
-    });
+    // The small preview when there is one; the picture itself otherwise.
+    const url = row.has_preview
+      ? downloadLink(previewKey(row.object_key as string), {
+          name: "preview.webp",
+          contentType: "image/webp",
+        })
+      : downloadLink(row.object_key as string, {
+          name: row.name as string,
+          contentType: row.content_type as string,
+        });
     if (url) links.set(row.id as string, url);
   }
   return links;
@@ -335,8 +380,14 @@ export async function removeFiles(
   if (!isStorageConfigured()) return;
   const { data: rows } = await admin
     .from("files")
-    .select("id, object_key")
+    .select("id, object_key, has_preview")
     .in("id", fileIds);
+  // Previews go first; a preview left behind would only cost a few KB.
+  await Promise.all(
+    (rows ?? [])
+      .filter((row) => row.has_preview)
+      .map((row) => deleteObject(previewKey(row.object_key as string))),
+  );
   const gone: string[] = [];
   const stuck: string[] = [];
   await Promise.all(

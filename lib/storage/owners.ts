@@ -1,7 +1,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getPostingRights } from "@/lib/notices/server";
-import { MAX_REPORT_FILES, REPORT_FILES_FOR_EVERYONE } from "@/lib/reports/constants";
+import {
+  MAX_REPORT_FILES,
+  REPORT_FILES_FOR_EVERYONE,
+} from "@/lib/reports/constants";
 import { MAX_STAFF_DOCUMENTS } from "./rules";
 import { getTaskRights, canEditTask, type TaskRow } from "@/lib/tasks/rights";
 import type { Profile } from "@/types/profile";
@@ -22,12 +25,7 @@ import type { Profile } from "@/types/profile";
 // browser sends: the registry is the permission.
 
 export type FileOwnerType =
-  | "task"
-  | "report"
-  | "notice"
-  | "handbook_doc"
-  | "staff_document";
-
+  "task" | "report" | "notice" | "handbook_doc" | "staff_document";
 
 export interface FileOwner {
   /** Most files one item may have. */
@@ -49,11 +47,15 @@ export interface FileOwner {
 }
 
 /** The task as this person is allowed to see it (row level security decides), or null. */
-async function visibleTask(taskId: string): Promise<(TaskRow & { archived_at: string | null }) | null> {
+async function visibleTask(
+  taskId: string,
+): Promise<(TaskRow & { archived_at: string | null }) | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("tasks")
-    .select("id, organization_id, owner_id, created_by, department_id, archived_at")
+    .select(
+      "id, organization_id, owner_id, created_by, department_id, archived_at",
+    )
     .eq("id", taskId)
     .maybeSingle();
   return (data as (TaskRow & { archived_at: string | null }) | null) ?? null;
@@ -63,8 +65,16 @@ async function visibleTask(taskId: string): Promise<(TaskRow & { archived_at: st
  * Staff documents: an active owner or admin, and a person in their own
  * organization. Nobody else, including the person the documents are about.
  */
-async function mayHandleStaffDocuments(me: Profile, profileId: string | null): Promise<boolean> {
-  if (!profileId || !me.is_active || (me.role !== "owner" && me.role !== "admin")) return false;
+async function mayHandleStaffDocuments(
+  me: Profile,
+  profileId: string | null,
+): Promise<boolean> {
+  if (
+    !profileId ||
+    !me.is_active ||
+    (me.role !== "owner" && me.role !== "admin")
+  )
+    return false;
   const { data } = await createAdminClient()
     .from("profiles")
     .select("organization_id")
@@ -74,18 +84,31 @@ async function mayHandleStaffDocuments(me: Profile, profileId: string | null): P
 }
 
 /** The notice as this person is allowed to see it (row level security decides), or null. */
-async function visibleNotice(noticeId: string): Promise<{ created_by: string | null } | null> {
+async function visibleNotice(
+  noticeId: string,
+): Promise<{ created_by: string | null } | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("notices").select("id, created_by").eq("id", noticeId).maybeSingle();
+  const { data } = await supabase
+    .from("notices")
+    .select("id, created_by")
+    .eq("id", noticeId)
+    .maybeSingle();
   return (data as { created_by: string | null } | null) ?? null;
 }
 
-const isLeader = (me: Profile) => me.is_active && (me.role === "owner" || me.role === "admin");
+const isLeader = (me: Profile) =>
+  me.is_active && (me.role === "owner" || me.role === "admin");
 
 /** The report as this person is allowed to see it (row level security decides), or null. */
-async function visibleReport(reportId: string): Promise<{ author_id: string } | null> {
+async function visibleReport(
+  reportId: string,
+): Promise<{ author_id: string } | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("daily_reports").select("id, author_id").eq("id", reportId).maybeSingle();
+  const { data } = await supabase
+    .from("daily_reports")
+    .select("id, author_id")
+    .eq("id", reportId)
+    .maybeSingle();
   return (data as { author_id: string } | null) ?? null;
 }
 
@@ -100,7 +123,8 @@ export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
       if (!reportId) return me.is_active;
       return (await visibleReport(reportId))?.author_id === me.id;
     },
-    canRead: async (_me, reportId) => Boolean(reportId && (await visibleReport(reportId))),
+    canRead: async (_me, reportId) =>
+      Boolean(reportId && (await visibleReport(reportId))),
     canManage: async (me, reportId) => {
       if (isLeader(me)) return true;
       return (await visibleReport(reportId))?.author_id === me.id;
@@ -113,9 +137,14 @@ export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
     canAttach: async (me, noticeId) => {
       if (noticeId) return false;
       const rights = await getPostingRights(me);
-      return rights.all || rights.departmentIds.length > 0 || rights.personIds.length > 0;
+      return (
+        rights.all ||
+        rights.departmentIds.length > 0 ||
+        rights.personIds.length > 0
+      );
     },
-    canRead: async (_me, noticeId) => Boolean(noticeId && (await visibleNotice(noticeId))),
+    canRead: async (_me, noticeId) =>
+      Boolean(noticeId && (await visibleNotice(noticeId))),
     canManage: async (me, noticeId) => {
       if (isLeader(me)) return true;
       return (await visibleNotice(noticeId))?.created_by === me.id;
@@ -145,7 +174,8 @@ export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
       const task = await visibleTask(taskId);
       return Boolean(task && !task.archived_at);
     },
-    canRead: async (_me, taskId) => Boolean(taskId && (await visibleTask(taskId))),
+    canRead: async (_me, taskId) =>
+      Boolean(taskId && (await visibleTask(taskId))),
     canManage: async (me, taskId) => {
       const task = await visibleTask(taskId);
       if (!task) return false;

@@ -20,23 +20,48 @@ export const UPLOADS_PER_HOUR = 40;
 export const UNATTACHED_AFTER_HOURS = 24;
 /** How long an upload link works. */
 export const UPLOAD_LINK_SECONDS = 10 * 60;
-/** How long a link to open a file works. */
+/** How long a link to open a file works, at least. */
 export const DOWNLOAD_LINK_SECONDS = 5 * 60;
+/**
+ * Links to open a file are signed as of the start of a window of this
+ * length, so everyone asking for the same file in the same few minutes gets
+ * the same address, and the browser can reuse its copy instead of
+ * downloading the file again.
+ */
+export const LINK_WINDOW_SECONDS = 5 * 60;
+
+/** Pictures also get a small preview at upload: its longest side, and its largest size. */
+export const PREVIEW_EDGE = 400;
+export const MAX_PREVIEW_BYTES = 300 * 1024;
+
+/** Where a picture's small preview lives: beside the picture. */
+export function previewKey(objectKey: string): string {
+  return `${objectKey}.preview.webp`;
+}
 
 /**
  * The kinds of file people can attach: pictures, PDFs, Office documents and
  * plain text. No video or audio (they fill a bucket fastest), and nothing a
  * browser would run (HTML, SVG, scripts, archives, programs).
  */
-export const ALLOWED_TYPES: Record<string, { extensions: string[]; image?: boolean }> = {
+export const ALLOWED_TYPES: Record<
+  string,
+  { extensions: string[]; image?: boolean }
+> = {
   "image/png": { extensions: ["png"], image: true },
   "image/jpeg": { extensions: ["jpg", "jpeg"], image: true },
   "image/webp": { extensions: ["webp"], image: true },
   "image/gif": { extensions: ["gif"], image: true },
   "application/pdf": { extensions: ["pdf"] },
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": { extensions: ["docx"] },
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": { extensions: ["xlsx"] },
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation": { extensions: ["pptx"] },
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+    extensions: ["docx"],
+  },
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+    extensions: ["xlsx"],
+  },
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": {
+    extensions: ["pptx"],
+  },
   "application/msword": { extensions: ["doc"] },
   "application/vnd.ms-excel": { extensions: ["xls"] },
   "application/vnd.ms-powerpoint": { extensions: ["ppt"] },
@@ -54,7 +79,12 @@ export function isImageType(contentType: string): boolean {
  * page would mean sending them to an outside viewer.
  */
 export function isViewableType(contentType: string): boolean {
-  return isImageType(contentType) || contentType === "application/pdf" || contentType === "text/plain" || contentType === "text/csv";
+  return (
+    isImageType(contentType) ||
+    contentType === "application/pdf" ||
+    contentType === "text/plain" ||
+    contentType === "text/csv"
+  );
 }
 
 /**
@@ -63,14 +93,26 @@ export function isViewableType(contentType: string): boolean {
  */
 export function safeFileName(name: string): string {
   // Only the last part of a path: a name cannot point outside its folder.
-  const base = (name.normalize("NFKD").replace(/[^\x20-\x7e]/g, "").split(/[\\/]/).pop() ?? "").trim();
+  const base = (
+    name
+      .normalize("NFKD")
+      .replace(/[^\x20-\x7e]/g, "")
+      .split(/[\\/]/)
+      .pop() ?? ""
+  ).trim();
   const dot = base.lastIndexOf(".");
   const hasExtension = dot >= 0 && dot < base.length - 1;
   const stem = (hasExtension ? base.slice(0, dot) : base)
     .replace(/[^A-Za-z0-9._-]+/g, "-")
     .replace(/^[-.]+|[-.]+$/g, "")
     .slice(0, 70);
-  const extension = hasExtension ? base.slice(dot + 1).replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toLowerCase() : "";
+  const extension = hasExtension
+    ? base
+        .slice(dot + 1)
+        .replace(/[^A-Za-z0-9]/g, "")
+        .slice(0, 8)
+        .toLowerCase()
+    : "";
   return `${stem || "file"}${extension ? `.${extension}` : ""}`;
 }
 
@@ -80,7 +122,8 @@ const REFUSAL_COPY: Record<UploadRefusal, string> = {
   empty: "That file is empty.",
   too_big: `Files can be up to ${MAX_FILE_BYTES / MB} MB.`,
   type: "That kind of file can't be attached. Use an image, a PDF, a Word, Excel or PowerPoint file, or plain text.",
-  extension: "The file's name doesn't match what it is. Rename it and try again.",
+  extension:
+    "The file's name doesn't match what it is. Rename it and try again.",
   name: "Give the file a name.",
 };
 
@@ -89,14 +132,20 @@ export function refusalMessage(reason: UploadRefusal): string {
 }
 
 /** Null when the file may be uploaded; otherwise why not. */
-export function checkUpload(file: { name: string; contentType: string; sizeBytes: number }): UploadRefusal | null {
+export function checkUpload(file: {
+  name: string;
+  contentType: string;
+  sizeBytes: number;
+}): UploadRefusal | null {
   if (!file.name.trim()) return "name";
   if (!Number.isFinite(file.sizeBytes) || file.sizeBytes <= 0) return "empty";
   if (file.sizeBytes > MAX_FILE_BYTES) return "too_big";
   const allowed = ALLOWED_TYPES[file.contentType];
   if (!allowed) return "type";
   // A PDF must be called .pdf: stops a program being passed off as a picture.
-  const extension = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : "";
+  const extension = file.name.includes(".")
+    ? file.name.split(".").pop()!.toLowerCase()
+    : "";
   if (!allowed.extensions.includes(extension)) return "extension";
   return null;
 }
@@ -104,11 +153,17 @@ export function checkUpload(file: { name: string; contentType: string; sizeBytes
 /** The organization's limit in bytes, from STORAGE_ORG_LIMIT_GB or the default. */
 export function orgLimitBytes(setting: string | undefined): number {
   const parsed = Number.parseFloat(setting ?? "");
-  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * GB) : DEFAULT_ORG_LIMIT_BYTES;
+  return Number.isFinite(parsed) && parsed > 0
+    ? Math.round(parsed * GB)
+    : DEFAULT_ORG_LIMIT_BYTES;
 }
 
 /** True when another file of this size still fits under the organization's limit. */
-export function fitsUnderLimit(usedBytes: number, sizeBytes: number, limitBytes: number): boolean {
+export function fitsUnderLimit(
+  usedBytes: number,
+  sizeBytes: number,
+  limitBytes: number,
+): boolean {
   return usedBytes + sizeBytes <= limitBytes;
 }
 
@@ -131,8 +186,10 @@ export function objectKey(parts: {
 
 /** "3.2 MB", "840 KB". */
 export function formatBytes(bytes: number): string {
-  if (bytes >= GB) return `${(bytes / GB).toFixed(bytes >= 10 * GB ? 0 : 1)} GB`;
-  if (bytes >= MB) return `${(bytes / MB).toFixed(bytes >= 10 * MB ? 0 : 1)} MB`;
+  if (bytes >= GB)
+    return `${(bytes / GB).toFixed(bytes >= 10 * GB ? 0 : 1)} GB`;
+  if (bytes >= MB)
+    return `${(bytes / MB).toFixed(bytes >= 10 * MB ? 0 : 1)} MB`;
   if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${bytes} B`;
 }
@@ -162,7 +219,10 @@ export const FILE_LIST_LIMIT = 500;
 
 export type StorageLevel = "ok" | "warning" | "critical" | "full";
 
-export function storageLevel(usedBytes: number, limitBytes: number): StorageLevel {
+export function storageLevel(
+  usedBytes: number,
+  limitBytes: number,
+): StorageLevel {
   if (limitBytes <= 0) return "full";
   const share = usedBytes / limitBytes;
   if (share >= 1) return "full";
@@ -177,13 +237,23 @@ export function percentUsed(usedBytes: number, limitBytes: number): number {
   return Math.min(100, Math.max(0, Math.round((usedBytes / limitBytes) * 100)));
 }
 
-export type FileKind = "image" | "pdf" | "document" | "sheet" | "slides" | "text";
+export type FileKind =
+  "image" | "pdf" | "document" | "sheet" | "slides" | "text";
 
 export function fileKind(contentType: string): FileKind {
   if (contentType.startsWith("image/")) return "image";
   if (contentType === "application/pdf") return "pdf";
-  if (contentType.includes("spreadsheet") || contentType.includes("excel") || contentType === "text/csv") return "sheet";
-  if (contentType.includes("presentation") || contentType.includes("powerpoint")) return "slides";
+  if (
+    contentType.includes("spreadsheet") ||
+    contentType.includes("excel") ||
+    contentType === "text/csv"
+  )
+    return "sheet";
+  if (
+    contentType.includes("presentation") ||
+    contentType.includes("powerpoint")
+  )
+    return "slides";
   if (contentType.startsWith("text/")) return "text";
   return "document";
 }
@@ -198,7 +268,10 @@ export const OWNER_LABELS: Record<string, string> = {
 };
 
 export function ownerLabel(ownerType: string): string {
-  return OWNER_LABELS[ownerType] ?? ownerType.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
+  return (
+    OWNER_LABELS[ownerType] ??
+    ownerType.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase())
+  );
 }
 
 // --- Free up space -----------------------------------------------------------
@@ -231,10 +304,15 @@ export interface CleanupRule {
 }
 
 /** A rule the page offers, or null when it would be "everything" or is made up. */
-export function checkCleanupRule(rule: { keepMonths: unknown; minBytes: unknown }): CleanupRule | null {
+export function checkCleanupRule(rule: {
+  keepMonths: unknown;
+  minBytes: unknown;
+}): CleanupRule | null {
   const keepMonths = Number(rule.keepMonths);
   const minBytes = Number(rule.minBytes);
-  const monthsOk = keepMonths === 0 || (KEEP_MONTHS_OPTIONS as readonly number[]).includes(keepMonths);
+  const monthsOk =
+    keepMonths === 0 ||
+    (KEEP_MONTHS_OPTIONS as readonly number[]).includes(keepMonths);
   const sizeOk = (MIN_SIZE_OPTIONS as readonly number[]).includes(minBytes);
   if (!monthsOk || !sizeOk) return null;
   if (keepMonths === 0 && minBytes === 0) return null;
@@ -242,14 +320,19 @@ export function checkCleanupRule(rule: { keepMonths: unknown; minBytes: unknown 
 }
 
 /** Files uploaded before this moment are older than the months being kept. Null for no age rule. */
-export function cleanupCutoff(keepMonths: number, now = new Date()): Date | null {
+export function cleanupCutoff(
+  keepMonths: number,
+  now = new Date(),
+): Date | null {
   if (keepMonths <= 0) return null;
   const cutoff = new Date(now);
   const day = cutoff.getUTCDate();
   cutoff.setUTCDate(1);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - keepMonths);
   // Mar 31 minus one month is Feb 28, not Mar 3.
-  const lastDay = new Date(Date.UTC(cutoff.getUTCFullYear(), cutoff.getUTCMonth() + 1, 0)).getUTCDate();
+  const lastDay = new Date(
+    Date.UTC(cutoff.getUTCFullYear(), cutoff.getUTCMonth() + 1, 0),
+  ).getUTCDate();
   cutoff.setUTCDate(Math.min(day, lastDay));
   return cutoff;
 }
@@ -290,6 +373,11 @@ export const MAX_STAFF_DOCUMENTS = 30;
 /** Files one announcement or notice can carry. */
 export const MAX_NOTICE_FILES = 5;
 
-export function isStaffDocumentLabel(value: unknown): value is (typeof STAFF_DOCUMENT_LABELS)[number] {
-  return typeof value === "string" && (STAFF_DOCUMENT_LABELS as readonly string[]).includes(value);
+export function isStaffDocumentLabel(
+  value: unknown,
+): value is (typeof STAFF_DOCUMENT_LABELS)[number] {
+  return (
+    typeof value === "string" &&
+    (STAFF_DOCUMENT_LABELS as readonly string[]).includes(value)
+  );
 }

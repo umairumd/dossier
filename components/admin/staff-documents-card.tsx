@@ -1,8 +1,15 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Image as ImageIcon, Loader2, Lock, Upload, X } from "lucide-react";
+import {
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  Lock,
+  Upload,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -17,10 +24,27 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { addStaffDocuments, removeStaffDocument } from "@/lib/actions/admin/staff-documents";
-import { FileViewer, type FileViewerState } from "@/components/shared/file-viewer";
-import { UploadProgressList, useUploads } from "@/components/shared/upload-progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  addStaffDocuments,
+  removeStaffDocument,
+} from "@/lib/actions/admin/staff-documents";
+import {
+  FileViewer,
+  type FileViewerState,
+  prefetchFileLinks,
+  warmViewerFor,
+} from "@/components/shared/file-viewer";
+import {
+  UploadProgressList,
+  useUploads,
+} from "@/components/shared/upload-progress";
 import {
   ALLOWED_TYPES,
   MAX_FILE_BYTES,
@@ -60,11 +84,15 @@ export function StaffDocumentsCard({
   const add = async (picked: File[]) => {
     if (picked.length === 0) return;
     if (picked.length > room) {
-      toast.error(`A profile can hold ${MAX_STAFF_DOCUMENTS} documents. Remove one to add another.`);
+      toast.error(
+        `A profile can hold ${MAX_STAFF_DOCUMENTS} documents. Remove one to add another.`,
+      );
       return;
     }
     // Stored as given: a scan that has been shrunk may not be readable.
-    const outcomes = await uploads.run("staff_document", profileId, picked, { keepOriginal: true });
+    const outcomes = await uploads.run("staff_document", profileId, picked, {
+      keepOriginal: true,
+    });
     const done: string[] = [];
     for (const outcome of outcomes) {
       if (outcome.ok) done.push(outcome.stored.id);
@@ -72,13 +100,27 @@ export function StaffDocumentsCard({
     }
     if (done.length > 0) {
       const saved = await addStaffDocuments(profileId, done, label);
-      if (saved.ok) toast.success(done.length === 1 ? "Document added" : `${done.length} documents added`);
+      if (saved.ok)
+        toast.success(
+          done.length === 1
+            ? "Document added"
+            : `${done.length} documents added`,
+        );
       else toast.error(saved.error);
     }
     router.refresh();
   };
 
-  const open = (document: StaffDocument) => setViewing({ files: documents, index: documents.indexOf(document) });
+  const open = (document: StaffDocument) =>
+    setViewing({ files: documents, index: documents.indexOf(document) });
+
+  const ids = documents.map((document) => document.id).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    prefetchFileLinks(ids.split(","));
+    warmViewerFor(documents);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
 
   const remove = () =>
     startTransition(async () => {
@@ -120,8 +162,16 @@ export function StaffDocumentsCard({
               </SelectContent>
             </Select>
           </div>
-          <Button variant="outline" disabled={uploading || room <= 0} onClick={() => input.current?.click()}>
-            {uploading ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
+          <Button
+            variant="outline"
+            disabled={uploading || room <= 0}
+            onClick={() => input.current?.click()}
+          >
+            {uploading ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <Upload aria-hidden />
+            )}
             {uploading ? "Uploading…" : "Add document"}
           </Button>
           <input
@@ -142,15 +192,21 @@ export function StaffDocumentsCard({
 
         {documents.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No documents yet. Keep {firstName}&apos;s contract, ID and other papers here: PDFs, pictures or Office
-            files, up to {formatBytes(MAX_FILE_BYTES)} each. {firstName} can&apos;t see them.
+            No documents yet. Keep {firstName}&apos;s contract, ID and other
+            papers here: PDFs, pictures or Office files, up to{" "}
+            {formatBytes(MAX_FILE_BYTES)} each. {firstName} can&apos;t see them.
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
             {documents.map((document) => {
-              const Icon = isImageType(document.contentType) ? ImageIcon : FileText;
+              const Icon = isImageType(document.contentType)
+                ? ImageIcon
+                : FileText;
               return (
-                <li key={document.id} className="flex items-center gap-3 py-2.5">
+                <li
+                  key={document.id}
+                  className="flex items-center gap-3 py-2.5"
+                >
                   <button
                     type="button"
                     onClick={() => open(document)}
@@ -162,12 +218,16 @@ export function StaffDocumentsCard({
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-sm">{document.name}</span>
                       <span className="truncate text-xs text-muted-foreground">
-                        {formatBytes(document.sizeBytes)} · {document.addedBy ?? "Former employee"} ·{" "}
-                        {new Date(document.createdAt).toLocaleDateString("en-US", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })}
+                        {formatBytes(document.sizeBytes)} ·{" "}
+                        {document.addedBy ?? "Former employee"} ·{" "}
+                        {new Date(document.createdAt).toLocaleDateString(
+                          "en-US",
+                          {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          },
+                        )}
                       </span>
                     </span>
                   </button>
@@ -193,10 +253,15 @@ export function StaffDocumentsCard({
 
       <FileViewer state={viewing} onChange={setViewing} />
 
-      <AlertDialog open={removing !== null} onOpenChange={(open) => (open ? null : setRemoving(null))}>
+      <AlertDialog
+        open={removing !== null}
+        onOpenChange={(open) => (open ? null : setRemoving(null))}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove &quot;{removing?.name}&quot;?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Remove &quot;{removing?.name}&quot;?
+            </AlertDialogTitle>
             <AlertDialogDescription>
               The document is deleted for good. This can&apos;t be undone.
             </AlertDialogDescription>

@@ -157,6 +157,20 @@ Every file has a Download button. Links made for viewing open in the page
 (`inline`); links made for downloading save the file (`?download=1` on
 `/api/files/<id>`).
 
+What makes opening quick:
+
+- Links for every file on a page come in one request as soon as the files
+  appear (`getFileLinks`), and are reused for four minutes.
+- Links are signed as of the start of a five-minute window, so the address
+  stays the same and the browser keeps its copy (`LINK_WINDOW_SECONDS`).
+- The viewer prepares the next and previous file while one is open.
+- The Word and spreadsheet readers start loading when such a file appears.
+- Pictures get a small preview (400 px WebP, at most 300 KB) made in the
+  browser at upload and stored beside them (`<key>.preview.webp`,
+  `files.has_preview`). Lists and the viewer show it at once and sharpen to
+  the full picture. Previews are deleted with their picture and are not
+  counted against the limit. Needs migration `20261126000001_file_previews.sql`.
+
 Uploads show a progress bar per file (`components/shared/upload-progress.tsx`,
 `uploadFile(..., { onProgress })`).
 

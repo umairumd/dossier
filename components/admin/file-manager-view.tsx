@@ -16,6 +16,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import {
   FileViewer,
   type FileViewerState,
+  prefetchFileLink,
+  warmViewerFor,
 } from "@/components/shared/file-viewer";
 import {
   FilterSearchInput,
@@ -518,8 +520,10 @@ export function FileManagerView({
       return next;
     });
 
-  const open = (file: ManagedFile) =>
+  const open = (file: ManagedFile) => {
+    warmViewerFor([file]);
     setViewing({ files: visible, index: visible.indexOf(file) });
+  };
 
   const remove = () =>
     startRemoving(async () => {
@@ -741,6 +745,9 @@ export function FileManagerView({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => open(file)}
+                        onMouseEnter={() =>
+                          prefetchFileLink(file.id, openStoredFile)
+                        }
                         aria-label={`View ${file.name}`}
                         title="View"
                       >

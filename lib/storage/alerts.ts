@@ -11,7 +11,10 @@ import { formatBytes, percentUsed, storageLevel } from "./rules";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-export async function warnAboutStorage(admin: AdminClient, organizationIds: string[]): Promise<number> {
+export async function warnAboutStorage(
+  admin: AdminClient,
+  organizationIds: string[],
+): Promise<number> {
   if (!isStorageConfigured()) return 0;
   let warned = 0;
   for (const organizationId of organizationIds) {
@@ -31,7 +34,10 @@ export async function warnAboutStorage(admin: AdminClient, organizationIds: stri
 
       const result = await sendMailToPeople(
         "storage_warning",
-        owners.map((owner) => ({ id: owner.id as string, full_name: owner.full_name as string | null })),
+        owners.map((owner) => ({
+          id: owner.id as string,
+          full_name: owner.full_name as string | null,
+        })),
         {
           level,
           percent: percentUsed(usage.usedBytes, usage.limitBytes),

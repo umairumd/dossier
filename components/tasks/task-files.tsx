@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FileSpreadsheet,
   FileText,
@@ -16,6 +16,8 @@ import {
   FileViewer,
   prefetchFileLink,
   type FileViewerState,
+  prefetchFileLinks,
+  warmViewerFor,
 } from "@/components/shared/file-viewer";
 import {
   UploadProgressList,
@@ -89,6 +91,15 @@ export function TaskFiles({
 
   const open = (file: TaskFile) =>
     setViewing({ files, index: files.indexOf(file) });
+
+  // Links for every file, in one request, as soon as the task shows them.
+  const ids = files.map((file) => file.id).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    prefetchFileLinks(ids.split(","));
+    warmViewerFor(files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
 
   const busy = uploads.busy;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FileSpreadsheet,
   FileText,
@@ -13,6 +13,8 @@ import {
   FileViewer,
   prefetchFileLink,
   type FileViewerState,
+  prefetchFileLinks,
+  warmViewerFor,
 } from "@/components/shared/file-viewer";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +49,14 @@ export function FileChips({
   className?: string;
 }) {
   const [viewing, setViewing] = useState<FileViewerState | null>(null);
+  // Links for every file, in one request, as soon as they are on screen.
+  const ids = files.map((file) => file.id).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    prefetchFileLinks(ids.split(","));
+    warmViewerFor(files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
   if (files.length === 0) return null;
   return (
     <>

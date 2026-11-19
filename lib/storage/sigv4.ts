@@ -31,7 +31,10 @@ export interface PresignInput {
 
 /** RFC 3986 encoding, as the signature requires. */
 function encode(value: string): string {
-  return encodeURIComponent(value).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+  return encodeURIComponent(value).replace(
+    /[!'()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
 }
 
 function hmac(key: Buffer | string, value: string): Buffer {
@@ -40,7 +43,10 @@ function hmac(key: Buffer | string, value: string): Buffer {
 
 export function presignUrl(keys: SigningKeys, input: PresignInput): string {
   const now = input.now ?? new Date();
-  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); // 20130524T000000Z
+  const stamp = now
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, ""); // 20130524T000000Z
   const day = stamp.slice(0, 8);
   const scope = `${day}/${input.region}/s3/aws4_request`;
 
@@ -82,8 +88,13 @@ export function presignUrl(keys: SigningKeys, input: PresignInput): string {
     createHash("sha256").update(canonicalRequest).digest("hex"),
   ].join("\n");
 
-  const signingKey = hmac(hmac(hmac(hmac(`AWS4${keys.secretAccessKey}`, day), input.region), "s3"), "aws4_request");
-  const signature = createHmac("sha256", signingKey).update(stringToSign).digest("hex");
+  const signingKey = hmac(
+    hmac(hmac(hmac(`AWS4${keys.secretAccessKey}`, day), input.region), "s3"),
+    "aws4_request",
+  );
+  const signature = createHmac("sha256", signingKey)
+    .update(stringToSign)
+    .digest("hex");
 
   return `https://${input.host}${canonicalPath}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }

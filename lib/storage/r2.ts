@@ -1,4 +1,10 @@
-import { DOWNLOAD_LINK_SECONDS, UPLOAD_LINK_SECONDS, isViewableType, safeFileName } from "./rules";
+import {
+  DOWNLOAD_LINK_SECONDS,
+  LINK_WINDOW_SECONDS,
+  UPLOAD_LINK_SECONDS,
+  isViewableType,
+  safeFileName,
+} from "./rules";
 import { presignUrl, type SigningKeys } from "./sigv4";
 
 // The bucket. Server only: it reads the R2 keys. Everything else in the app
@@ -19,7 +25,11 @@ function bucket(): Bucket | null {
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
   const name = process.env.R2_BUCKET?.trim();
   if (!accountId || !accessKeyId || !secretAccessKey || !name) return null;
-  return { keys: { accessKeyId, secretAccessKey }, host: `${accountId}.r2.cloudflarestorage.com`, bucket: name };
+  return {
+    keys: { accessKeyId, secretAccessKey },
+    host: `${accountId}.r2.cloudflarestorage.com`,
+    bucket: name,
+  };
 }
 
 /** True when the four R2_ settings are present. */
@@ -31,7 +41,11 @@ function sign(
   method: "GET" | "PUT" | "HEAD" | "DELETE",
   objectKey: string,
   expiresSeconds: number,
-  extra: { query?: Record<string, string>; headers?: Record<string, string> } = {},
+  extra: {
+    query?: Record<string, string>;
+    headers?: Record<string, string>;
+    now?: Date;
+  } = {},
 ): string | null {
   const target = bucket();
   if (!target) return null;
@@ -49,8 +63,13 @@ function sign(
  * A link the browser can PUT one file to. The content type is part of the
  * signature, so the upload must be the type that was approved.
  */
-export function uploadLink(objectKey: string, contentType: string): string | null {
-  return sign("PUT", objectKey, UPLOAD_LINK_SECONDS, { headers: { "content-type": contentType } });
+export function uploadLink(
+  objectKey: string,
+  contentType: string,
+): string | null {
+  return sign("PUT", objectKey, UPLOAD_LINK_SECONDS, {
+    headers: { "content-type": contentType },
+  });
 }
 
 /**
@@ -70,8 +89,19 @@ export function downloadLink(
   const name = safeFileName(file.name);
   const inline = mode === "view" && isViewableType(file.contentType);
   const disposition = `${inline ? "inline" : "attachment"}; filename="${name}"`;
-  return sign("GET", objectKey, DOWNLOAD_LINK_SECONDS, {
-    query: { "response-content-disposition": disposition, "response-content-type": file.contentType },
+  // Signed as of the window's start, and valid for a full link's life after
+  // the window ends: the same address for everyone in the window, never one
+  // that expires in a moment.
+  const windowMs = LINK_WINDOW_SECONDS * 1000;
+  const start = new Date(Math.floor(Date.now() / windowMs) * windowMs);
+  return sign("GET", objectKey, DOWNLOAD_LINK_SECONDS + LINK_WINDOW_SECONDS, {
+    now: start,
+    query: {
+      "response-content-disposition": disposition,
+      "response-content-type": file.contentType,
+      // The browser may keep its copy while the link lasts.
+      "response-cache-control": `private, max-age=${DOWNLOAD_LINK_SECONDS}`,
+    },
   });
 }
 
@@ -81,7 +111,11 @@ async function call(url: string, init: RequestInit): Promise<Response | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    return await fetch(url, { ...init, signal: controller.signal, cache: "no-store" });
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+      cache: "no-store",
+    });
   } catch (error) {
     console.error("[storage] Could not reach the bucket:", error);
     return null;
@@ -91,13 +125,16 @@ async function call(url: string, init: RequestInit): Promise<Response | null> {
 }
 
 /** The object's real size and type once it has arrived. Null when it is not there. */
-export async function headObject(objectKey: string): Promise<{ sizeBytes: number; contentType: string } | null> {
+export async function headObject(
+  objectKey: string,
+): Promise<{ sizeBytes: number; contentType: string } | null> {
   const url = sign("HEAD", objectKey, 60);
   if (!url) return null;
   const response = await call(url, { method: "HEAD" });
   if (!response?.ok) return null;
   return {
-    sizeBytes: Number.parseInt(response.headers.get("content-length") ?? "0", 10) || 0,
+    sizeBytes:
+      Number.parseInt(response.headers.get("content-length") ?? "0", 10) || 0,
     contentType: response.headers.get("content-type") ?? "",
   };
 }
@@ -120,10 +157,21 @@ export async function getObjectText(objectKey: string): Promise<string | null> {
 }
 
 /** Writes an object from the server: saved exports, the nightly safety copy. */
-export async function putObject(objectKey: string, body: Uint8Array | string, contentType: string): Promise<boolean> {
-  const url = sign("PUT", objectKey, 120, { headers: { "content-type": contentType } });
+export async function putObject(
+  objectKey: string,
+  body: Uint8Array | string,
+  contentType: string,
+): Promise<boolean> {
+  const url = sign("PUT", objectKey, 120, {
+    headers: { "content-type": contentType },
+  });
   if (!url) return false;
-  const response = await call(url, { method: "PUT", headers: { "content-type": contentType }, body: body as BodyInit });
-  if (response && !response.ok) console.error("[storage] The bucket refused a write:", response.status);
+  const response = await call(url, {
+    method: "PUT",
+    headers: { "content-type": contentType },
+    body: body as BodyInit,
+  });
+  if (response && !response.ok)
+    console.error("[storage] The bucket refused a write:", response.status);
   return Boolean(response?.ok);
 }

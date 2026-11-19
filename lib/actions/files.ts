@@ -1,6 +1,10 @@
 "use server";
 
-import { linkForViewer } from "@/lib/storage/access";
+import {
+  linkForViewer,
+  linksForViewer,
+  type FileLinks,
+} from "@/lib/storage/access";
 import { fileOwner } from "@/lib/storage/owners";
 import { isImageType } from "@/lib/storage/rules";
 import {
@@ -27,7 +31,13 @@ export async function requestFileUpload(input: {
   contentType: string;
   sizeBytes: number;
 }): Promise<
-  | { ok: true; fileId: string; uploadUrl: string; contentType: string }
+  | {
+      ok: true;
+      fileId: string;
+      uploadUrl: string;
+      contentType: string;
+      previewUploadUrl: string | null;
+    }
   | { ok: false; error: string }
 > {
   const me = await getCurrentProfile();
@@ -80,11 +90,13 @@ export async function requestFileUpload(input: {
 
 export async function confirmFileUpload(
   fileId: string,
+  /** The browser also sent a small preview of the picture. */
+  withPreview = false,
 ): Promise<{ ok: true; file: StoredFile } | { ok: false; error: string }> {
   const me = await getCurrentProfile();
   if (!me || !UUID.test(fileId))
     return { ok: false, error: "That upload wasn't found." };
-  return finishUpload(createAdminClient(), fileId, me.id);
+  return finishUpload(createAdminClient(), fileId, me.id, withPreview === true);
 }
 
 /** A link to open one file, good for a few minutes. */
@@ -100,6 +112,16 @@ export async function getFileLink(
     mode === "download" ? "download" : "view",
   );
   return url ? { ok: true, url } : missing;
+}
+
+/** Viewing links for the files a page shows, in one request. */
+export async function getFileLinks(
+  fileIds: string[],
+): Promise<Record<string, FileLinks>> {
+  const ids = (Array.isArray(fileIds) ? fileIds : []).filter(
+    (id) => typeof id === "string" && UUID.test(id),
+  );
+  return linksForViewer(await getCurrentProfile(), ids);
 }
 
 /** Removes a file: its uploader, or anyone who manages what it belongs to. */
