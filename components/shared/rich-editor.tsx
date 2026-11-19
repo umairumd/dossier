@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import {
+  EditorContent,
+  useEditor,
+  useEditorState,
+  type Editor,
+} from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import HardBreak from "@tiptap/extension-hard-break";
@@ -44,7 +49,10 @@ const PlainHardBreak = HardBreak.extend({
         serialize(
           state: { write: (text: string) => void },
           node: { type: unknown },
-          parent: { childCount: number; child: (index: number) => { type: unknown } },
+          parent: {
+            childCount: number;
+            child: (index: number) => { type: unknown };
+          },
           index: number,
         ) {
           for (let i = index + 1; i < parent.childCount; i += 1) {
@@ -112,7 +120,11 @@ function applyLink(editor: Editor, raw: string) {
     editor
       .chain()
       .focus()
-      .insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] })
+      .insertContent({
+        type: "text",
+        text: href,
+        marks: [{ type: "link", attrs: { href } }],
+      })
       .insertContent(" ")
       .run();
     return true;
@@ -122,7 +134,9 @@ function applyLink(editor: Editor, raw: string) {
 }
 
 function LinkBar({ editor, onDone }: { editor: Editor; onDone: () => void }) {
-  const [url, setUrl] = useState((editor.getAttributes("link").href as string | undefined) ?? "");
+  const [url, setUrl] = useState(
+    (editor.getAttributes("link").href as string | undefined) ?? "",
+  );
   return (
     <form
       className="flex items-center gap-2 border-b border-line px-2 py-1.5"
@@ -159,7 +173,10 @@ function LinkBar({ editor, onDone }: { editor: Editor; onDone: () => void }) {
           Remove
         </button>
       ) : null}
-      <button type="submit" className="rounded-md bg-fill-active px-2 py-1 text-xs font-medium hover:bg-fill-hover">
+      <button
+        type="submit"
+        className="rounded-md bg-fill-active px-2 py-1 text-xs font-medium hover:bg-fill-hover"
+      >
         Apply
       </button>
     </form>
@@ -208,33 +225,65 @@ function Toolbar({
         hidden && "pointer-events-none opacity-0",
       )}
     >
-      <ToolButton label="Bold (Cmd+B)" active={state.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
+      <ToolButton
+        label="Bold (Cmd+B)"
+        active={state.bold}
+        onClick={() => editor.chain().focus().toggleBold().run()}
+      >
         <Bold />
       </ToolButton>
-      <ToolButton label="Italic (Cmd+I)" active={state.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
+      <ToolButton
+        label="Italic (Cmd+I)"
+        active={state.italic}
+        onClick={() => editor.chain().focus().toggleItalic().run()}
+      >
         <Italic />
       </ToolButton>
-      <ToolButton label="Strikethrough" active={state.strike} onClick={() => editor.chain().focus().toggleStrike().run()}>
+      <ToolButton
+        label="Strikethrough"
+        active={state.strike}
+        onClick={() => editor.chain().focus().toggleStrike().run()}
+      >
         <Strikethrough />
       </ToolButton>
       <Divider />
-      <ToolButton label="Bulleted list" active={state.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>
+      <ToolButton
+        label="Bulleted list"
+        active={state.bullet}
+        onClick={() => editor.chain().focus().toggleBulletList().run()}
+      >
         <List />
       </ToolButton>
-      <ToolButton label="Numbered list" active={state.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
+      <ToolButton
+        label="Numbered list"
+        active={state.ordered}
+        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+      >
         <ListOrdered />
       </ToolButton>
-      <ToolButton label="Checklist" active={state.task} onClick={() => editor.chain().focus().toggleTaskList().run()}>
+      <ToolButton
+        label="Checklist"
+        active={state.task}
+        onClick={() => editor.chain().focus().toggleTaskList().run()}
+      >
         <ListChecks />
       </ToolButton>
       <Divider />
       <ToolButton label="Link (Cmd+K)" active={state.link} onClick={onLink}>
         <Link2 />
       </ToolButton>
-      <ToolButton label="Quote" active={state.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
+      <ToolButton
+        label="Quote"
+        active={state.quote}
+        onClick={() => editor.chain().focus().toggleBlockquote().run()}
+      >
         <Quote />
       </ToolButton>
-      <ToolButton label="Code" active={state.code} onClick={() => editor.chain().focus().toggleCode().run()}>
+      <ToolButton
+        label="Code"
+        active={state.code}
+        onClick={() => editor.chain().focus().toggleCode().run()}
+      >
         <Code2 />
       </ToolButton>
     </div>
@@ -292,13 +341,23 @@ export function RichEditor({
       StarterKit.configure({
         hardBreak: false,
         heading: { levels: [2, 3] },
-        link: { openOnClick: false, autolink: true, linkOnPaste: true, defaultProtocol: "https" },
+        link: {
+          openOnClick: false,
+          autolink: true,
+          linkOnPaste: true,
+          defaultProtocol: "https",
+        },
       }),
       Placeholder.configure({ placeholder: placeholder ?? "" }),
       PlainHardBreak,
       TaskList,
       TaskItem.configure({ nested: true }),
-      Markdown.configure({ breaks: true, linkify: true, transformPastedText: true, tightLists: true }),
+      Markdown.configure({
+        breaks: true,
+        linkify: true,
+        transformPastedText: true,
+        tightLists: true,
+      }),
     ],
     // Older text may end lines with a backslash (Markdown's line break). Each
     // line already opens as its own line, so the backslash is dropped.
@@ -309,7 +368,11 @@ export function RichEditor({
         ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
       },
       handleKeyDown: (_view, event) => {
-        if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && submitRef.current) {
+        if (
+          event.key === "Enter" &&
+          (event.metaKey || event.ctrlKey) &&
+          submitRef.current
+        ) {
           event.preventDefault();
           submitRef.current();
           return true;
@@ -319,7 +382,9 @@ export function RichEditor({
       handlePaste: (_view, event) => {
         const text = event.clipboardData?.getData("text/plain") ?? "";
         if (/^\s*file:\/\//i.test(text)) {
-          toast.warning("That's a file on your computer, so nobody else can open it. Upload it to Drive and paste the share link instead.");
+          toast.warning(
+            "That's a file on your computer, so nobody else can open it. Upload it to Drive and paste the share link instead.",
+          );
         }
         return false;
       },
@@ -354,7 +419,11 @@ export function RichEditor({
   useEffect(() => {
     if (!editor) return;
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && editor.isFocused) {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "k" &&
+        editor.isFocused
+      ) {
         event.preventDefault();
         setLinking(true);
       }
@@ -384,30 +453,55 @@ export function RichEditor({
         if (event.target === event.currentTarget) editor?.commands.focus("end");
       }}
     >
-      {showTools && editor && !focusMode ? <Toolbar editor={editor} onLink={() => setLinking(true)} /> : null}
-      {editor && linking ? <LinkBar editor={editor} onDone={() => setLinking(false)} /> : null}
+      {showTools && editor && !focusMode ? (
+        <Toolbar editor={editor} onLink={() => setLinking(true)} />
+      ) : null}
+      {editor && linking ? (
+        <LinkBar editor={editor} onDone={() => setLinking(false)} />
+      ) : null}
       {editor ? (
         <BubbleMenu
           editor={editor}
-          shouldShow={({ editor: e, state }) => !state.selection.empty && e.isFocused && !e.isActive("codeBlock")}
+          shouldShow={({ editor: e, state }) =>
+            !state.selection.empty && e.isFocused && !e.isActive("codeBlock")
+          }
           className="flex items-center gap-0.5 rounded-lg bg-popover p-1 shadow-lg ring-1 ring-edge"
         >
-          <ToolButton label="Bold" active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()}>
+          <ToolButton
+            label="Bold"
+            active={editor.isActive("bold")}
+            onClick={() => editor.chain().focus().toggleBold().run()}
+          >
             <Bold />
           </ToolButton>
-          <ToolButton label="Italic" active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()}>
+          <ToolButton
+            label="Italic"
+            active={editor.isActive("italic")}
+            onClick={() => editor.chain().focus().toggleItalic().run()}
+          >
             <Italic />
           </ToolButton>
-          <ToolButton label="Link" active={editor.isActive("link")} onClick={() => setLinking(true)}>
+          <ToolButton
+            label="Link"
+            active={editor.isActive("link")}
+            onClick={() => setLinking(true)}
+          >
             <Link2 />
           </ToolButton>
-          <ToolButton label="Code" active={editor.isActive("code")} onClick={() => editor.chain().focus().toggleCode().run()}>
+          <ToolButton
+            label="Code"
+            active={editor.isActive("code")}
+            onClick={() => editor.chain().focus().toggleCode().run()}
+          >
             <Code2 />
           </ToolButton>
         </BubbleMenu>
       ) : null}
       <div
-        className={cn("cursor-text text-sm leading-relaxed max-md:text-base", bare ? "py-1" : "px-3 py-2.5")}
+        className={cn(
+          "cursor-text text-sm leading-relaxed max-md:text-base",
+          bare ? "py-1" : "px-3 py-2.5",
+        )}
         style={{ minHeight }}
         onClick={() => editor?.commands.focus()}
       >
@@ -418,7 +512,12 @@ export function RichEditor({
         )}
       </div>
       {showTools && editor && focusMode ? (
-        <Toolbar editor={editor} onLink={() => setLinking(true)} hidden={hideTools} bottom />
+        <Toolbar
+          editor={editor}
+          onLink={() => setLinking(true)}
+          hidden={hideTools}
+          bottom
+        />
       ) : null}
     </div>
   );

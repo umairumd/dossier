@@ -49,6 +49,15 @@ export function isImageType(contentType: string): boolean {
 }
 
 /**
+ * Kinds a browser shows by itself: pictures, PDFs and plain text. Word,
+ * Excel and PowerPoint files can only be downloaded; showing them in the
+ * page would mean sending them to an outside viewer.
+ */
+export function isViewableType(contentType: string): boolean {
+  return isImageType(contentType) || contentType === "application/pdf" || contentType === "text/plain" || contentType === "text/csv";
+}
+
+/**
  * A file name that is safe in a bucket key and a download header: letters,
  * digits, dot, dash and underscore, at most 80 characters, extension kept.
  */

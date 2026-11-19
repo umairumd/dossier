@@ -55,7 +55,12 @@ Nothing is ever billed silently.
 - **A deleted person:** their files stay with the task or report they belong
   to; only the "uploaded by" is cleared.
 
-## Files page (Activity > Files)
+## Files page (Manage > Files)
+
+A slim storage bar at the top (used, limit, percent) with a **Free up
+space** button. The window it opens holds the clean-up, what is using the
+space by place and by month, the safety copy and the limits. The file list
+fills the rest of the page.
 
 Owners and admins only. It shows how full storage is, what is using the
 room, and every file (largest first) with who added it and where it belongs.
@@ -133,6 +138,37 @@ them to a fresh link. Signed out, not allowed and not found all answer 404.
 Handbook pictures are Markdown images with this address; files on an
 announcement are links to it.
 
+## Viewing and uploading
+
+Files open inside Dossier (`components/shared/file-viewer.tsx`), with next
+and previous when there are several:
+
+| Kind | How it is shown |
+|---|---|
+| Pictures, PDF | As the browser draws them |
+| Text | As text |
+| Word (.docx) | Drawn in the browser by `docx-preview`; links only open web pages |
+| Excel (.xlsx), CSV | Read in the browser (`lib/storage/sheets.ts`) into a table with sheet tabs; first 500 rows and 50 columns |
+| PowerPoint, .doc, .xls, .ppt | Download only |
+
+Nothing is sent to an outside viewer: the file is fetched from its
+short-lived link (the bucket's CORS rule allows GET) and read in the page.
+Every file has a Download button. Links made for viewing open in the page
+(`inline`); links made for downloading save the file (`?download=1` on
+`/api/files/<id>`).
+
+Uploads show a progress bar per file (`components/shared/upload-progress.tsx`,
+`uploadFile(..., { onProgress })`).
+
+## Files on daily reports
+
+A template question of type **Files** lets people attach up to 5 files to
+their report (25 while only owners and admins use it). While `REPORT_FILES_FOR_EVERYONE` (lib/reports/constants.ts)
+is false, only owners and admins see the question in their own form;
+everyone else's form leaves it out, and the server refuses their uploads.
+Files are tied to the report when it is submitted or saved
+(`lib/reports/files.ts`); one taken off while editing is deleted on save.
+
 ## Staff documents
 
 Contracts, IDs, offer letters, certificates and bank details, on a person's
@@ -144,7 +180,7 @@ profile (Team Members > the person > Staff documents). Each has a label.
 - Pictures are stored as given, not shrunk, so a scan stays readable.
 - No clean-up by age or size ever removes them (`KEPT_FROM_CLEANUP`).
 - They are deleted when the person is permanently deleted.
-- They appear on Activity > Files, which the same people see.
+- They appear on Manage > Files, which the same people see.
 
 Needs migration `20261124000001_file_labels.sql`.
 
@@ -152,7 +188,7 @@ Needs migration `20261124000001_file_labels.sql`.
 
 Every night the tasks cron job writes each database table to the bucket as
 compressed JSON under `backups/<date>/`, with a `manifest.json` listing the
-tables, row counts and sizes. Thirty days are kept. Activity > Files shows
+tables, row counts and sizes. Thirty days are kept. Manage > Files shows
 the date and size of the latest one.
 
 - It is a second copy for emergencies, not a one-click restore. To use one,
@@ -197,7 +233,7 @@ and someone will look for it there later.
 | Staff documents | Built | Owners and admins | Owners and admins only | 30 a person | With the person; never in a clean-up |
 | Handbook pages | Built | Owners and admins, in the editor | Anyone signed in to the organization | Pictures only | Until removed by hand; never in a clean-up |
 | Announcements and notices | Built | Whoever posts it, while writing | Whoever can see the notice | 5 a notice | With the notice |
-| Daily reports | After that | The report's author | Whoever can read the report | 5 a report | With the report |
+| Daily reports | Built, owners and admins only for now | The author, through a "Files" question in the template | Whoever can read the report | 5 a report (25 during the owner and admin trial) | With the report |
 | Nightly safety copy | Built | The system | Owners, from Cloudflare | 30 days | Rolling |
 | Saved exports | Later | The system, when an export is made | Owners and admins | | 12 months |
 

@@ -282,7 +282,12 @@ function isAnswered(type: TemplateField["fieldType"], value: unknown): boolean {
 }
 
 function asText(value: unknown): string {
-  if (Array.isArray(value)) return value.join(", ");
+  // Files answers: list the file names.
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => (item && typeof item === "object" && "name" in item ? String((item as { name: unknown }).name) : String(item)))
+      .join(", ");
+  }
   return typeof value === "string" ? value.trim() : String(value);
 }
 

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getPostingRights } from "@/lib/notices/server";
+import { MAX_REPORT_FILES, REPORT_FILES_FOR_EVERYONE } from "@/lib/reports/constants";
 import { MAX_STAFF_DOCUMENTS } from "./rules";
 import { getTaskRights, canEditTask, type TaskRow } from "@/lib/tasks/rights";
 import type { Profile } from "@/types/profile";
@@ -81,7 +82,30 @@ async function visibleNotice(noticeId: string): Promise<{ created_by: string | n
 
 const isLeader = (me: Profile) => me.is_active && (me.role === "owner" || me.role === "admin");
 
+/** The report as this person is allowed to see it (row level security decides), or null. */
+async function visibleReport(reportId: string): Promise<{ author_id: string } | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("daily_reports").select("id, author_id").eq("id", reportId).maybeSingle();
+  return (data as { author_id: string } | null) ?? null;
+}
+
 export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
+  // Daily reports: files are added while writing one, through a "files"
+  // question in the template. Opened by whoever can read the report.
+  // Owners and admins only until REPORT_FILES_FOR_EVERYONE is turned on.
+  report: {
+    maxFiles: MAX_REPORT_FILES,
+    canAttach: async (me, reportId) => {
+      if (!REPORT_FILES_FOR_EVERYONE && !isLeader(me)) return false;
+      if (!reportId) return me.is_active;
+      return (await visibleReport(reportId))?.author_id === me.id;
+    },
+    canRead: async (_me, reportId) => Boolean(reportId && (await visibleReport(reportId))),
+    canManage: async (me, reportId) => {
+      if (isLeader(me)) return true;
+      return (await visibleReport(reportId))?.author_id === me.id;
+    },
+  },
   // Announcements and personal notices: files are added while writing one,
   // by anyone who may post, and opened by whoever can see the notice.
   notice: {

@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/select";
 import { RichEditor } from "@/components/shared/rich-editor";
 import { RichText } from "@/components/shared/rich-text";
+import { FileChips } from "@/components/shared/file-chips";
+import { ReportFilesInput, reportFiles } from "@/components/reports/report-files-input";
 import { cn } from "@/lib/utils";
 import type { TemplateField } from "@/types/template";
 
@@ -332,6 +334,18 @@ export function DynamicFieldRenderer({
   /** Inline is the hero form. Sheet keeps the previous controls until phase D. */
   layout?: "inline" | "sheet";
 }) {
+  if (field.fieldType === "files") {
+    if (mode === "display") {
+      const files = reportFiles(value);
+      return (
+        <div className="flex flex-col gap-1.5">
+          <Label>{field.label}</Label>
+          {files.length > 0 ? <FileChips files={files} /> : <span className="text-sm text-muted-foreground">No files</span>}
+        </div>
+      );
+    }
+    return <ReportFilesInput field={field} value={value} onChange={onChange} error={error} />;
+  }
   if (mode === "display") {
     if (field.fieldType === "url") {
       const href =

@@ -1,7 +1,11 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 // The facts shown beside a person's name, the same everywhere: one icon,
@@ -13,7 +17,8 @@ import { cn } from "@/lib/utils";
 //           on a phone shows what it means.
 //   badges  cards, headers and popovers, where there is room for the word.
 
-export type PersonTagKey = "manager" | "supervisor" | "remote" | "part_time" | "invited";
+export type PersonTagKey =
+  "manager" | "supervisor" | "remote" | "part_time" | "invited";
 
 // Tags are short letter codes, the same language the attendance sheet
 // already speaks (P, R, OFF): a drawing is unreadable at 12px, a letter is
@@ -60,7 +65,13 @@ const CHIP =
   "inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-[5px] px-1 text-[10px] leading-none font-bold tracking-wide ring-1 ring-inset select-none";
 
 /** Always this order, whatever order the flags are passed in. */
-export const PERSON_TAG_ORDER: PersonTagKey[] = ["manager", "supervisor", "remote", "part_time", "invited"];
+export const PERSON_TAG_ORDER: PersonTagKey[] = [
+  "manager",
+  "supervisor",
+  "remote",
+  "part_time",
+  "invited",
+];
 
 export interface PersonTagFlags {
   manager?: boolean | null;
@@ -91,11 +102,16 @@ export function PersonTags({
 
   if (variant === "badges") {
     return (
-      <span className={cn("inline-flex flex-wrap items-center gap-1.5", className)}>
+      <span
+        className={cn("inline-flex flex-wrap items-center gap-1.5", className)}
+      >
         {tags.map((key) => {
           const { label, tone } = PERSON_TAGS[key];
           return (
-            <Badge key={key} className={cn("border-transparent ring-1 ring-inset", tone)}>
+            <Badge
+              key={key}
+              className={cn("border-transparent ring-1 ring-inset", tone)}
+            >
               {label}
             </Badge>
           );
@@ -105,7 +121,9 @@ export function PersonTags({
   }
 
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5", className)}>
+    <span
+      className={cn("inline-flex shrink-0 items-center gap-1.5", className)}
+    >
       {tags.map((key) => {
         const { hint, code, tone } = PERSON_TAGS[key];
         return (
@@ -116,7 +134,11 @@ export function PersonTags({
                 aria-label={hint}
                 tabIndex={0}
                 // Above a row's full-width link, so hover and tap reach it.
-                className={cn(CHIP, tone, "relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring")}
+                className={cn(
+                  CHIP,
+                  tone,
+                  "relative z-10 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                )}
               >
                 {code}
               </span>
@@ -140,7 +162,12 @@ export function PersonTagLegend({
   className?: string;
 }) {
   return (
-    <ul className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground", className)}>
+    <ul
+      className={cn(
+        "flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground",
+        className,
+      )}
+    >
       {tags.map((key) => {
         const { label, code, tone } = PERSON_TAGS[key];
         return (

@@ -40,6 +40,7 @@ function toFieldInput(field: TemplateField, index: number): TemplateFieldInput {
     unit: field.unit,
     minValue: field.minValue,
     maxValue: field.maxValue,
+    purpose: field.purpose,
   };
 }
 

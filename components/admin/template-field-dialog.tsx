@@ -23,11 +23,19 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/components/shared/settings-section";
+import { MAX_REPORT_FILES } from "@/lib/reports/constants";
 import {
+  FIELD_PURPOSES,
   FIELD_TYPE_LABELS,
+  SHOW_FIELD_PURPOSES,
+  isFieldPurpose,
+  type FieldPurpose,
   type FieldType,
   type TemplateField,
 } from "@/types/template";
+
+/** Shown in the purpose picker when no purpose is set. */
+const NO_PURPOSE = "auto";
 
 function generateKey(label: string): string {
   return label
@@ -52,6 +60,7 @@ function emptyField(overrides: Partial<TemplateField> = {}): TemplateField {
     unit: null,
     minValue: null,
     maxValue: null,
+    purpose: null,
     createdAt: new Date().toISOString(),
     ...overrides,
   };
@@ -85,6 +94,9 @@ function FieldDialogForm({
     field?.maxValue != null ? String(field.maxValue) : "",
   );
   const [options, setOptions] = useState(field?.options?.join("\n") ?? "");
+  const [purpose, setPurpose] = useState<FieldPurpose | null>(
+    field?.purpose ?? null,
+  );
   const [keyError, setKeyError] = useState<string | null>(null);
 
   function validateKey(nextKey: string): string | null {
@@ -134,7 +146,8 @@ function FieldDialogForm({
         placeholder: placeholder.trim() || null,
         fieldType,
         isRequired,
-        isPreview,
+        isPreview: fieldType === "files" ? false : isPreview,
+        purpose,
         unit: fieldType === "number" ? unit.trim() || null : null,
         minValue:
           fieldType === "number" && minValue !== "" ? Number(minValue) : null,
@@ -202,8 +215,52 @@ function FieldDialogForm({
           </Field>
         </div>
 
-        {fieldType !== "checkbox" && (
-          <Field label="Placeholder" htmlFor="field-placeholder" hint="Optional. Hint text inside the empty answer.">
+        {SHOW_FIELD_PURPOSES ? (
+          <Field
+            label="Purpose"
+            hint="Tells the weekly and monthly summaries where an answer belongs."
+          >
+            <Select
+              value={purpose ?? NO_PURPOSE}
+              onValueChange={(value) =>
+                setPurpose(isFieldPurpose(value) ? value : null)
+              }
+            >
+              <SelectTrigger className="w-full" aria-label="Purpose">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_PURPOSE}>
+                  Work it out from the question
+                </SelectItem>
+                {FIELD_PURPOSES.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                    <span className="ml-1.5 text-xs text-muted-foreground">
+                      {option.hint}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        ) : null}
+
+        {fieldType === "files" && (
+          <p className="rounded-lg bg-fill-subtle px-3 py-2 text-[13px] text-muted-foreground ring-1 ring-inset ring-edge">
+            People can attach up to {MAX_REPORT_FILES} files: pictures, PDFs or
+            Office documents. While this is being reviewed, only owners and
+            admins see this question in their report; everyone else&apos;s form
+            leaves it out.
+          </p>
+        )}
+
+        {fieldType !== "checkbox" && fieldType !== "files" && (
+          <Field
+            label="Placeholder"
+            htmlFor="field-placeholder"
+            hint="Optional. Hint text inside the empty answer."
+          >
             <Input
               id="field-placeholder"
               value={placeholder}
@@ -269,7 +326,11 @@ function FieldDialogForm({
               Required
             </Label>
           </div>
-          <div className="flex items-center gap-2">
+          <div
+            className={
+              fieldType === "files" ? "hidden" : "flex items-center gap-2"
+            }
+          >
             <Checkbox
               id="is_preview"
               checked={isPreview}
@@ -285,7 +346,11 @@ function FieldDialogForm({
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+        >
           Cancel
         </Button>
         <Button

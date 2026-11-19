@@ -1,12 +1,33 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileSpreadsheet, FileText, Image as ImageIcon, Loader2, Paperclip, Presentation, X } from "lucide-react";
+import {
+  FileSpreadsheet,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  Paperclip,
+  Presentation,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { getFileLink } from "@/lib/actions/files";
-import { uploadFile } from "@/lib/storage/client";
-import { ALLOWED_TYPES, MAX_FILE_BYTES, fileKind, formatBytes, type FileKind } from "@/lib/storage/rules";
+import {
+  FileViewer,
+  prefetchFileLink,
+  type FileViewerState,
+} from "@/components/shared/file-viewer";
+import {
+  UploadProgressList,
+  useUploads,
+} from "@/components/shared/upload-progress";
+import {
+  ALLOWED_TYPES,
+  MAX_FILE_BYTES,
+  fileKind,
+  formatBytes,
+  type FileKind,
+} from "@/lib/storage/rules";
 import type { TaskFile } from "@/types/task";
 
 // The files on a task: pictures show small, everything opens in a new tab.
@@ -42,47 +63,34 @@ export function TaskFiles({
   onRemove: (file: TaskFile) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState<string[]>([]);
+  const uploads = useUploads();
+  const [viewing, setViewing] = useState<FileViewerState | null>(null);
   const [dragging, setDragging] = useState(false);
   const room = MAX_FILES - files.length;
 
   const add = async (picked: File[]) => {
     if (picked.length === 0) return;
     if (picked.length > room) {
-      toast.error(room <= 0 ? `A task can hold ${MAX_FILES} files. Remove one to add another.` : `There is room for ${room} more ${room === 1 ? "file" : "files"}.`);
+      toast.error(
+        room <= 0
+          ? `A task can hold ${MAX_FILES} files. Remove one to add another.`
+          : `There is room for ${room} more ${room === 1 ? "file" : "files"}.`,
+      );
       return;
     }
-    setUploading(picked.map((file) => file.name));
+    const outcomes = await uploads.run("task", taskId, picked);
     const done: string[] = [];
-    // One at a time: steadier on a slow connection, and errors are per file.
-    for (const file of picked) {
-      const result = await uploadFile("task", taskId, file);
-      if (result.ok) done.push(result.file.id);
-      else toast.error(`${file.name}: ${result.error}`);
-      setUploading((names) => names.filter((name) => name !== file.name));
+    for (const outcome of outcomes) {
+      if (outcome.ok) done.push(outcome.stored.id);
+      else toast.error(`${outcome.file.name}: ${outcome.error}`);
     }
-    setUploading([]);
     if (done.length > 0) onAdded(done);
   };
 
-  const open = async (file: TaskFile) => {
-    // Opened before the link is asked for, or Safari treats it as a pop-up.
-    const tab = window.open("about:blank", "_blank");
-    const result = await getFileLink(file.id);
-    if (!result.ok) {
-      tab?.close();
-      toast.error(result.error);
-      return;
-    }
-    if (tab) {
-      tab.opener = null;
-      tab.location.href = result.url;
-    } else {
-      window.location.assign(result.url);
-    }
-  };
+  const open = (file: TaskFile) =>
+    setViewing({ files, index: files.indexOf(file) });
 
-  const busy = uploading.length > 0;
+  const busy = uploads.busy;
 
   return (
     <section
@@ -103,8 +111,17 @@ export function TaskFiles({
       <div className="flex items-center justify-between gap-3">
         <h3 className="card-title">Files</h3>
         {canAdd ? (
-          <Button variant="ghost" size="sm" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Paperclip aria-hidden />}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => input.current?.click()}
+          >
+            {busy ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <Paperclip aria-hidden />
+            )}
             {busy ? "Uploading…" : "Add files"}
           </Button>
         ) : null}
@@ -121,6 +138,8 @@ export function TaskFiles({
           }}
         />
       </div>
+
+      <UploadProgressList uploads={uploads.list} />
 
       {files.length === 0 && !busy ? (
         <p
@@ -139,16 +158,22 @@ export function TaskFiles({
       ) : (
         <ul
           className={
-            dragging ? "flex flex-col rounded-lg outline-1 outline-dashed outline-ring" : "flex flex-col"
+            dragging
+              ? "flex flex-col rounded-lg outline-1 outline-dashed outline-ring"
+              : "flex flex-col"
           }
         >
           {files.map((file) => {
             const Icon = ICON[fileKind(file.contentType)];
             return (
-              <li key={file.id} className="group -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-fill-hover">
+              <li
+                key={file.id}
+                className="group -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-fill-hover"
+              >
                 <button
                   type="button"
                   onClick={() => open(file)}
+                  onMouseEnter={() => prefetchFileLink(file.id)}
                   className="flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {file.previewUrl ? (
@@ -168,8 +193,12 @@ export function TaskFiles({
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm">{file.name}</span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {formatBytes(file.sizeBytes)} · {file.addedBy ?? "Former employee"} ·{" "}
-                      {new Date(file.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      {formatBytes(file.sizeBytes)} ·{" "}
+                      {file.addedBy ?? "Former employee"} ·{" "}
+                      {new Date(file.createdAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
                     </span>
                   </span>
                 </button>
@@ -188,16 +217,9 @@ export function TaskFiles({
               </li>
             );
           })}
-          {uploading.map((name) => (
-            <li key={`uploading-${name}`} className="-mx-2 flex items-center gap-2.5 px-2 py-1.5 text-sm text-muted-foreground">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-fill-active">
-                <Loader2 className="size-4 animate-spin" aria-hidden />
-              </span>
-              <span className="truncate">{name}</span>
-            </li>
-          ))}
         </ul>
       )}
+      <FileViewer state={viewing} onChange={setViewing} />
     </section>
   );
 }

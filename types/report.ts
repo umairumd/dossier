@@ -9,6 +9,8 @@ export interface DailyReport {
   created_at: string;
   template_id: string | null;
   field_responses: Record<string, unknown> | null;
+  /** The questions as they were when it was written; null on older rows not yet filled in. */
+  field_snapshot?: Record<string, import("./template").FieldSnapshotEntry> | null;
 }
 
 import type { AccessoryId } from "@/lib/mascot";

@@ -112,7 +112,11 @@ export function ProfileHeader({
                 {department}
               </Badge>
             ))}
-            <PersonTags variant="badges" remote={isRemote} partTime={employmentType === "part_time"} />
+            <PersonTags
+              variant="badges"
+              remote={isRemote}
+              partTime={employmentType === "part_time"}
+            />
             {joinedLabel && (
               <span className="ml-auto text-xs text-muted-foreground">
                 {joinedLabel}
@@ -123,15 +127,25 @@ export function ProfileHeader({
           <>
             {(designation || departmentNames?.length) && (
               <p className="text-sm text-muted-foreground sm:truncate">
-                {[designation, departmentNames?.join(", ")].filter(Boolean).join(" · ")}
+                {[designation, departmentNames?.join(", ")]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             )}
             {/* Words, not letter codes: a profile has the room. */}
             <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
               {roleBadge && <Badge variant="neutral">{roleBadge}</Badge>}
-              <PersonTags variant="badges" remote={isRemote} partTime={employmentType === "part_time"} />
+              <PersonTags
+                variant="badges"
+                remote={isRemote}
+                partTime={employmentType === "part_time"}
+              />
               {notes?.map((note) => (
-                <Badge key={note} variant="outline" className="text-muted-foreground">
+                <Badge
+                  key={note}
+                  variant="outline"
+                  className="text-muted-foreground"
+                >
                   {note}
                 </Badge>
               ))}

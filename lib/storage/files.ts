@@ -1,5 +1,11 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { deleteObject, downloadLink, headObject, isStorageConfigured, uploadLink } from "./r2";
+import {
+  deleteObject,
+  downloadLink,
+  headObject,
+  isStorageConfigured,
+  uploadLink,
+} from "./r2";
 import {
   MAX_FILE_BYTES,
   UNATTACHED_AFTER_HOURS,
@@ -35,7 +41,8 @@ export interface StoredFile {
   createdAt: string;
 }
 
-const COLUMNS = "id, name, content_type, size_bytes, uploaded_by, owner_type, owner_id, created_at";
+const COLUMNS =
+  "id, name, content_type, size_bytes, uploaded_by, owner_type, owner_id, created_at";
 
 type Row = {
   id: string;
@@ -66,9 +73,14 @@ export async function getStorageUsage(
   admin: AdminClient,
   organizationId: string,
 ): Promise<{ usedBytes: number; limitBytes: number } | null> {
-  const { data, error } = await admin.rpc("storage_used_bytes", { p_organization_id: organizationId });
+  const { data, error } = await admin.rpc("storage_used_bytes", {
+    p_organization_id: organizationId,
+  });
   if (error) return null;
-  return { usedBytes: Number(data ?? 0), limitBytes: orgLimitBytes(process.env.STORAGE_ORG_LIMIT_GB) };
+  return {
+    usedBytes: Number(data ?? 0),
+    limitBytes: orgLimitBytes(process.env.STORAGE_ORG_LIMIT_GB),
+  };
 }
 
 export type StartUploadResult =
@@ -87,26 +99,39 @@ export async function startUpload(
     sizeBytes: number;
   },
 ): Promise<StartUploadResult> {
-  if (!isStorageConfigured()) return { ok: false, error: "Attachments aren't set up yet." };
+  if (!isStorageConfigured())
+    return { ok: false, error: "Attachments aren't set up yet." };
   const refusal = checkUpload(input);
   if (refusal) return { ok: false, error: refusalMessage(refusal) };
 
   // One person cannot flood the bucket or the operation count.
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count, error: countError } = await admin
-    .from("files")
-    .select("id", { count: "exact", head: true })
-    .eq("uploaded_by", input.uploadedBy)
-    .gte("created_at", hourAgo);
-  if (countError) return { ok: false, error: "Attachments aren't available right now." };
+  // Both checks at once: each is a trip to the database.
+  const [{ count, error: countError }, usage] = await Promise.all([
+    admin
+      .from("files")
+      .select("id", { count: "exact", head: true })
+      .eq("uploaded_by", input.uploadedBy)
+      .gte("created_at", hourAgo),
+    getStorageUsage(admin, input.organizationId),
+  ]);
+  if (countError)
+    return { ok: false, error: "Attachments aren't available right now." };
   if ((count ?? 0) >= UPLOADS_PER_HOUR) {
-    return { ok: false, error: "That's a lot of uploads in an hour. Try again a little later." };
+    return {
+      ok: false,
+      error: "That's a lot of uploads in an hour. Try again a little later.",
+    };
   }
 
-  const usage = await getStorageUsage(admin, input.organizationId);
-  if (!usage) return { ok: false, error: "Attachments aren't available right now." };
+  if (!usage)
+    return { ok: false, error: "Attachments aren't available right now." };
   if (!fitsUnderLimit(usage.usedBytes, input.sizeBytes, usage.limitBytes)) {
-    return { ok: false, error: "Your organization's file storage is full. Ask an owner or admin to free some space." };
+    return {
+      ok: false,
+      error:
+        "Your organization's file storage is full. Ask an owner or admin to free some space.",
+    };
   }
 
   const fileId = crypto.randomUUID();
@@ -155,7 +180,8 @@ export async function finishUpload(
     .eq("uploaded_by", uploadedBy)
     .maybeSingle();
   if (!row) return { ok: false, error: "That upload wasn't found." };
-  if (row.status !== "pending") return { ok: true, file: toFile(row as unknown as Row) };
+  if (row.status !== "pending")
+    return { ok: true, file: toFile(row as unknown as Row) };
 
   const arrived = await headObject(row.object_key as string);
   if (!arrived || arrived.sizeBytes <= 0) {
@@ -171,7 +197,8 @@ export async function finishUpload(
     .eq("id", fileId)
     .select(COLUMNS)
     .single();
-  if (error || !updated) return { ok: false, error: "Couldn't finish the upload. Try again." };
+  if (error || !updated)
+    return { ok: false, error: "Couldn't finish the upload. Try again." };
   return { ok: true, file: toFile(updated as unknown as Row) };
 }
 
@@ -182,12 +209,22 @@ export async function finishUpload(
  */
 export async function attachFiles(
   admin: AdminClient,
-  input: { fileIds: string[]; ownerType: string; ownerId: string; uploadedBy: string; organizationId: string },
+  input: {
+    fileIds: string[];
+    ownerType: string;
+    ownerId: string;
+    uploadedBy: string;
+    organizationId: string;
+  },
 ): Promise<void> {
   if (input.fileIds.length === 0) return;
   const { error } = await admin
     .from("files")
-    .update({ status: "attached", owner_id: input.ownerId, attached_at: new Date().toISOString() })
+    .update({
+      status: "attached",
+      owner_id: input.ownerId,
+      attached_at: new Date().toISOString(),
+    })
     .in("id", input.fileIds.slice(0, 50))
     .eq("uploaded_by", input.uploadedBy)
     .eq("organization_id", input.organizationId)
@@ -225,14 +262,20 @@ export async function listFilesFor(
  * Short-lived links to show pictures small, by file id. Only pictures get
  * one. The caller has checked the person may see what the files belong to.
  */
-export async function previewLinksFor(admin: AdminClient, files: StoredFile[]): Promise<Map<string, string>> {
+export async function previewLinksFor(
+  admin: AdminClient,
+  files: StoredFile[],
+): Promise<Map<string, string>> {
   const links = new Map<string, string>();
   const pictures = files.filter((file) => isImageType(file.contentType));
   if (pictures.length === 0) return links;
   const { data } = await admin
     .from("files")
     .select("id, object_key, name, content_type")
-    .in("id", pictures.map((file) => file.id));
+    .in(
+      "id",
+      pictures.map((file) => file.id),
+    );
   for (const row of data ?? []) {
     const url = downloadLink(row.object_key as string, {
       name: row.name as string,
@@ -247,20 +290,35 @@ export async function previewLinksFor(admin: AdminClient, files: StoredFile[]): 
 export async function getFile(
   admin: AdminClient,
   fileId: string,
-): Promise<(StoredFile & { organizationId: string; status: string; objectKey: string }) | null> {
+): Promise<
+  | (StoredFile & { organizationId: string; status: string; objectKey: string })
+  | null
+> {
   const { data } = await admin
     .from("files")
     .select(`${COLUMNS}, organization_id, status, object_key`)
     .eq("id", fileId)
     .maybeSingle();
   if (!data) return null;
-  const row = data as unknown as Row & { organization_id: string; status: string; object_key: string };
-  return { ...toFile(row), organizationId: row.organization_id, status: row.status, objectKey: row.object_key };
+  const row = data as unknown as Row & {
+    organization_id: string;
+    status: string;
+    object_key: string;
+  };
+  return {
+    ...toFile(row),
+    organizationId: row.organization_id,
+    status: row.status,
+    objectKey: row.object_key,
+  };
 }
 
 /** A short-lived link to open a file. The caller has checked the person may. */
-export function linkToOpen(file: { objectKey: string; name: string; contentType: string }): string | null {
-  return downloadLink(file.objectKey, file);
+export function linkToOpen(
+  file: { objectKey: string; name: string; contentType: string },
+  mode: "view" | "download" = "view",
+): string | null {
+  return downloadLink(file.objectKey, file, mode);
 }
 
 /**
@@ -268,42 +326,73 @@ export function linkToOpen(file: { objectKey: string; name: string; contentType:
  * reached the row is marked "deleting" and the nightly job finishes it, so
  * a file is never left in the bucket with no record of it.
  */
-export async function removeFiles(admin: AdminClient, fileIds: string[]): Promise<void> {
+export async function removeFiles(
+  admin: AdminClient,
+  fileIds: string[],
+): Promise<void> {
   if (fileIds.length === 0) return;
   // Without the bucket's keys nothing can be deleted there: leave the records alone.
   if (!isStorageConfigured()) return;
-  const { data: rows } = await admin.from("files").select("id, object_key").in("id", fileIds);
+  const { data: rows } = await admin
+    .from("files")
+    .select("id, object_key")
+    .in("id", fileIds);
   const gone: string[] = [];
   const stuck: string[] = [];
   await Promise.all(
     (rows ?? []).map(async (row) => {
-      ((await deleteObject(row.object_key as string)) ? gone : stuck).push(row.id as string);
+      ((await deleteObject(row.object_key as string)) ? gone : stuck).push(
+        row.id as string,
+      );
     }),
   );
   if (gone.length > 0) await admin.from("files").delete().in("id", gone);
-  if (stuck.length > 0) await admin.from("files").update({ status: "deleting" }).in("id", stuck);
+  if (stuck.length > 0)
+    await admin.from("files").update({ status: "deleting" }).in("id", stuck);
 }
 
 /** Call when the thing files belong to is deleted for good. */
-export async function deleteFilesFor(admin: AdminClient, ownerType: string, ownerIds: string[]): Promise<void> {
+export async function deleteFilesFor(
+  admin: AdminClient,
+  ownerType: string,
+  ownerIds: string[],
+): Promise<void> {
   if (ownerIds.length === 0) return;
-  const { data } = await admin.from("files").select("id").eq("owner_type", ownerType).in("owner_id", ownerIds);
-  await removeFiles(admin, (data ?? []).map((row) => row.id as string));
+  const { data } = await admin
+    .from("files")
+    .select("id")
+    .eq("owner_type", ownerType)
+    .in("owner_id", ownerIds);
+  await removeFiles(
+    admin,
+    (data ?? []).map((row) => row.id as string),
+  );
 }
 
 /**
  * The nightly tidy-up: uploads that were never attached to anything, and
  * deletes that could not reach the bucket. Never throws.
  */
-export async function cleanUpStorage(admin: AdminClient): Promise<{ removed: number } | null> {
+export async function cleanUpStorage(
+  admin: AdminClient,
+): Promise<{ removed: number } | null> {
   if (!isStorageConfigured()) return null;
   try {
-    const cutoff = new Date(Date.now() - UNATTACHED_AFTER_HOURS * 60 * 60 * 1000).toISOString();
+    const cutoff = new Date(
+      Date.now() - UNATTACHED_AFTER_HOURS * 60 * 60 * 1000,
+    ).toISOString();
     const [{ data: stale }, { data: failed }] = await Promise.all([
-      admin.from("files").select("id").in("status", ["pending", "uploaded"]).lt("created_at", cutoff).limit(200),
+      admin
+        .from("files")
+        .select("id")
+        .in("status", ["pending", "uploaded"])
+        .lt("created_at", cutoff)
+        .limit(200),
       admin.from("files").select("id").eq("status", "deleting").limit(200),
     ]);
-    const ids = [...(stale ?? []), ...(failed ?? [])].map((row) => row.id as string);
+    const ids = [...(stale ?? []), ...(failed ?? [])].map(
+      (row) => row.id as string,
+    );
     await removeFiles(admin, ids);
     return { removed: ids.length };
   } catch (error) {

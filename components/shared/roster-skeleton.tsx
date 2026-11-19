@@ -18,7 +18,11 @@ export function RosterPageSkeleton({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeaderSkeleton title={title} action="nav" actionClassName="w-[152px]" />
+      <PageHeaderSkeleton
+        title={title}
+        action="nav"
+        actionClassName="w-[152px]"
+      />
       <div className="flex flex-col gap-4">
         <ToolbarSkeleton filter="w-[348px]" />
         <DataListSkeleton
@@ -29,7 +33,10 @@ export function RosterPageSkeleton({
           sections={
             sections > 0
               ? Array.from({ length: sections }, (_, i) => (
-                  <Skeleton key={i} className={i % 2 ? "h-3 w-24" : "h-3 w-32"} />
+                  <Skeleton
+                    key={i}
+                    className={i % 2 ? "h-3 w-24" : "h-3 w-32"}
+                  />
                 ))
               : undefined
           }

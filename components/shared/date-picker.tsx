@@ -1,9 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  X,
+} from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 // One family of date and time pickers for the whole app, built on the same
@@ -38,7 +48,13 @@ export function formatDateKey(key: string, withYear = true): string {
 const FIELD_TRIGGER =
   "flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-transparent px-3 text-left text-sm shadow-xs transition-[color,box-shadow] outline-none hover:bg-fill-hover focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive data-[state=open]:border-ring dark:bg-input/30";
 
-function ClearButton({ onClear, label }: { onClear: () => void; label: string }) {
+function ClearButton({
+  onClear,
+  label,
+}: {
+  onClear: () => void;
+  label: string;
+}) {
   return (
     <span
       role="button"
@@ -91,7 +107,10 @@ export function DateCalendar({
       onSelect={(date) => {
         if (date) onChange(toDateKey(date));
       }}
-      disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
+      disabled={[
+        ...(minDate ? [{ before: minDate }] : []),
+        ...(maxDate ? [{ after: maxDate }] : []),
+      ]}
       captionLayout={birthday ? "dropdown" : "label"}
       startMonth={birthday ? new Date(1940, 0) : minDate}
       endMonth={birthday ? (maxDate ?? new Date()) : maxDate}
@@ -135,12 +154,20 @@ export function DateField({
       {name ? <input type="hidden" name={name} value={value} /> : null}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <button id={id} type="button" disabled={disabled} aria-label={ariaLabel} className={cn(FIELD_TRIGGER, className)}>
+          <button
+            id={id}
+            type="button"
+            disabled={disabled}
+            aria-label={ariaLabel}
+            className={cn(FIELD_TRIGGER, className)}
+          >
             <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
             <span className={cn("truncate", !value && "text-muted-foreground")}>
               {value ? formatDateKey(value) : placeholder}
             </span>
-            {clearable && value ? <ClearButton onClear={() => onChange("")} label="Clear date" /> : null}
+            {clearable && value ? (
+              <ClearButton onClear={() => onChange("")} label="Clear date" />
+            ) : null}
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0">
@@ -181,13 +208,19 @@ export function DateRangeField({
   const maxDate = max ? fromDateKey(max) : undefined;
   const fromDate = fromDateKey(from);
   const label =
-    from && to ? `${formatDateKey(from)} to ${formatDateKey(to)}` : from ? `${formatDateKey(from)} to …` : "Pick dates";
+    from && to
+      ? `${formatDateKey(from)} to ${formatDateKey(to)}`
+      : from
+        ? `${formatDateKey(from)} to …`
+        : "Pick dates";
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" className={cn(FIELD_TRIGGER, className)}>
           <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-          <span className={cn("truncate", !from && "text-muted-foreground")}>{label}</span>
+          <span className={cn("truncate", !from && "text-muted-foreground")}>
+            {label}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
@@ -195,14 +228,22 @@ export function DateRangeField({
           mode="range"
           numberOfMonths={2}
           selected={{ from: fromDate, to: fromDateKey(to) }}
-          defaultMonth={fromDate ?? (maxDate ? new Date(maxDate.getFullYear(), maxDate.getMonth() - 1) : undefined)}
+          defaultMonth={
+            fromDate ??
+            (maxDate
+              ? new Date(maxDate.getFullYear(), maxDate.getMonth() - 1)
+              : undefined)
+          }
           onSelect={(range) => {
             const nextFrom = range?.from ? toDateKey(range.from) : "";
             const nextTo = range?.to ? toDateKey(range.to) : "";
             onChange({ from: nextFrom, to: nextTo });
             if (nextFrom && nextTo && nextFrom !== nextTo) setOpen(false);
           }}
-          disabled={[...(minDate ? [{ before: minDate }] : []), ...(maxDate ? [{ after: maxDate }] : [])]}
+          disabled={[
+            ...(minDate ? [{ before: minDate }] : []),
+            ...(maxDate ? [{ after: maxDate }] : []),
+          ]}
           startMonth={minDate}
           endMonth={maxDate}
         />
@@ -211,7 +252,20 @@ export function DateRangeField({
   );
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /** A month ("YYYY-MM"): twelve months a year, with year arrows. */
 export function MonthField({
@@ -232,7 +286,9 @@ export function MonthField({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [year, setYear] = useState(() => Number(value.slice(0, 4)) || new Date().getFullYear());
+  const [year, setYear] = useState(
+    () => Number(value.slice(0, 4)) || new Date().getFullYear(),
+  );
   const label = value
     ? `${MONTHS[Number(value.slice(5, 7)) - 1] ?? ""} ${value.slice(0, 4)}`
     : placeholder;
@@ -241,13 +297,16 @@ export function MonthField({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setYear(Number(value.slice(0, 4)) || new Date().getFullYear());
+        if (next)
+          setYear(Number(value.slice(0, 4)) || new Date().getFullYear());
       }}
     >
       <PopoverTrigger asChild>
         <button id={id} type="button" className={cn(FIELD_TRIGGER, className)}>
           <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
-          <span className={cn("truncate", !value && "text-muted-foreground")}>{label}</span>
+          <span className={cn("truncate", !value && "text-muted-foreground")}>
+            {label}
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-2">
@@ -287,7 +346,8 @@ export function MonthField({
                 }}
                 className={cn(
                   "rounded-md py-2 text-sm hover:bg-fill-hover disabled:pointer-events-none disabled:opacity-35",
-                  key === value && "bg-primary text-primary-foreground hover:bg-primary",
+                  key === value &&
+                    "bg-primary text-primary-foreground hover:bg-primary",
                 )}
               >
                 {name}
@@ -356,7 +416,8 @@ export function TimeField({
   }, [step]);
   const current = value.slice(0, 5);
   // The list opens at the chosen time, or the next step after it.
-  const anchor = options.find((option) => option >= (current || "09:00")) ?? options[0];
+  const anchor =
+    options.find((option) => option >= (current || "09:00")) ?? options[0];
   const commit = () => {
     if (text == null) return;
     const parsed = parseTime(text);
@@ -367,7 +428,11 @@ export function TimeField({
     <Popover open={open} onOpenChange={setOpen}>
       <div className={cn(FIELD_TRIGGER, "cursor-text px-0", className)}>
         <PopoverTrigger asChild>
-          <button type="button" aria-label="Pick a time" className="flex h-full items-center pr-1 pl-3 text-muted-foreground">
+          <button
+            type="button"
+            aria-label="Pick a time"
+            className="flex h-full items-center pr-1 pl-3 text-muted-foreground"
+          >
             <Clock className="size-4" />
           </button>
         </PopoverTrigger>
@@ -396,7 +461,9 @@ export function TimeField({
         onOpenAutoFocus={(event) => event.preventDefault()}
         ref={(node) => {
           // Start the list at the chosen time.
-          node?.querySelector<HTMLElement>("[data-current]")?.scrollIntoView({ block: "center" });
+          node
+            ?.querySelector<HTMLElement>("[data-current]")
+            ?.scrollIntoView({ block: "center" });
         }}
       >
         {options.map((option) => (

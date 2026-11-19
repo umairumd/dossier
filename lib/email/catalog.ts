@@ -191,7 +191,7 @@ export const EMAILS = {
                 ? "There is very little room left. When it runs out, new uploads stop until space is freed."
                 : "Nothing has stopped. This is an early notice so there is time to tidy up.",
           ],
-          button: { label: "Open Files", url: `${site}/activity/files` },
+          button: { label: "Open Files", url: `${site}/files` },
           note: "Nothing is deleted automatically. You get this at most once a month for each level.",
         },
       };

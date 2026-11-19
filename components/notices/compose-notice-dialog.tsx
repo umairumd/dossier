@@ -19,7 +19,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { FileChips, type ChipFile } from "@/components/shared/file-chips";
 import { removeFile } from "@/lib/actions/files";
 import { postNotice } from "@/lib/actions/notices";
-import { uploadFile } from "@/lib/storage/client";
+import { UploadProgressList, useUploads } from "@/components/shared/upload-progress";
 import { ALLOWED_TYPES, MAX_NOTICE_FILES } from "@/lib/storage/rules";
 import { describeAudience, matchesHandbookAudience } from "@/lib/handbook/audience";
 import { shiftReportDate } from "@/lib/helpers/dates";
@@ -122,7 +122,8 @@ export function ComposeNoticeDialog({
   const [endsAt, setEndsAt] = useState("");
   const [notify, setNotify] = useState(true);
   const [files, setFiles] = useState<ChipFile[]>([]);
-  const [uploading, setUploading] = useState(false);
+  const uploads = useUploads();
+  const uploading = uploads.busy;
   const fileInput = useRef<HTMLInputElement>(null);
 
   // Files upload as soon as they are picked and are tied to the notice when
@@ -133,18 +134,15 @@ export function ComposeNoticeDialog({
       toast.error(`A notice can carry ${MAX_NOTICE_FILES} files.`);
       return;
     }
-    setUploading(true);
-    for (const file of picked) {
-      const result = await uploadFile("notice", null, file);
-      if (result.ok) {
-        const added = result.file;
-        setFiles((current) => [
-          ...current,
-          { id: added.id, name: added.name, contentType: added.contentType, sizeBytes: added.sizeBytes },
-        ]);
-      } else toast.error(`${file.name}: ${result.error}`);
+    const outcomes = await uploads.run("notice", null, picked);
+    for (const outcome of outcomes) {
+      if (!outcome.ok) {
+        toast.error(`${outcome.file.name}: ${outcome.error}`);
+        continue;
+      }
+      const { id, name, contentType, sizeBytes } = outcome.stored;
+      setFiles((current) => [...current, { id, name, contentType, sizeBytes }]);
     }
-    setUploading(false);
   };
 
   const dropFile = (file: ChipFile) => {
@@ -363,6 +361,7 @@ export function ComposeNoticeDialog({
             ) : null}
           </div>
           <FileChips files={files} onRemove={dropFile} />
+          <UploadProgressList uploads={uploads.list} />
           <p className="text-xs text-muted-foreground">
             {personal
               ? "They get an email, and it stays at the top of their Home until they tap “I understand”. Only they, their managers, owners and admins can see it."

@@ -141,7 +141,7 @@ export const getTeamReportsForDate = cache(
       supabase
         .from("daily_reports")
         .select(
-          "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses",
+          "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses, field_snapshot",
         )
         .eq("report_date", reportDate),
       supabase

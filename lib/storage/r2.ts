@@ -1,4 +1,4 @@
-import { DOWNLOAD_LINK_SECONDS, UPLOAD_LINK_SECONDS, isImageType, safeFileName } from "./rules";
+import { DOWNLOAD_LINK_SECONDS, UPLOAD_LINK_SECONDS, isViewableType, safeFileName } from "./rules";
 import { presignUrl, type SigningKeys } from "./sigv4";
 
 // The bucket. Server only: it reads the R2 keys. Everything else in the app
@@ -57,9 +57,19 @@ export function uploadLink(objectKey: string, contentType: string): string | nul
  * A short-lived link to open one file. Pictures open in the browser;
  * everything else downloads, so a document is never run by the page.
  */
-export function downloadLink(objectKey: string, file: { name: string; contentType: string }): string | null {
+/**
+ * A short-lived link to a file. "view" opens what the browser can show
+ * (pictures, PDFs, text) in the page; everything else, and "download",
+ * saves it under its name.
+ */
+export function downloadLink(
+  objectKey: string,
+  file: { name: string; contentType: string },
+  mode: "view" | "download" = "view",
+): string | null {
   const name = safeFileName(file.name);
-  const disposition = `${isImageType(file.contentType) ? "inline" : "attachment"}; filename="${name}"`;
+  const inline = mode === "view" && isViewableType(file.contentType);
+  const disposition = `${inline ? "inline" : "attachment"}; filename="${name}"`;
   return sign("GET", objectKey, DOWNLOAD_LINK_SECONDS, {
     query: { "response-content-disposition": disposition, "response-content-type": file.contentType },
   });

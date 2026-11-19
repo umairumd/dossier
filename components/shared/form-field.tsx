@@ -52,8 +52,18 @@ export function Field({
 }
 
 /** Two fields side by side on a wide screen, one above the other on a phone. */
-export function FieldRow({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", className)}>{children}</div>;
+export function FieldRow({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2", className)}>
+      {children}
+    </div>
+  );
 }
 
 /** Either/or choice shown as two or three buttons (On-site / Remote). */
@@ -117,9 +127,17 @@ export function ToggleRow({
     <div className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
       <div className="flex min-w-0 flex-col gap-0.5">
         <Label htmlFor={id}>{label}</Label>
-        {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
+        {description ? (
+          <p className="text-xs text-muted-foreground">{description}</p>
+        ) : null}
       </div>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} className="mt-0.5" />
+      <Switch
+        id={id}
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+        disabled={disabled}
+        className="mt-0.5"
+      />
     </div>
   );
 }

@@ -3,15 +3,20 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ExternalLink,
+  Eye,
   FileSpreadsheet,
   FileText,
   Image as ImageIcon,
   Presentation,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
+import {
+  FileViewer,
+  type FileViewerState,
+} from "@/components/shared/file-viewer";
 import {
   FilterSearchInput,
   filterSelectTriggerClassName,
@@ -30,6 +35,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Meter } from "@/components/ui/meter";
 import {
@@ -115,13 +127,28 @@ function monthName(month: string): string {
 
 // Removing in bulk by rule: keep the last few months, or only clear the big
 // files, or both. Shows what would go before anything does.
-function FreeUpSpace({
+type Breakdown = {
+  type: string;
+  label: string;
+  bytes: number;
+  count: number;
+}[];
+
+function FreeUpSpaceDialog({
+  open,
+  onOpenChange,
   initial,
   byMonth,
+  breakdown,
+  safetyCopy,
   onDone,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   initial: CleanupPreview | null;
   byMonth: MonthUsage[] | null;
+  breakdown: Breakdown;
+  safetyCopy: FileManager["safetyCopy"];
   onDone: () => void;
 }) {
   const router = useRouter();
@@ -165,145 +192,193 @@ function FreeUpSpace({
       router.refresh();
     });
 
-  // Until the clean-up migration is run there is nothing to count with.
-  if (byMonth === null) {
-    return (
-      <p className="rounded-lg bg-warn/10 px-3 py-2 text-[13px] text-warn ring-1 ring-inset ring-warn/25">
-        Removing files by age isn&apos;t available yet. Run the storage_cleanup
-        migration in Supabase to turn it on.
-      </p>
-    );
-  }
-
   return (
-    <Card>
-      <CardTitleHeader title="Free up space" />
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
-          Choose which files to remove. Nothing is deleted until you confirm.
-          Handbook files are always kept.
-        </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-xl">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">
-              Remove files uploaded
-            </span>
-            <Select
-              value={String(keepMonths)}
-              onValueChange={(value) =>
-                change({ keepMonths: Number(value), minBytes })
-              }
-            >
-              <SelectTrigger
-                className={filterSelectTriggerClassName}
-                aria-label="Remove files uploaded"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {KEEP_MONTHS_OPTIONS.map((months) => (
-                  <SelectItem key={months} value={String(months)}>
-                    More than {monthsLabel(months)} ago
-                  </SelectItem>
-                ))}
-                <SelectItem value="0">At any time</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">
-              That are
-            </span>
-            <Select
-              value={String(minBytes)}
-              onValueChange={(value) =>
-                change({ keepMonths, minBytes: Number(value) })
-              }
-            >
-              <SelectTrigger
-                className={filterSelectTriggerClassName}
-                aria-label="That are"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MIN_SIZE_OPTIONS.map((bytes) => (
-                  <SelectItem key={bytes} value={String(bytes)}>
-                    {bytes === 0
-                      ? "Any size"
-                      : `Larger than ${formatBytes(bytes)}`}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Free up space</DialogTitle>
+        </DialogHeader>
+        <DialogBody className="flex flex-col gap-5">
+          {byMonth === null ? (
+            <p className="rounded-lg bg-warn/10 px-3 py-2 text-[13px] text-warn ring-1 ring-inset ring-warn/25">
+              Removing files by age isn&apos;t available yet. Run the
+              storage_cleanup migration in Supabase to turn it on.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Remove files in bulk. Nothing is deleted until you confirm.
+                Handbook files and staff documents are always kept.
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Remove files uploaded
+                  </span>
+                  <Select
+                    value={String(keepMonths)}
+                    onValueChange={(value) =>
+                      change({ keepMonths: Number(value), minBytes })
+                    }
+                  >
+                    <SelectTrigger
+                      className={filterSelectTriggerClassName}
+                      aria-label="Remove files uploaded"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {KEEP_MONTHS_OPTIONS.map((months) => (
+                        <SelectItem key={months} value={String(months)}>
+                          More than {monthsLabel(months)} ago
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="0">At any time</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    That are
+                  </span>
+                  <Select
+                    value={String(minBytes)}
+                    onValueChange={(value) =>
+                      change({ keepMonths, minBytes: Number(value) })
+                    }
+                  >
+                    <SelectTrigger
+                      className={filterSelectTriggerClassName}
+                      aria-label="That are"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MIN_SIZE_OPTIONS.map((bytes) => (
+                        <SelectItem key={bytes} value={String(bytes)}>
+                          {bytes === 0
+                            ? "Any size"
+                            : `Larger than ${formatBytes(bytes)}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-fill-subtle px-4 py-3">
-          <span className="text-sm">
-            {!rule ? (
-              <span className="text-muted-foreground">
-                Choose an age or a size. Everything at once can&apos;t be
-                removed here.
-              </span>
-            ) : checking || !preview ? (
-              <span className="text-muted-foreground">Counting…</span>
-            ) : preview.count === 0 ? (
-              <span className="text-muted-foreground">
-                Nothing would be removed: no files are {cleanupRuleLabel(rule)}.
-              </span>
-            ) : (
-              <>
-                <span className="text-muted-foreground">
-                  This would remove{" "}
-                </span>
-                <span className="font-medium tabular-nums">
-                  {preview.count} {preview.count === 1 ? "file" : "files"} ·{" "}
-                  {formatBytes(preview.bytes)}
-                </span>
-                <span className="text-muted-foreground">
-                  : every file {cleanupRuleLabel(rule)}.
-                </span>
-              </>
-            )}
-          </span>
-          <Button
-            variant="destructive"
-            size="sm"
-            disabled={!rule || checking || !preview || preview.count === 0}
-            onClick={() => setConfirming(true)}
-          >
-            <Trash2 aria-hidden />
-            Remove these files
-          </Button>
-        </div>
-
-        {byMonth.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
-              Uploaded in
-            </span>
-            <ul className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
-              {byMonth.slice(0, 12).map((month) => (
-                <li
-                  key={month.month}
-                  className="flex items-center justify-between gap-3 text-sm"
-                >
-                  <span className="min-w-0 truncate">
-                    {monthName(month.month)}
-                    <span className="ml-1.5 text-xs text-muted-foreground">
-                      {month.count} {month.count === 1 ? "file" : "files"}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-fill-subtle px-4 py-3">
+                <span className="text-sm">
+                  {!rule ? (
+                    <span className="text-muted-foreground">
+                      Choose an age or a size. Everything at once can&apos;t be
+                      removed here.
                     </span>
-                  </span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {formatBytes(month.bytes)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                  ) : checking || !preview ? (
+                    <span className="text-muted-foreground">Counting…</span>
+                  ) : preview.count === 0 ? (
+                    <span className="text-muted-foreground">
+                      Nothing would be removed: no files are{" "}
+                      {cleanupRuleLabel(rule)}.
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-muted-foreground">
+                        This would remove{" "}
+                      </span>
+                      <span className="font-medium tabular-nums">
+                        {preview.count} {preview.count === 1 ? "file" : "files"}{" "}
+                        · {formatBytes(preview.bytes)}
+                      </span>
+                      <span className="text-muted-foreground">
+                        : every file {cleanupRuleLabel(rule)}.
+                      </span>
+                    </>
+                  )}
+                </span>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={
+                    !rule || checking || !preview || preview.count === 0
+                  }
+                  onClick={() => setConfirming(true)}
+                >
+                  <Trash2 aria-hidden />
+                  Remove these files
+                </Button>
+              </div>
+            </>
+          )}
+
+          {breakdown.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                What is using the space
+              </span>
+              <ul className="grid grid-cols-1 gap-x-8 gap-y-1.5 sm:grid-cols-2">
+                {breakdown.map((group) => (
+                  <li
+                    key={group.type}
+                    className="flex items-center justify-between gap-3 text-sm"
+                  >
+                    <span className="min-w-0 truncate">
+                      {group.label}
+                      <span className="ml-1.5 text-xs text-muted-foreground">
+                        {group.count} {group.count === 1 ? "file" : "files"}
+                      </span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      {formatBytes(group.bytes)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          {byMonth && byMonth.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                Uploaded in
+              </span>
+              <ul className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+                {byMonth.slice(0, 12).map((month) => (
+                  <li
+                    key={month.month}
+                    className="flex items-center justify-between gap-3 text-sm"
+                  >
+                    <span className="min-w-0 truncate">
+                      {monthName(month.month)}
+                      <span className="ml-1.5 text-xs text-muted-foreground">
+                        {month.count} {month.count === 1 ? "file" : "files"}
+                      </span>
+                    </span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      {formatBytes(month.bytes)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-1 border-t border-line pt-4 text-xs leading-relaxed text-muted-foreground">
+            <p>
+              Safety copy of your data:{" "}
+              {safetyCopy
+                ? `${new Date(`${safetyCopy.date}T00:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })} · ${safetyCopy.tables} tables · ${formatBytes(safetyCopy.bytes)}${safetyCopy.complete ? "" : " · incomplete"}`
+                : "none in the last few days"}
+            </p>
+            <p>
+              One file can be up to {formatBytes(MAX_FILE_BYTES)}. Owners get an
+              email at {Math.round(STORAGE_WARN_AT * 100)}% and{" "}
+              {Math.round(STORAGE_CRITICAL_AT * 100)}%, and uploads pause at
+              100%. Uploads that were never attached are cleared after{" "}
+              {UNATTACHED_AFTER_HOURS} hours.
+            </p>
           </div>
-        ) : null}
-      </CardContent>
+        </DialogBody>
+      </DialogContent>
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
@@ -334,7 +409,7 @@ function FreeUpSpace({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </Dialog>
   );
 }
 
@@ -353,6 +428,8 @@ export function FileManagerView({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [removing, startRemoving] = useTransition();
+  const [viewing, setViewing] = useState<FileViewerState | null>(null);
+  const [freeing, setFreeing] = useState(false);
 
   const { files, usedBytes, limitBytes } = manager;
   const level = storageLevel(usedBytes, limitBytes);
@@ -441,23 +518,8 @@ export function FileManagerView({
       return next;
     });
 
-  const open = async (file: ManagedFile) => {
-    // Opened before the link is asked for: a tab opened after waiting is
-    // treated as a pop-up and blocked by Safari.
-    const tab = window.open("about:blank", "_blank");
-    const result = await openStoredFile(file.id);
-    if (!result.ok) {
-      tab?.close();
-      toast.error(result.error);
-      return;
-    }
-    if (tab) {
-      tab.opener = null;
-      tab.location.href = result.url;
-    } else {
-      window.location.assign(result.url);
-    }
-  };
+  const open = (file: ManagedFile) =>
+    setViewing({ files: visible, index: visible.indexOf(file) });
 
   const remove = () =>
     startRemoving(async () => {
@@ -494,97 +556,60 @@ export function FileManagerView({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardTitleHeader title="Storage" aside={`${percent}% used`} />
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-2xl font-semibold tabular-nums tracking-tight">
-                {formatBytes(usedBytes)}
-                <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                  of {formatBytes(limitBytes)}
-                </span>
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {formatBytes(Math.max(0, limitBytes - usedBytes))} free
-              </span>
-            </div>
-            <Meter
-              value={usedBytes}
-              max={limitBytes}
-              tone={level === "ok" ? "neutral" : "warning"}
-              label="Storage used"
-              className={cn(
-                "h-2",
-                level === "full" && "[&>div]:bg-destructive",
-              )}
-            />
-          </div>
-
-          {LEVEL_NOTE[level] ? (
-            <p
-              className={cn(
-                "rounded-lg px-3 py-2 text-[13px] ring-1 ring-inset",
-                level === "full"
-                  ? "bg-destructive/10 text-destructive ring-destructive/25"
-                  : "bg-warn/10 text-warn ring-warn/25",
-              )}
-            >
-              {LEVEL_NOTE[level]}
-            </p>
-          ) : null}
-
-          {breakdown.length > 0 ? (
-            <ul className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
-              {breakdown.map((group) => (
-                <li
-                  key={group.type}
-                  className="flex items-center justify-between gap-3 text-sm"
-                >
-                  <span className="min-w-0 truncate">
-                    {group.label}
-                    <span className="ml-1.5 text-xs text-muted-foreground">
-                      {group.count} {group.count === 1 ? "file" : "files"}
-                    </span>
-                  </span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {formatBytes(group.bytes)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          <p className="text-sm">
-            <span className="text-muted-foreground">Safety copy of your data: </span>
-            {manager.safetyCopy ? (
-              <>
-                {new Date(`${manager.safetyCopy.date}T00:00:00Z`).toLocaleDateString("en-US", {
-                  timeZone: "UTC",
-                  month: "short",
-                  day: "numeric",
-                })}{" "}
-                · {manager.safetyCopy.tables} tables · {formatBytes(manager.safetyCopy.bytes)}
-                {manager.safetyCopy.complete ? "" : " · incomplete"}
-              </>
-            ) : (
-              <span className="text-muted-foreground">none in the last few days</span>
+      <div className="surface-card flex flex-col gap-3 rounded-xl bg-card px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="shrink-0 text-sm tabular-nums">
+            <span className="font-semibold">{formatBytes(usedBytes)}</span>
+            <span className="text-muted-foreground">
+              {" "}
+              of {formatBytes(limitBytes)}
+            </span>
+          </span>
+          <Meter
+            value={usedBytes}
+            max={limitBytes}
+            tone={level === "ok" ? "neutral" : "warning"}
+            label="Storage used"
+            className={cn(
+              "h-1.5 min-w-16 flex-1",
+              level === "full" && "[&>div]:bg-destructive",
             )}
-          </p>
+          />
+          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            {percent}%
+          </span>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setFreeing(true)}
+          className="shrink-0"
+        >
+          <Sparkles aria-hidden />
+          Free up space
+        </Button>
+      </div>
 
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            One file can be up to {formatBytes(MAX_FILE_BYTES)}. Owners get an
-            email at {Math.round(STORAGE_WARN_AT * 100)}% and{" "}
-            {Math.round(STORAGE_CRITICAL_AT * 100)}%, and uploads pause at 100%.
-            Nothing attached is ever deleted automatically; uploads that were
-            never attached are cleared after {UNATTACHED_AFTER_HOURS} hours.
-          </p>
-        </CardContent>
-      </Card>
+      {LEVEL_NOTE[level] ? (
+        <p
+          className={cn(
+            "rounded-lg px-3 py-2 text-[13px] ring-1 ring-inset",
+            level === "full"
+              ? "bg-destructive/10 text-destructive ring-destructive/25"
+              : "bg-warn/10 text-warn ring-warn/25",
+          )}
+        >
+          {LEVEL_NOTE[level]}
+        </p>
+      ) : null}
 
-      <FreeUpSpace
+      <FreeUpSpaceDialog
+        open={freeing}
+        onOpenChange={setFreeing}
         initial={manager.defaultCleanup}
         byMonth={manager.byMonth}
+        breakdown={breakdown}
+        safetyCopy={manager.safetyCopy}
         onDone={() => setSelected(new Set())}
       />
 
@@ -716,10 +741,10 @@ export function FileManagerView({
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => open(file)}
-                        aria-label={`Open ${file.name}`}
-                        title="Open"
+                        aria-label={`View ${file.name}`}
+                        title="View"
                       >
-                        <ExternalLink aria-hidden />
+                        <Eye aria-hidden />
                       </Button>
                     </li>
                   );
@@ -740,6 +765,12 @@ export function FileManagerView({
           ) : null}
         </CardContent>
       </Card>
+
+      <FileViewer
+        state={viewing}
+        onChange={setViewing}
+        resolveLink={openStoredFile}
+      />
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

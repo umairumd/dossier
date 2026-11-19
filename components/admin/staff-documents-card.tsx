@@ -19,8 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { addStaffDocuments, removeStaffDocument } from "@/lib/actions/admin/staff-documents";
-import { getFileLink } from "@/lib/actions/files";
-import { uploadFile } from "@/lib/storage/client";
+import { FileViewer, type FileViewerState } from "@/components/shared/file-viewer";
+import { UploadProgressList, useUploads } from "@/components/shared/upload-progress";
 import {
   ALLOWED_TYPES,
   MAX_FILE_BYTES,
@@ -50,7 +50,9 @@ export function StaffDocumentsCard({
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [label, setLabel] = useState<string>(STAFF_DOCUMENT_LABELS[0]);
-  const [uploading, setUploading] = useState(false);
+  const uploads = useUploads();
+  const uploading = uploads.busy;
+  const [viewing, setViewing] = useState<FileViewerState | null>(null);
   const [removing, setRemoving] = useState<StaffDocument | null>(null);
   const [pending, startTransition] = useTransition();
   const room = MAX_STAFF_DOCUMENTS - documents.length;
@@ -61,39 +63,22 @@ export function StaffDocumentsCard({
       toast.error(`A profile can hold ${MAX_STAFF_DOCUMENTS} documents. Remove one to add another.`);
       return;
     }
-    setUploading(true);
+    // Stored as given: a scan that has been shrunk may not be readable.
+    const outcomes = await uploads.run("staff_document", profileId, picked, { keepOriginal: true });
     const done: string[] = [];
-    for (const file of picked) {
-      // Stored as given: a scan that has been shrunk may not be readable.
-      const result = await uploadFile("staff_document", profileId, file, { keepOriginal: true });
-      if (result.ok) done.push(result.file.id);
-      else toast.error(`${file.name}: ${result.error}`);
+    for (const outcome of outcomes) {
+      if (outcome.ok) done.push(outcome.stored.id);
+      else toast.error(`${outcome.file.name}: ${outcome.error}`);
     }
     if (done.length > 0) {
       const saved = await addStaffDocuments(profileId, done, label);
       if (saved.ok) toast.success(done.length === 1 ? "Document added" : `${done.length} documents added`);
       else toast.error(saved.error);
     }
-    setUploading(false);
     router.refresh();
   };
 
-  const open = async (document: StaffDocument) => {
-    // Opened before the link is asked for, or Safari treats it as a pop-up.
-    const tab = window.open("about:blank", "_blank");
-    const result = await getFileLink(document.id);
-    if (!result.ok) {
-      tab?.close();
-      toast.error(result.error);
-      return;
-    }
-    if (tab) {
-      tab.opener = null;
-      tab.location.href = result.url;
-    } else {
-      window.location.assign(result.url);
-    }
-  };
+  const open = (document: StaffDocument) => setViewing({ files: documents, index: documents.indexOf(document) });
 
   const remove = () =>
     startTransition(async () => {
@@ -153,6 +138,8 @@ export function StaffDocumentsCard({
           />
         </div>
 
+        <UploadProgressList uploads={uploads.list} />
+
         {documents.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No documents yet. Keep {firstName}&apos;s contract, ID and other papers here: PDFs, pictures or Office
@@ -203,6 +190,8 @@ export function StaffDocumentsCard({
           </ul>
         )}
       </CardContent>
+
+      <FileViewer state={viewing} onChange={setViewing} />
 
       <AlertDialog open={removing !== null} onOpenChange={(open) => (open ? null : setRemoving(null))}>
         <AlertDialogContent>

@@ -118,7 +118,10 @@ export function DataListRow({
 /** Trailing chevron cell for rows that open something (desktop). */
 export function DataListChevron({ show = true }: { show?: boolean }) {
   return (
-    <span aria-hidden className="hidden justify-end text-muted-foreground md:flex">
+    <span
+      aria-hidden
+      className="hidden justify-end text-muted-foreground md:flex"
+    >
       {show ? <ChevronRight className="size-4" /> : null}
     </span>
   );
@@ -158,7 +161,9 @@ export function PersonCell({
           {addon}
         </span>
         {detail ? (
-          <span className="truncate text-[13px] text-muted-foreground">{detail}</span>
+          <span className="truncate text-[13px] text-muted-foreground">
+            {detail}
+          </span>
         ) : null}
       </span>
     </span>

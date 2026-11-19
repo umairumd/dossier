@@ -29,7 +29,9 @@ export function SettingsSection({
         <div className="flex flex-col gap-1">
           <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
           {description ? (
-            <p className="text-[13px] leading-relaxed text-muted-foreground">{description}</p>
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              {description}
+            </p>
           ) : null}
           {aside ? <div className="mt-3">{aside}</div> : null}
         </div>
@@ -38,7 +40,10 @@ export function SettingsSection({
       {footer}
     </>
   );
-  const shell = cn("surface-card overflow-hidden rounded-xl bg-card", className);
+  const shell = cn(
+    "surface-card overflow-hidden rounded-xl bg-card",
+    className,
+  );
   return onSubmit ? (
     <form onSubmit={onSubmit} className={shell} noValidate>
       {body}
@@ -66,9 +71,16 @@ export function SaveBar({
 }) {
   return (
     <div className="flex items-center justify-end gap-2 border-t border-edge bg-fill-subtle px-5 py-3 md:px-6">
-      {hint ? <span className="mr-auto text-xs text-muted-foreground">{hint}</span> : null}
+      {hint ? (
+        <span className="mr-auto text-xs text-muted-foreground">{hint}</span>
+      ) : null}
       {dirty && onReset ? (
-        <Button type="button" variant="ghost" onClick={onReset} disabled={pending}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onReset}
+          disabled={pending}
+        >
           Cancel
         </Button>
       ) : null}

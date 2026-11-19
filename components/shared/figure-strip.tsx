@@ -30,7 +30,11 @@ export function FigureStrip({
           : "ring-1 ring-inset ring-edge",
         className,
       )}
-      style={{ "--cols": `repeat(${figures.length}, minmax(0, 1fr))` } as React.CSSProperties}
+      style={
+        {
+          "--cols": `repeat(${figures.length}, minmax(0, 1fr))`,
+        } as React.CSSProperties
+      }
     >
       {figures.map((figure, index) => (
         <div
@@ -49,11 +53,15 @@ export function FigureStrip({
               {figure.value}
             </span>
             {figure.unit && (
-              <span className="text-[13px] text-muted-foreground">{figure.unit}</span>
+              <span className="text-[13px] text-muted-foreground">
+                {figure.unit}
+              </span>
             )}
           </span>
           {figure.hint && (
-            <span className="truncate text-xs text-muted-foreground">{figure.hint}</span>
+            <span className="truncate text-xs text-muted-foreground">
+              {figure.hint}
+            </span>
           )}
         </div>
       ))}

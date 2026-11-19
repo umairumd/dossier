@@ -25,7 +25,10 @@ import { requireAdminUser } from "@/lib/supabase/require-admin";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A link to open one of the organization's files, good for a few minutes. */
-export async function openStoredFile(fileId: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+export async function openStoredFile(
+  fileId: string,
+  mode: "view" | "download" = "view",
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const missing = { ok: false as const, error: "That file isn't available." };
   let userId: string;
   try {
@@ -49,7 +52,7 @@ export async function openStoredFile(fileId: string): Promise<{ ok: true; url: s
     objectKey: file.object_key as string,
     name: file.name as string,
     contentType: file.content_type as string,
-  });
+  }, mode === "download" ? "download" : "view");
   return url ? { ok: true, url } : missing;
 }
 
@@ -102,7 +105,7 @@ export async function removeStoredFiles(
     },
   });
 
-  revalidatePath("/activity/files");
+  revalidatePath("/files");
   return { ok: true, removed: found.length, freedBytes };
 }
 
@@ -187,6 +190,6 @@ export async function runStorageCleanup(input: {
       metadata: { count: removed, freed_bytes: freedBytes, keep_months: rule.keepMonths, min_bytes: rule.minBytes },
     });
   }
-  revalidatePath("/activity/files");
+  revalidatePath("/files");
   return { ok: true, removed, freedBytes, remaining: left?.count ?? 0 };
 }

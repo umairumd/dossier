@@ -1,5 +1,7 @@
 import { Check, ExternalLink, Link2, X } from "lucide-react";
+import { FileChips } from "@/components/shared/file-chips";
 import { RichText } from "@/components/shared/rich-text";
+import { reportFiles } from "@/components/reports/report-files-input";
 import { fieldResponse } from "@/lib/reports/field-response";
 import { cn } from "@/lib/utils";
 import type { DailyReport } from "@/types/report";
@@ -21,6 +23,7 @@ type Answer = { label: string; field: Pick<TemplateField, "fieldType" | "unit">;
 type Block =
   | { kind: "text"; key: string; label: string; text: string }
   | { kind: "link"; key: string; label: string; href: string }
+  | { kind: "files"; key: string; label: string; value: unknown }
   | { kind: "figures"; key: string; items: Answer[] }
   | { kind: "facts"; key: string; items: Answer[] };
 
@@ -72,6 +75,11 @@ function buildBlocks(answers: (Answer & { key: string })[]): Block[] {
 
   for (const answer of answers) {
     const { fieldType } = answer.field;
+    if (fieldType === "files") {
+      flush();
+      blocks.push({ kind: "files", key: answer.key, label: answer.label, value: answer.value });
+      continue;
+    }
     const text = asText(answer.value);
     const isLongText =
       fieldType === "textarea" ||
@@ -142,6 +150,13 @@ const PANEL = "rounded-xl bg-fill-subtle ring-1 ring-inset ring-edge";
 
 function BlockView({ block }: { block: Block }) {
   switch (block.kind) {
+    case "files":
+      return (
+        <div className="flex flex-col gap-1.5">
+          <Label>{block.label}</Label>
+          <FileChips files={reportFiles(block.value)} />
+        </div>
+      );
     case "text":
       return (
         <div className="flex flex-col gap-1.5">
@@ -234,14 +249,25 @@ export function ReportFields({
   let answers: (Answer & { key: string })[] = [];
 
   if (fields && report.field_responses) {
+    // Questions removed from the template since keep reading as they were.
+    const current = new Set(fields.map((field) => field.key));
+    const removed = Object.entries(report.field_snapshot ?? {})
+      .filter(([key]) => !current.has(key))
+      .map(([key, entry]) => ({
+        key,
+        label: entry.label,
+        field: { fieldType: entry.type, unit: entry.unit },
+        value: report.field_responses?.[key],
+      }));
     answers = [...fields]
       .sort((a, b) => a.fieldOrder - b.fieldOrder)
-      .map((field) => ({
+      .map((field): Answer & { key: string } => ({
         key: field.key,
         label: field.label,
         field,
         value: fieldResponse(report.field_responses, field),
       }))
+      .concat(removed)
       .filter((answer) => isAnswered(answer.field.fieldType, answer.value));
   } else if (report.field_responses) {
     answers = Object.entries(report.field_responses)

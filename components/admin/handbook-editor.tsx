@@ -141,6 +141,7 @@ export function HandbookEditor({
   const fileInput = useRef<HTMLInputElement>(null);
   const pictureInput = useRef<HTMLInputElement>(null);
   const [addingPicture, setAddingPicture] = useState(false);
+  const [pictureProgress, setPictureProgress] = useState(0);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const archive = () => {
     if (!doc) return;
@@ -268,7 +269,8 @@ export function HandbookEditor({
   const addPicture = async (file: File | undefined) => {
     if (!file) return;
     setAddingPicture(true);
-    const uploaded = await uploadFile("handbook_doc", doc?.id ?? null, file);
+    setPictureProgress(0);
+    const uploaded = await uploadFile("handbook_doc", doc?.id ?? null, file, { onProgress: setPictureProgress });
     const kept = uploaded.ok ? await keepHandbookImage(uploaded.file.id, doc?.id ?? null) : uploaded;
     setAddingPicture(false);
     if (!kept.ok) {
@@ -448,7 +450,7 @@ export function HandbookEditor({
                   onClick={() => pictureInput.current?.click()}
                 >
                   <ImagePlus className="size-3.5" />
-                  <span className="hidden sm:inline">{addingPicture ? "Uploading…" : "Add picture"}</span>
+                  <span className="hidden sm:inline">{addingPicture ? `Uploading ${Math.round(pictureProgress * 100)}%` : "Add picture"}</span>
                 </Button>
                 <Button
                   type="button"

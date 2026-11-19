@@ -54,3 +54,4 @@ supabase/.temp/
 # Local tooling
 .agents/
 skills-lock.json
+/test-files/

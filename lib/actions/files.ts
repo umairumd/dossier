@@ -26,26 +26,45 @@ export async function requestFileUpload(input: {
   name: string;
   contentType: string;
   sizeBytes: number;
-}): Promise<{ ok: true; fileId: string; uploadUrl: string; contentType: string } | { ok: false; error: string }> {
+}): Promise<
+  | { ok: true; fileId: string; uploadUrl: string; contentType: string }
+  | { ok: false; error: string }
+> {
   const me = await getCurrentProfile();
-  if (!me?.organization_id || !me.is_active) return { ok: false, error: "Sign in again to add files." };
+  if (!me?.organization_id || !me.is_active)
+    return { ok: false, error: "Sign in again to add files." };
   const owner = fileOwner(input.ownerType);
-  const ownerId = input.ownerId && UUID.test(input.ownerId) ? input.ownerId : null;
-  if (!owner || (input.ownerId && !ownerId)) return { ok: false, error: NOT_ALLOWED };
-  if (!(await owner.canAttach(me, ownerId))) return { ok: false, error: NOT_ALLOWED };
-  if (owner.only === "images" && !isImageType(String(input.contentType ?? ""))) {
-    return { ok: false, error: "Only pictures can be added here (PNG, JPG, WebP or GIF)." };
+  const ownerId =
+    input.ownerId && UUID.test(input.ownerId) ? input.ownerId : null;
+  if (!owner || (input.ownerId && !ownerId))
+    return { ok: false, error: NOT_ALLOWED };
+  // Permission and the item's file count at once: each is a trip to the database.
+  const [allowed, existing] = await Promise.all([
+    owner.canAttach(me, ownerId),
+    ownerId
+      ? createAdminClient()
+          .from("files")
+          .select("id", { count: "exact", head: true })
+          .eq("owner_type", input.ownerType)
+          .eq("owner_id", ownerId)
+          .neq("status", "deleting")
+      : Promise.resolve({ count: 0 }),
+  ]);
+  if (!allowed) return { ok: false, error: NOT_ALLOWED };
+  if (
+    owner.only === "images" &&
+    !isImageType(String(input.contentType ?? ""))
+  ) {
+    return {
+      ok: false,
+      error: "Only pictures can be added here (PNG, JPG, WebP or GIF).",
+    };
   }
-  if (ownerId) {
-    const { count } = await createAdminClient()
-      .from("files")
-      .select("id", { count: "exact", head: true })
-      .eq("owner_type", input.ownerType)
-      .eq("owner_id", ownerId)
-      .neq("status", "deleting");
-    if ((count ?? 0) >= owner.maxFiles) {
-      return { ok: false, error: `That's the most files this can hold (${owner.maxFiles}). Remove one to add another.` };
-    }
+  if ((existing.count ?? 0) >= owner.maxFiles) {
+    return {
+      ok: false,
+      error: `That's the most files this can hold (${owner.maxFiles}). Remove one to add another.`,
+    };
   }
 
   return startUpload(createAdminClient(), {
@@ -63,20 +82,30 @@ export async function confirmFileUpload(
   fileId: string,
 ): Promise<{ ok: true; file: StoredFile } | { ok: false; error: string }> {
   const me = await getCurrentProfile();
-  if (!me || !UUID.test(fileId)) return { ok: false, error: "That upload wasn't found." };
+  if (!me || !UUID.test(fileId))
+    return { ok: false, error: "That upload wasn't found." };
   return finishUpload(createAdminClient(), fileId, me.id);
 }
 
 /** A link to open one file, good for a few minutes. */
-export async function getFileLink(fileId: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+export async function getFileLink(
+  fileId: string,
+  mode: "view" | "download" = "view",
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const missing = { ok: false as const, error: "That file isn't available." };
   if (!UUID.test(fileId)) return missing;
-  const url = await linkForViewer(await getCurrentProfile(), fileId);
+  const url = await linkForViewer(
+    await getCurrentProfile(),
+    fileId,
+    mode === "download" ? "download" : "view",
+  );
   return url ? { ok: true, url } : missing;
 }
 
 /** Removes a file: its uploader, or anyone who manages what it belongs to. */
-export async function removeFile(fileId: string): Promise<{ ok: boolean; error?: string }> {
+export async function removeFile(
+  fileId: string,
+): Promise<{ ok: boolean; error?: string }> {
   const me = await getCurrentProfile();
   const refused = { ok: false, error: "You can't remove that file." };
   if (!me?.organization_id || !UUID.test(fileId)) return refused;
@@ -87,7 +116,8 @@ export async function removeFile(fileId: string): Promise<{ ok: boolean; error?:
   // Once attached, only someone who manages what it belongs to removes it.
   if (file.uploadedBy !== me.id || file.status === "attached") {
     const owner = fileOwner(file.ownerType);
-    if (!owner || !file.ownerId || !(await owner.canManage(me, file.ownerId))) return refused;
+    if (!owner || !file.ownerId || !(await owner.canManage(me, file.ownerId)))
+      return refused;
   }
   await removeFiles(admin, [fileId]);
   return { ok: true };

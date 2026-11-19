@@ -1,11 +1,19 @@
 import type { ReactNode } from "react";
-import { DataList, DataListRow, DataListSection } from "@/components/shared/data-list";
+import {
+  DataList,
+  DataListRow,
+  DataListSection,
+} from "@/components/shared/data-list";
 import { FigureStrip } from "@/components/shared/figure-strip";
 import { SettingsSection } from "@/components/shared/settings-section";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
 import { Tile } from "@/components/ui/tile";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SHORTCUT_BODY, SHORTCUT_CARD, SHORTCUT_GRID } from "@/components/dashboard/shortcut-styles";
+import {
+  SHORTCUT_BODY,
+  SHORTCUT_CARD,
+  SHORTCUT_GRID,
+} from "@/components/dashboard/shortcut-styles";
 import { cn } from "@/lib/utils";
 
 // Loading shapes built from the real containers (PageHeader, DataList, Card,
@@ -15,7 +23,16 @@ import { cn } from "@/lib/utils";
 // sized to the text they stand in for, so a loading card reads as loading.
 
 const WIDTHS = ["w-36", "w-28", "w-44", "w-32", "w-24", "w-40", "w-30", "w-36"];
-const SUB_WIDTHS = ["w-24", "w-20", "w-28", "w-16", "w-24", "w-20", "w-28", "w-16"];
+const SUB_WIDTHS = [
+  "w-24",
+  "w-20",
+  "w-28",
+  "w-16",
+  "w-24",
+  "w-20",
+  "w-28",
+  "w-16",
+];
 
 /** One line of text at a given text size: the line box with a bar inside. */
 export function SkeletonLine({
@@ -52,20 +69,35 @@ export function SkeletonLine({
  * A bar the rough width of a piece of text, for titles and short labels.
  * A span, so it can sit inside a heading.
  */
-export function TextSkeleton({ text, className }: { text: string; className?: string }) {
+export function TextSkeleton({
+  text,
+  className,
+}: {
+  text: string;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden
       data-slot="skeleton"
-      className={cn("skeleton inline-block h-3 rounded-md align-middle", className)}
-      style={{ width: `${Math.max(3, Math.round(text.length * 0.55 * 10) / 10)}em` }}
+      className={cn(
+        "skeleton inline-block h-3 rounded-md align-middle",
+        className,
+      )}
+      style={{
+        width: `${Math.max(3, Math.round(text.length * 0.55 * 10) / 10)}em`,
+      }}
     />
   );
 }
 
 /** Text placeholder: a string becomes a bar, anything else renders as is. */
 function asBar(node: ReactNode, className?: string): ReactNode {
-  return typeof node === "string" ? <TextSkeleton text={node} className={className} /> : node;
+  return typeof node === "string" ? (
+    <TextSkeleton text={node} className={className} />
+  ) : (
+    node
+  );
 }
 
 /** Screen-reader note for a loading region. */
@@ -129,7 +161,11 @@ export function PageHeaderSkeleton({
 }
 
 /** Search box and segmented filter above a list. */
-export function ToolbarSkeleton({ filter = "w-64" }: { filter?: string | false }) {
+export function ToolbarSkeleton({
+  filter = "w-64",
+}: {
+  filter?: string | false;
+}) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       <Skeleton className="h-9 min-w-0 flex-1 rounded-lg" />
@@ -141,24 +177,13 @@ export function ToolbarSkeleton({ filter = "w-64" }: { filter?: string | false }
 // ── Lists ─────────────────────────────────────────────────────────────
 
 export type SkeletonCell =
-  | "text"
-  | "badge"
-  | "person"
-  | "action"
-  | "chevron"
-  | "empty";
+  "text" | "badge" | "person" | "action" | "chevron" | "empty";
 
 /** person/tile: avatar or date tile and two lines; text: two lines;
  *  mobile-sub: one line with a second on phones only; single: one line. */
 type LeadKind = "person" | "tile" | "text" | "single" | "mobile-sub";
 
-function LeadCell({
-  kind,
-  index,
-}: {
-  kind: LeadKind;
-  index: number;
-}) {
+function LeadCell({ kind, index }: { kind: LeadKind; index: number }) {
   const main = WIDTHS[index % WIDTHS.length];
   const sub = SUB_WIDTHS[index % SUB_WIDTHS.length];
   return (
@@ -182,7 +207,15 @@ function LeadCell({
   );
 }
 
-function OtherCell({ kind, index, column }: { kind: SkeletonCell; index: number; column: number }) {
+function OtherCell({
+  kind,
+  index,
+  column,
+}: {
+  kind: SkeletonCell;
+  index: number;
+  column: number;
+}) {
   // On phones a row keeps its lead cell, status badge and row action; the
   // other cells are desktop only (as in the real lists).
   const desktop = "hidden md:flex";
@@ -196,14 +229,21 @@ function OtherCell({ kind, index, column }: { kind: SkeletonCell; index: number;
     case "text":
       return (
         <span className={cn(desktop, "items-center")}>
-          <Skeleton className={cn("h-3", SUB_WIDTHS[(index + column) % SUB_WIDTHS.length])} />
+          <Skeleton
+            className={cn(
+              "h-3",
+              SUB_WIDTHS[(index + column) % SUB_WIDTHS.length],
+            )}
+          />
         </span>
       );
     case "person":
       return (
         <span className={cn(desktop, "items-center gap-2.5")}>
           <Skeleton className="size-7 shrink-0 rounded-full" />
-          <Skeleton className={cn("h-3", SUB_WIDTHS[(index + 1) % SUB_WIDTHS.length])} />
+          <Skeleton
+            className={cn("h-3", SUB_WIDTHS[(index + 1) % SUB_WIDTHS.length])}
+          />
         </span>
       );
     case "action":
@@ -260,7 +300,12 @@ export function DataListSkeleton({
   if (sections && sections.length > 0) {
     const per = Math.max(1, Math.ceil(rows / sections.length));
     return (
-      <DataList columns={columns} header={header} variant={variant} className={className}>
+      <DataList
+        columns={columns}
+        header={header}
+        variant={variant}
+        className={className}
+      >
         {sections.map((title, sectionIndex) => (
           <SectionRows key={sectionIndex} title={title}>
             {Array.from({ length: per }, (_, i) => row(sectionIndex * per + i))}
@@ -271,13 +316,24 @@ export function DataListSkeleton({
   }
 
   return (
-    <DataList columns={columns} header={header} variant={variant} className={className}>
+    <DataList
+      columns={columns}
+      header={header}
+      variant={variant}
+      className={className}
+    >
       {Array.from({ length: rows }, (_, i) => row(i))}
     </DataList>
   );
 }
 
-function SectionRows({ title, children }: { title: ReactNode; children: ReactNode }) {
+function SectionRows({
+  title,
+  children,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <>
       <DataListSection title={title} />
@@ -305,7 +361,9 @@ export function CardSkeleton({
   return (
     <Card className={className}>
       <CardTitleHeader title={asBar(label)} aside={asBar(aside, "h-2.5")} />
-      {children ? <CardContent className={contentClassName}>{children}</CardContent> : null}
+      {children ? (
+        <CardContent className={contentClassName}>{children}</CardContent>
+      ) : null}
     </Card>
   );
 }
@@ -336,7 +394,10 @@ export function CardRowsSkeleton({
           )}
           <span className="flex min-w-0 flex-1 flex-col">
             <SkeletonLine className={WIDTHS[index % WIDTHS.length]} />
-            <SkeletonLine size="13" className={SUB_WIDTHS[index % SUB_WIDTHS.length]} />
+            <SkeletonLine
+              size="13"
+              className={SUB_WIDTHS[index % SUB_WIDTHS.length]}
+            />
           </span>
           {trailing ? <Skeleton className="h-3 w-12 shrink-0" /> : null}
         </li>
@@ -364,7 +425,9 @@ export function FigureStripSkeleton({
       figures={labels.map((label) => ({
         label,
         value: <Skeleton className="inline-block h-6 w-16 align-middle" />,
-        hint: hints ? <Skeleton className="inline-block h-2.5 w-24 align-middle" /> : undefined,
+        hint: hints ? (
+          <Skeleton className="inline-block h-2.5 w-24 align-middle" />
+        ) : undefined,
       }))}
     />
   );
@@ -393,7 +456,10 @@ export function FieldSkeleton({
         <SkeletonLine size="13" className="w-20" />
       )}
       <Skeleton
-        className={cn("h-9 rounded-lg", control ?? (wide ? "w-full" : "w-full sm:max-w-56"))}
+        className={cn(
+          "h-9 rounded-lg",
+          control ?? (wide ? "w-full" : "w-full sm:max-w-56"),
+        )}
       />
       {typeof hint === "string" ? (
         <p className="text-xs text-muted-foreground">{hint}</p>
@@ -529,7 +595,11 @@ export function PersonCardGridSkeleton({
 }
 
 /** GroupHeading placeholder (13px label above a group of cards). */
-export function GroupHeadingSkeleton({ className = "w-28" }: { className?: string }) {
+export function GroupHeadingSkeleton({
+  className = "w-28",
+}: {
+  className?: string;
+}) {
   return (
     <span className="mb-3 flex h-5 items-center">
       <Skeleton className={cn("h-3", className)} />
@@ -538,13 +608,22 @@ export function GroupHeadingSkeleton({ className = "w-28" }: { className?: strin
 }
 
 /** Activity rows grouped by day (Activity page, home activity card). */
-export function ActivityRowsSkeleton({ groups = [3, 4] }: { groups?: number[] }) {
+export function ActivityRowsSkeleton({
+  groups = [3, 4],
+}: {
+  groups?: number[];
+}) {
   let n = 0;
   return (
     <div className="flex flex-col">
       {groups.map((count, groupIndex) => (
         <section key={groupIndex}>
-          <span className={cn("flex h-5 items-center pb-1", groupIndex > 0 && "mt-4")}>
+          <span
+            className={cn(
+              "flex h-5 items-center pb-1",
+              groupIndex > 0 && "mt-4",
+            )}
+          >
             <Skeleton className="h-2.5 w-16" />
           </span>
           <ul className="flex flex-col divide-y divide-line">
@@ -554,9 +633,16 @@ export function ActivityRowsSkeleton({ groups = [3, 4] }: { groups?: number[] })
                 <li key={index} className="flex items-center gap-3 py-2.5">
                   <Skeleton className="size-8 shrink-0 rounded-lg" />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <SkeletonLine className={WIDTHS[(index + 2) % WIDTHS.length] + " max-w-full"} />
+                    <SkeletonLine
+                      className={
+                        WIDTHS[(index + 2) % WIDTHS.length] + " max-w-full"
+                      }
+                    />
                     {index % 3 === 1 ? (
-                      <SkeletonLine size="xs" className={SUB_WIDTHS[index % SUB_WIDTHS.length]} />
+                      <SkeletonLine
+                        size="xs"
+                        className={SUB_WIDTHS[index % SUB_WIDTHS.length]}
+                      />
                     ) : null}
                   </span>
                   <Skeleton className="h-2.5 w-10 shrink-0" />
@@ -608,7 +694,11 @@ export function ReportHistorySkeleton({ rows = 5 }: { rows?: number }) {
 }
 
 /** CompletionLineChart while it loads (home, department detail). */
-export function CompletionChartSkeleton({ title = "Company completion" }: { title?: string }) {
+export function CompletionChartSkeleton({
+  title = "Company completion",
+}: {
+  title?: string;
+}) {
   return (
     <Tile>
       <div className="flex items-start justify-between gap-4">
@@ -617,7 +707,10 @@ export function CompletionChartSkeleton({ title = "Company completion" }: { titl
             <TextSkeleton text={title} />
           </span>
           <span className="flex h-4 items-center">
-            <TextSkeleton text="Last 30 days · working days" className="h-2.5" />
+            <TextSkeleton
+              text="Last 30 days · working days"
+              className="h-2.5"
+            />
           </span>
         </div>
         <div className="flex flex-col items-end">
@@ -635,7 +728,10 @@ export function CompletionChartSkeleton({ title = "Company completion" }: { titl
         <Skeleton className="absolute bottom-7 left-9 right-4 h-1/2 rounded-md opacity-60" />
       </div>
       <span className="mt-2 flex h-[16.5px] items-center">
-        <TextSkeleton text="Weekends and holidays are skipped. Includes voluntary submissions." className="h-2 max-w-full" />
+        <TextSkeleton
+          text="Weekends and holidays are skipped. Includes voluntary submissions."
+          className="h-2 max-w-full"
+        />
       </span>
     </Tile>
   );
@@ -645,7 +741,8 @@ export function CompletionChartSkeleton({ title = "Company completion" }: { titl
 // Each home card streams in on its own (components/dashboard/home-sections),
 // with one of these in its place until its data arrives.
 
-const HOME_TILE = "flex flex-col rounded-xl border border-edge bg-fill-subtle p-4 md:p-[18px]";
+const HOME_TILE =
+  "flex flex-col rounded-xl border border-edge bg-fill-subtle p-4 md:p-[18px]";
 
 /** A card's footer link row with its label shown as is. */
 function CardFooterSkeleton({ label }: { label?: string }) {
@@ -707,7 +804,14 @@ export function HomeHeroSkeleton({
           </div>
         )}
         {Array.from({ length: tiles }, (_, i) => (
-          <div key={i} className={cn(HOME_TILE, "h-[338px] gap-3", tiles === 1 && "md:col-span-2")}>
+          <div
+            key={i}
+            className={cn(
+              HOME_TILE,
+              "h-[338px] gap-3",
+              tiles === 1 && "md:col-span-2",
+            )}
+          >
             <SkeletonLine size="sm" className="w-24" />
             <div className="flex flex-1 items-center justify-center">
               <Skeleton className="size-[104px] rounded-full" />
@@ -741,11 +845,17 @@ function PeopleRowsSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <ul className="flex flex-col divide-y divide-line">
       {Array.from({ length: rows }, (_, i) => (
-        <li key={i} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+        <li
+          key={i}
+          className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
+        >
           <Skeleton className="size-8 shrink-0 rounded-full" />
           <span className="flex min-w-0 flex-1 flex-col">
             <SkeletonLine className={WIDTHS[i % WIDTHS.length]} />
-            <SkeletonLine size="xs" className={SUB_WIDTHS[i % SUB_WIDTHS.length]} />
+            <SkeletonLine
+              size="xs"
+              className={SUB_WIDTHS[i % SUB_WIDTHS.length]}
+            />
           </span>
           <Skeleton className="h-3 w-10 shrink-0" />
         </li>
@@ -757,7 +867,11 @@ function PeopleRowsSkeleton({ rows = 4 }: { rows?: number }) {
 /** A list card before its title is known (the route-level loading screen). */
 export function HomeListCardSkeleton() {
   return (
-    <CardSkeleton label={<Skeleton className="h-3 w-28" />} className="h-[301px] pb-0" contentClassName="flex-1">
+    <CardSkeleton
+      label={<Skeleton className="h-3 w-28" />}
+      className="h-[301px] pb-0"
+      contentClassName="flex-1"
+    >
       <div className="grid h-full grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="flex items-center gap-3">
@@ -804,9 +918,18 @@ export function DeptCompletionSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 /** Longest streaks and Needs a nudge on the manager home. */
-export function TeamHighlightsSkeleton({ stacked = false }: { stacked?: boolean }) {
+export function TeamHighlightsSkeleton({
+  stacked = false,
+}: {
+  stacked?: boolean;
+}) {
   return (
-    <div className={cn("grid gap-6", stacked ? "h-full grid-rows-2 [&>*]:h-full" : "sm:grid-cols-2")}>
+    <div
+      className={cn(
+        "grid gap-6",
+        stacked ? "h-full grid-rows-2 [&>*]:h-full" : "sm:grid-cols-2",
+      )}
+    >
       <CardSkeleton label="Longest streaks" aside="Consecutive days">
         <PeopleRowsSkeleton />
       </CardSkeleton>
@@ -823,7 +946,10 @@ export function ActivityStripSkeleton() {
     <CardSkeleton label="Last 30 days" contentClassName="flex flex-col gap-3">
       <div className="grid grid-cols-[repeat(30,minmax(0,1fr))] gap-1 md:gap-1.5">
         {Array.from({ length: 30 }, (_, i) => (
-          <Skeleton key={i} className="aspect-square w-full rounded-xs md:rounded-sm" />
+          <Skeleton
+            key={i}
+            className="aspect-square w-full rounded-xs md:rounded-sm"
+          />
         ))}
       </div>
       <span className="flex h-4 items-center">
@@ -847,7 +973,11 @@ export function RecentReportsSkeleton() {
 }
 
 /** The activity card at the bottom of every home. */
-export function HomeActivitySkeleton({ title = "Company activity" }: { title?: string }) {
+export function HomeActivitySkeleton({
+  title = "Company activity",
+}: {
+  title?: string;
+}) {
   return (
     <div className="surface-card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card pt-(--card-spacing) [--card-spacing:--spacing(5)]">
       <div className="-mb-1.5 flex min-h-7 items-center px-(--card-spacing)">
@@ -879,4 +1009,3 @@ export function ShortcutGridSkeleton({ count = 3 }: { count?: number }) {
     </div>
   );
 }
-

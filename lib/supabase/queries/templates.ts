@@ -1,11 +1,14 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import type {
-  FieldType,
-  ReportTemplate,
-  ReportTemplateWithFields,
-  TemplateField,
+import {
+  isFieldPurpose,
+  type FieldPurpose,
+  type FieldType,
+  type ReportTemplate,
+  type ReportTemplateWithFields,
+  type TemplateField,
 } from "@/types/template";
+import { REPORT_FILES_FOR_EVERYONE } from "@/lib/reports/constants";
 
 interface TemplateRow {
   id: string;
@@ -34,6 +37,7 @@ interface TemplateFieldRow {
   unit: string | null;
   min_value: number | null;
   max_value: number | null;
+  purpose?: string | null;
   created_at: string;
 }
 
@@ -71,6 +75,7 @@ function mapField(row: TemplateFieldRow): TemplateField {
     unit: row.unit,
     minValue: row.min_value,
     maxValue: row.max_value,
+    purpose: isFieldPurpose(row.purpose) ? (row.purpose as FieldPurpose) : null,
     createdAt: row.created_at,
   };
 }
@@ -185,7 +190,7 @@ const resolveTemplateByKey = cache(
     // instead of up to five. Priority: individual, then the first department
     // (by name) with a template, then the default.
     const [{ data: profile }, depts, defaultTmplP] = await Promise.all([
-      supabase.from("profiles").select("template_id").eq("id", profileId).single(),
+      supabase.from("profiles").select("template_id, role").eq("id", profileId).single(),
       departmentIds.length > 0
         ? supabase
             .from("departments")
@@ -205,16 +210,24 @@ const resolveTemplateByKey = cache(
       dept?.template_id ? getTemplateWithFields(dept.template_id) : null,
     ]);
 
+    // File questions are being tried by owners and admins first: everyone
+    // else gets the template without them, so their form is unchanged.
+    const role = (profile as { role?: string } | null)?.role;
+    const forThisPerson = (template: ReportTemplateWithFields): ReportTemplateWithFields =>
+      REPORT_FILES_FOR_EVERYONE || role === "owner" || role === "admin"
+        ? template
+        : { ...template, fields: template.fields.filter((field) => field.fieldType !== "files") };
+
     if (individual && !individual.archivedAt) {
-      return { template: individual, source: "individual", sourceName: null };
+      return { template: forThisPerson(individual), source: "individual", sourceName: null };
     }
     if (department && !department.archivedAt) {
-      return { template: department, source: "department", sourceName: dept?.name ?? null };
+      return { template: forThisPerson(department), source: "department", sourceName: dept?.name ?? null };
     }
 
     const defaultTmpl = await defaultTmplP;
     if (defaultTmpl) {
-      return { template: defaultTmpl, source: "default", sourceName: null };
+      return { template: forThisPerson(defaultTmpl), source: "default", sourceName: null };
     }
 
     // No individual, department, or default template is available. Callers

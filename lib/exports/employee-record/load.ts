@@ -12,7 +12,7 @@ import { addDays, type RecordAttendanceRow, type RecordComment, type RecordRaw }
 import type { DailyReport } from "@/types/report";
 
 const REPORT_SELECT =
-  "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses";
+  "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses, field_snapshot";
 
 type DepartmentEmbed = {
   departments:

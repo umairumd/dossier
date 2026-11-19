@@ -10,7 +10,7 @@ import {
   logActivity,
 } from "@/lib/helpers/activity-log";
 import { createNotification } from "@/lib/notifications/create";
-import type { FieldType } from "@/types/template";
+import { isFieldPurpose, type FieldPurpose, type FieldType } from "@/types/template";
 
 export type TemplateFieldInput = {
   key: string;
@@ -24,6 +24,7 @@ export type TemplateFieldInput = {
   unit: string | null;
   minValue: number | null;
   maxValue: number | null;
+  purpose?: FieldPurpose | null;
 };
 
 async function getCurrentOrganizationId(): Promise<string | null> {
@@ -59,6 +60,9 @@ function toFieldRows(templateId: string, fields: TemplateFieldInput[]) {
     unit: field.unit || null,
     min_value: field.minValue,
     max_value: field.maxValue,
+    purpose: isFieldPurpose(field.purpose) ? field.purpose : null,
+    // A file question cannot be the one shown in report lists.
+    ...(field.fieldType === "files" ? { is_preview: false } : {}),
   }));
 }
 

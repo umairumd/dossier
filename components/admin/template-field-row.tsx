@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FIELD_TYPE_LABELS, type TemplateField } from "@/types/template";
+import { FIELD_PURPOSES, FIELD_TYPE_LABELS, SHOW_FIELD_PURPOSES, type TemplateField } from "@/types/template";
 
 // One question in the template editor. The row opens the question; the
 // order arrows and delete sit above that target.
@@ -28,6 +28,7 @@ export function TemplateFieldRow({
     FIELD_TYPE_LABELS[field.fieldType],
     field.unit,
     field.isRequired ? "Required" : "Optional",
+    SHOW_FIELD_PURPOSES && field.purpose ? FIELD_PURPOSES.find((purpose) => purpose.value === field.purpose)?.label : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -69,6 +70,7 @@ export function TemplateFieldRow({
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-sm font-medium">{field.label}</span>
           {field.isPreview && <Badge variant="neutral">In lists</Badge>}
+          {field.fieldType === "files" && <Badge variant="neutral">Owners and admins for now</Badge>}
         </span>
         <span className="truncate text-[13px] text-muted-foreground">{meta}</span>
       </span>

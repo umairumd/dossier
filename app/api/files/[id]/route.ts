@@ -10,9 +10,11 @@ import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const url = UUID.test(id) ? await linkForViewer(await getCurrentProfile(), id) : null;
+  // ?download=1 saves the file instead of opening it.
+  const mode = new URL(request.url).searchParams.get("download") ? "download" : "view";
+  const url = UUID.test(id) ? await linkForViewer(await getCurrentProfile(), id, mode) : null;
   if (!url) return new NextResponse("Not found", { status: 404 });
   return new NextResponse(null, {
     status: 302,

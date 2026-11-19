@@ -8,7 +8,11 @@ import { fileOwner } from "./owners";
 // Returns a short-lived link, or null: the caller never learns whether the
 // file is missing or just not theirs.
 
-export async function linkForViewer(me: Profile | null, fileId: string): Promise<string | null> {
+export async function linkForViewer(
+  me: Profile | null,
+  fileId: string,
+  mode: "view" | "download" = "view",
+): Promise<string | null> {
   if (!me?.organization_id || !me.is_active) return null;
   const file = await getFile(createAdminClient(), fileId);
   if (!file || file.organizationId !== me.organization_id || file.status === "deleting") return null;
@@ -20,5 +24,5 @@ export async function linkForViewer(me: Profile | null, fileId: string): Promise
     if (!owner || file.status !== "attached") return null;
     if (!(await owner.canRead(me, file.ownerId))) return null;
   }
-  return linkToOpen(file);
+  return linkToOpen(file, mode);
 }

@@ -3,6 +3,7 @@
 import { firstName } from "@/lib/helpers/text";
 import { cache } from "react";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCommentsForReports } from "@/lib/supabase/queries/report-comments";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,15 +11,20 @@ import { getOrgAdminIds, notifyGrouped } from "@/lib/notifications/grouped";
 import { createNotification } from "@/lib/notifications/create";
 import { todayInTimezone } from "@/lib/helpers/dates";
 import { logActivity } from "@/lib/helpers/activity-log";
-import { getDeadlineContext, getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import {
-  getTodayReport,
-  searchReports,
-} from "@/lib/supabase/queries/reports";
-import type { DailyReport, ReportComment, SubmitReportResult } from "@/types/report";
+  getDeadlineContext,
+  getOrganizationSettings,
+} from "@/lib/supabase/queries/organization-settings";
+import { getTodayReport, searchReports } from "@/lib/supabase/queries/reports";
+import type {
+  DailyReport,
+  ReportComment,
+  SubmitReportResult,
+} from "@/types/report";
 import { ALREADY_SUBMITTED_ERROR } from "@/lib/reports/constants";
 import { getSubmissionStatus } from "@/lib/reports/submission-status";
 import { syncMyUnlocks } from "@/lib/actions/avatar";
+import { finishReportSave, hasFileAnswers } from "@/lib/reports/files";
 
 type SubmitReportInput = {
   templateId: string;
@@ -99,6 +105,22 @@ export async function submitDailyReport(
       .select("is_remote, organization_id, full_name")
       .eq("id", user.id)
       .maybeSingle();
+
+    if (profile?.organization_id && inserted?.id) {
+      // Files and the question snapshot, before the page reloads.
+      const save = () =>
+        finishReportSave({
+          reportId: inserted.id,
+          authorId: user.id,
+          organizationId: profile.organization_id,
+          templateId: input.templateId,
+          responses: input.fieldResponses,
+        });
+      // With files, wait: the report must keep them. Without, the question
+      // snapshot is written after the answer is sent, so submitting stays quick.
+      if (hasFileAnswers(input.fieldResponses)) await save();
+      else after(save);
+    }
 
     if (profile?.organization_id) {
       void logActivity({
@@ -201,7 +223,7 @@ export async function updateDailyReport(
     })
     .eq("author_id", user.id)
     .eq("report_date", reportDate)
-    .select("id");
+    .select("id, template_id");
 
   if (error) {
     return {
@@ -215,6 +237,26 @@ export async function updateDailyReport(
       success: false,
       error: "No report found for today.",
     };
+  }
+
+  const { data: author } = await supabase
+    .from("profiles")
+    .select("organization_id")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (author?.organization_id) {
+    const save = () =>
+      finishReportSave({
+        reportId: updated[0].id as string,
+        authorId: user.id,
+        organizationId: author.organization_id as string,
+        templateId: (updated[0].template_id as string | null) ?? null,
+        responses: input.fieldResponses,
+      });
+    // With files, wait: the report must keep them. Without, the question
+    // snapshot is written after the answer is sent, so submitting stays quick.
+    if (hasFileAnswers(input.fieldResponses)) await save();
+    else after(save);
   }
 
   revalidatePath("/");
@@ -319,7 +361,8 @@ export async function addReportComment(
       // Admins follow every conversation, one grouped row per report so a
       // busy thread doesn't flood the bell.
       const authorFirst = firstName(author?.full_name) || "someone";
-      const preview = trimmed.length > 100 ? `${trimmed.slice(0, 97)}...` : trimmed;
+      const preview =
+        trimmed.length > 100 ? `${trimmed.slice(0, 97)}...` : trimmed;
       await notifyGrouped(adminClient, {
         orgId,
         recipientIds: await getOrgAdminIds(adminClient, orgId, [
@@ -374,7 +417,10 @@ export async function deleteReportComment(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { success: false, error: "You must be signed in to delete a comment." };
+    return {
+      success: false,
+      error: "You must be signed in to delete a comment.",
+    };
   }
 
   const { data: comment, error: fetchError } = await supabase

@@ -38,8 +38,11 @@ export async function uploadFile(
   ownerType: FileOwnerType,
   ownerId: string | null,
   original: File,
-  /** `keepOriginal`: store pictures as given (scans of documents must stay readable). */
-  options: { keepOriginal?: boolean } = {},
+  /**
+   * `keepOriginal`: store pictures as given (scans of documents must stay readable).
+   * `onProgress`: called with 0 to 1 as the file goes up.
+   */
+  options: { keepOriginal?: boolean; onProgress?: (fraction: number) => void } = {},
 ): Promise<{ ok: true; file: StoredFile } | { ok: false; error: string }> {
   const file = isImageType(original.type) && !options.keepOriginal ? await shrinkImage(original) : original;
   // The same check the server makes, first, so a wrong file fails at once.
@@ -56,15 +59,42 @@ export async function uploadFile(
   });
   if (!started.ok) return started;
 
-  try {
-    const response = await fetch(started.uploadUrl, {
-      method: "PUT",
-      headers: { "content-type": started.contentType },
-      body: file,
-    });
-    if (!response.ok) return { ok: false, error: "The upload didn't go through. Try again." };
-  } catch {
-    return { ok: false, error: "The upload didn't go through. Check your connection and try again." };
+  const sent = await putWithProgress(started.uploadUrl, started.contentType, file, options.onProgress);
+  if (sent !== "ok") {
+    return {
+      ok: false,
+      error:
+        sent === "network"
+          ? "The upload didn't go through. Check your connection and try again."
+          : "The upload didn't go through. Try again.",
+    };
   }
   return confirmFileUpload(started.fileId);
+}
+
+/**
+ * Sends the file to its upload link. XMLHttpRequest rather than fetch,
+ * because only it reports how much has been sent.
+ */
+function putWithProgress(
+  url: string,
+  contentType: string,
+  file: File,
+  onProgress?: (fraction: number) => void,
+): Promise<"ok" | "refused" | "network"> {
+  return new Promise((resolve) => {
+    const request = new XMLHttpRequest();
+    request.open("PUT", url);
+    request.setRequestHeader("content-type", contentType);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(Math.min(1, event.loaded / event.total));
+    };
+    request.onload = () => {
+      onProgress?.(1);
+      resolve(request.status >= 200 && request.status < 300 ? "ok" : "refused");
+    };
+    request.onerror = () => resolve("network");
+    request.onabort = () => resolve("network");
+    request.send(file);
+  });
 }

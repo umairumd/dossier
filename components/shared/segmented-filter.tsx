@@ -53,7 +53,9 @@ export function SegmentedFilter<T extends string>({
           >
             {option.label}
             {option.count !== undefined && (
-              <span className="tabular-nums text-muted-foreground">{option.count}</span>
+              <span className="tabular-nums text-muted-foreground">
+                {option.count}
+              </span>
             )}
           </button>
         );

@@ -26,7 +26,7 @@ import type { ReportTemplateWithFields } from "@/types/template";
 
 function emptyValues(template: ReportTemplateWithFields): Record<string, unknown> {
   return template.fields.reduce<Record<string, unknown>>((acc, field) => {
-    acc[field.key] = field.fieldType === "checkbox" ? false : "";
+    acc[field.key] = field.fieldType === "checkbox" ? false : field.fieldType === "files" ? [] : "";
     return acc;
   }, {});
 }
@@ -256,7 +256,7 @@ export function DynamicReportForm({
         continue;
       }
       const value = values[field.key];
-      if (value === "" || value === null || value === undefined) {
+      if (value === "" || value === null || value === undefined || (Array.isArray(value) && value.length === 0)) {
         nextErrors[field.key] = `${field.label} is required.`;
       }
       if (field.fieldType === "url" && !nextErrors[field.key]) {
@@ -410,7 +410,7 @@ export function DynamicReportForm({
             key={field.key}
             data-field-key={field.key}
             className={
-              field.fieldType === "textarea" || field.fieldType === "checkbox"
+              field.fieldType === "textarea" || field.fieldType === "checkbox" || field.fieldType === "files"
                 ? "col-span-full"
                 : undefined
             }

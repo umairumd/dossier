@@ -1,5 +1,8 @@
 import type { ComponentProps } from "react";
-import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
+import ReactMarkdown, {
+  defaultUrlTransform,
+  type Components,
+} from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { LinkCard, LinkChip } from "@/components/shared/link-preview";
 import { cn } from "@/lib/utils";
@@ -9,7 +12,12 @@ import { cn } from "@/lib/utils";
 // kept (so old plain-text answers look the way they were typed), and raw HTML
 // is ignored. The handbook uses the roomier MarkdownBody.
 
-type MdNode = { type: string; value?: string; url?: string; children?: MdNode[] };
+type MdNode = {
+  type: string;
+  value?: string;
+  url?: string;
+  children?: MdNode[];
+};
 
 const FILE_PATH = /file:\/\/\S+/gi;
 
@@ -20,16 +28,26 @@ function remarkFileLinks() {
       if (!node.children || node.type === "link") return;
       const next: MdNode[] = [];
       for (const child of node.children) {
-        if (child.type === "text" && child.value && FILE_PATH.test(child.value)) {
+        if (
+          child.type === "text" &&
+          child.value &&
+          FILE_PATH.test(child.value)
+        ) {
           FILE_PATH.lastIndex = 0;
           let last = 0;
           for (const match of child.value.matchAll(FILE_PATH)) {
             const at = match.index ?? 0;
-            if (at > last) next.push({ type: "text", value: child.value.slice(last, at) });
-            next.push({ type: "link", url: match[0], children: [{ type: "text", value: match[0] }] });
+            if (at > last)
+              next.push({ type: "text", value: child.value.slice(last, at) });
+            next.push({
+              type: "link",
+              url: match[0],
+              children: [{ type: "text", value: match[0] }],
+            });
             last = at + match[0].length;
           }
-          if (last < child.value.length) next.push({ type: "text", value: child.value.slice(last) });
+          if (last < child.value.length)
+            next.push({ type: "text", value: child.value.slice(last) });
         } else {
           walk(child);
           next.push(child);
@@ -67,7 +85,11 @@ function loneLinks(node: unknown): { href: string; label: string }[] | null {
   const links: { href: string; label: string }[] = [];
   for (const kid of kids) {
     if (kid.type === "element" && kid.tagName === "br") continue;
-    if (kid.type === "element" && kid.tagName === "a" && typeof kid.properties?.href === "string") {
+    if (
+      kid.type === "element" &&
+      kid.tagName === "a" &&
+      typeof kid.properties?.href === "string"
+    ) {
       links.push({ href: kid.properties.href, label: hastText(kid) });
       continue;
     }
@@ -99,9 +121,10 @@ function remarkKeepBreaks() {
   };
 }
 
-type WithNode<T extends keyof React.JSX.IntrinsicElements> = ComponentProps<T> & {
-  node?: unknown;
-};
+type WithNode<T extends keyof React.JSX.IntrinsicElements> =
+  ComponentProps<T> & {
+    node?: unknown;
+  };
 
 function strip<T extends { node?: unknown }>(props: T): Omit<T, "node"> {
   const { node: _node, ...rest } = props;
@@ -126,7 +149,11 @@ const components: Components = {
       return (
         <span className="my-2 grid gap-2 first:mt-0 last:mb-0 sm:grid-cols-2">
           {links.map((link, index) => (
-            <LinkCard key={`${link.href}-${index}`} href={link.href} label={link.label} />
+            <LinkCard
+              key={`${link.href}-${index}`}
+              href={link.href}
+              label={link.label}
+            />
           ))}
         </span>
       );
@@ -148,22 +175,38 @@ const components: Components = {
     );
   },
   ul: (props: WithNode<"ul">) => (
-    <ul {...strip(props)} className="my-1.5 flex list-disc flex-col gap-0.5 pl-5 marker:text-muted-foreground first:mt-0 last:mb-0" />
+    <ul
+      {...strip(props)}
+      className="my-1.5 flex list-disc flex-col gap-0.5 pl-5 marker:text-muted-foreground first:mt-0 last:mb-0"
+    />
   ),
   ol: (props: WithNode<"ol">) => (
-    <ol {...strip(props)} className="my-1.5 flex list-decimal flex-col gap-0.5 pl-5 marker:text-muted-foreground first:mt-0 last:mb-0" />
+    <ol
+      {...strip(props)}
+      className="my-1.5 flex list-decimal flex-col gap-0.5 pl-5 marker:text-muted-foreground first:mt-0 last:mb-0"
+    />
   ),
   li: (props: WithNode<"li">) => <li {...strip(props)} className="pl-0.5" />,
   input: (props: WithNode<"input">) => (
-    <input {...strip(props)} disabled className="mr-1.5 translate-y-px accent-foreground" />
+    <input
+      {...strip(props)}
+      disabled
+      className="mr-1.5 translate-y-px accent-foreground"
+    />
   ),
   blockquote: (props: WithNode<"blockquote">) => (
-    <blockquote {...strip(props)} className="my-2 border-l-2 border-line-strong pl-3 text-muted-foreground" />
+    <blockquote
+      {...strip(props)}
+      className="my-2 border-l-2 border-line-strong pl-3 text-muted-foreground"
+    />
   ),
   code: ({ className, ...props }: WithNode<"code">) => (
     <code
       {...strip(props)}
-      className={cn("rounded bg-fill-subtle px-1 py-0.5 font-mono text-[12.5px]", className)}
+      className={cn(
+        "rounded bg-fill-subtle px-1 py-0.5 font-mono text-[12.5px]",
+        className,
+      )}
     />
   ),
   pre: (props: WithNode<"pre">) => (
@@ -190,10 +233,16 @@ const components: Components = {
     </div>
   ),
   th: (props: WithNode<"th">) => (
-    <th {...strip(props)} className="border-b border-line px-2 py-1 font-medium" />
+    <th
+      {...strip(props)}
+      className="border-b border-line px-2 py-1 font-medium"
+    />
   ),
   td: (props: WithNode<"td">) => (
-    <td {...strip(props)} className="border-b border-line px-2 py-1 align-top" />
+    <td
+      {...strip(props)}
+      className="border-b border-line px-2 py-1 align-top"
+    />
   ),
 };
 
@@ -259,20 +308,32 @@ export function splitPoints(
     const heading = line.match(HEADING);
     if (heading) return { kind: "heading", text: heading[1] };
     const numbered = line.match(NUMBERED);
-    if (numbered) return { kind: "number", marker: numbered[1], text: numbered[2] };
+    if (numbered)
+      return { kind: "number", marker: numbered[1], text: numbered[2] };
     const check = line.match(CHECK);
-    if (check) return { kind: "check", done: check[1].toLowerCase() === "x", text: check[2] };
+    if (check)
+      return {
+        kind: "check",
+        done: check[1].toLowerCase() === "x",
+        text: check[2],
+      };
     const bullet = line.match(BULLET);
     if (bullet) return { kind: "bullet", text: bullet[1] };
     return { kind: "text", text: line };
   });
 
   const isList = (line: ReportLine | undefined) =>
-    line?.kind === "number" || line?.kind === "bullet" || line?.kind === "check";
+    line?.kind === "number" ||
+    line?.kind === "bullet" ||
+    line?.kind === "check";
   const plainCount = typed.filter((line) => line.kind === "text").length;
   const lines = typed.map((line, index): ReportLine => {
     if (line.kind !== "text") return line;
-    if (line.text.length <= 40 && !/[.!?]$/.test(line.text) && isList(typed[index + 1])) {
+    if (
+      line.text.length <= 40 &&
+      !/[.!?]$/.test(line.text) &&
+      isList(typed[index + 1])
+    ) {
       return { kind: "heading", text: line.text.replace(/:$/, "") };
     }
     return plainCount > 1 ? { kind: "bullet", text: line.text } : line;
@@ -293,7 +354,21 @@ function InlineMarkdown({ text }: { text: string }) {
       remarkPlugins={[remarkGfm, remarkFileLinks]}
       components={INLINE_COMPONENTS}
       urlTransform={urlTransform}
-      disallowedElements={["ul", "ol", "li", "blockquote", "pre", "hr", "table", "h1", "h2", "h3", "h4", "h5", "h6"]}
+      disallowedElements={[
+        "ul",
+        "ol",
+        "li",
+        "blockquote",
+        "pre",
+        "hr",
+        "table",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+      ]}
       unwrapDisallowed
     >
       {text}
@@ -302,7 +377,9 @@ function InlineMarkdown({ text }: { text: string }) {
 }
 
 function ReportLines({ lines }: { lines: ReportLine[] }) {
-  const wide = lines.some((line) => line.kind === "number" && line.marker.length > 1);
+  const wide = lines.some(
+    (line) => line.kind === "number" && line.marker.length > 1,
+  );
   return (
     <div className="flex flex-col gap-1">
       {lines.map((line, index) => {
@@ -320,12 +397,19 @@ function ReportLines({ lines }: { lines: ReportLine[] }) {
                 aria-hidden
                 className={cn(
                   "mt-1 flex size-4 shrink-0 items-center justify-center rounded border text-[10px]",
-                  line.done ? "border-ok bg-ok text-background" : "border-line-strong",
+                  line.done
+                    ? "border-ok bg-ok text-background"
+                    : "border-line-strong",
                 )}
               >
                 {line.done ? "✓" : null}
               </span>
-              <span className={cn("min-w-0 flex-1", line.done && "text-muted-foreground line-through")}>
+              <span
+                className={cn(
+                  "min-w-0 flex-1",
+                  line.done && "text-muted-foreground line-through",
+                )}
+              >
                 <InlineMarkdown text={line.text} />
               </span>
             </div>
@@ -392,11 +476,17 @@ export function RichText({
       >
         {split ? (
           <>
-            {split.lines.length > 0 ? <ReportLines lines={split.lines} /> : null}
+            {split.lines.length > 0 ? (
+              <ReportLines lines={split.lines} />
+            ) : null}
             {split.links.length > 0 ? (
               <div className="grid gap-2 sm:grid-cols-2">
                 {split.links.map((link, index) => (
-                  <LinkCard key={`${link.href}-${index}`} href={link.href} label={link.label} />
+                  <LinkCard
+                    key={`${link.href}-${index}`}
+                    href={link.href}
+                    label={link.label}
+                  />
                 ))}
               </div>
             ) : null}
@@ -410,7 +500,12 @@ export function RichText({
     );
   }
   return (
-    <div className={cn("text-sm leading-relaxed break-words text-foreground", className)}>
+    <div
+      className={cn(
+        "text-sm leading-relaxed break-words text-foreground",
+        className,
+      )}
+    >
       <Markdown text={text} />
     </div>
   );

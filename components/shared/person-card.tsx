@@ -43,13 +43,24 @@ export function PersonCard({
     >
       {tag ? <span className="absolute top-3 right-3">{tag}</span> : null}
       {avatar}
-      <span className={cn("flex w-full min-w-0 flex-col items-center gap-0.5", compact && "max-sm:items-start")}>
-        <span className="w-full truncate text-[15px] font-semibold tracking-tight">{name}</span>
+      <span
+        className={cn(
+          "flex w-full min-w-0 flex-col items-center gap-0.5",
+          compact && "max-sm:items-start",
+        )}
+      >
+        <span className="w-full truncate text-[15px] font-semibold tracking-tight">
+          {name}
+        </span>
         {detail ? (
-          <span className="w-full truncate text-[13px] text-muted-foreground">{detail}</span>
+          <span className="w-full truncate text-[13px] text-muted-foreground">
+            {detail}
+          </span>
         ) : null}
         {meta ? (
-          <span className="w-full truncate text-xs text-muted-foreground">{meta}</span>
+          <span className="w-full truncate text-xs text-muted-foreground">
+            {meta}
+          </span>
         ) : null}
       </span>
       {footer ? (
@@ -73,7 +84,10 @@ export function PersonCardStats({
   items: { value: ReactNode; label: string; title?: string }[];
 }) {
   return (
-    <span className="grid w-full" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <span
+      className="grid w-full"
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+    >
       {items.map((item, index) => (
         <span
           key={item.label}
@@ -106,10 +120,17 @@ export function GroupHeading({
   className?: string;
 }) {
   return (
-    <h2 className={cn("mb-3 flex items-baseline gap-1.5 text-[13px] font-semibold", className)}>
+    <h2
+      className={cn(
+        "mb-3 flex items-baseline gap-1.5 text-[13px] font-semibold",
+        className,
+      )}
+    >
       {label}
       {count !== undefined && (
-        <span className="font-normal tabular-nums text-muted-foreground">· {count}</span>
+        <span className="font-normal tabular-nums text-muted-foreground">
+          · {count}
+        </span>
       )}
     </h2>
   );

@@ -10,7 +10,7 @@ import type { DailyReport } from "@/types/report";
 import type { TeamMemberReport } from "@/types/team";
 
 const REPORT_SELECT =
-  "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses";
+  "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses, field_snapshot";
 
 export interface OrgMemberReport extends TeamMemberReport {
   departmentIds: string[];

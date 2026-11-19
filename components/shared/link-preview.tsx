@@ -52,7 +52,10 @@ function flush() {
     });
 }
 
-function requestPreview(url: string, done: (preview: LinkPreview | null) => void) {
+function requestPreview(
+  url: string,
+  done: (preview: LinkPreview | null) => void,
+) {
   const list = waiting.get(url);
   if (list) list.push(done);
   else waiting.set(url, [done]);
@@ -79,7 +82,10 @@ function usePreview(link: ParsedLink | null): LinkPreview | null {
 
 // ---------------------------------------------------------------------------
 
-const APP_ICONS: Record<KnownApp, { Icon: ComponentType<{ className?: string }>; tone: string }> = {
+const APP_ICONS: Record<
+  KnownApp,
+  { Icon: ComponentType<{ className?: string }>; tone: string }
+> = {
   docs: { Icon: FileText, tone: "bg-[#4285F4]/15 text-[#7aa7f7]" },
   sheets: { Icon: FileSpreadsheet, tone: "bg-[#34A853]/15 text-[#5fc27e]" },
   slides: { Icon: Presentation, tone: "bg-[#FBBC04]/15 text-[#f6cd57]" },
@@ -107,14 +113,22 @@ function LinkIcon({
   if (link.app) {
     const { Icon, tone } = APP_ICONS[link.app];
     return (
-      <span className={cn("flex shrink-0 items-center justify-center", box, tone)}>
+      <span
+        className={cn("flex shrink-0 items-center justify-center", box, tone)}
+      >
         <Icon className={glyph} />
       </span>
     );
   }
   if (preview?.iconUrl && !broken) {
     return (
-      <span className={cn("flex shrink-0 items-center justify-center overflow-hidden", box, size === "md" && "bg-fill-active")}>
+      <span
+        className={cn(
+          "flex shrink-0 items-center justify-center overflow-hidden",
+          box,
+          size === "md" && "bg-fill-active",
+        )}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element -- any site's icon, not a known host */}
         <img
           src={preview.iconUrl}
@@ -128,7 +142,13 @@ function LinkIcon({
     );
   }
   return (
-    <span className={cn("flex shrink-0 items-center justify-center text-muted-foreground", box, size === "md" && "bg-fill-active")}>
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center text-muted-foreground",
+        box,
+        size === "md" && "bg-fill-active",
+      )}
+    >
       <Globe className={glyph} />
     </span>
   );
@@ -149,7 +169,8 @@ export function LinkCard({ href, label }: { href: string; label?: string }) {
 
   const custom = label && !sameAsUrl(label, link.url) ? label : null;
   const title = custom ?? preview?.title ?? fallbackTitle(link);
-  const site = preview?.siteName && !link.app ? preview.siteName : siteLabel(link);
+  const site =
+    preview?.siteName && !link.app ? preview.siteName : siteLabel(link);
   return (
     <a
       href={link.url}
@@ -160,7 +181,9 @@ export function LinkCard({ href, label }: { href: string; label?: string }) {
     >
       <LinkIcon link={link} preview={preview} size="md" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13.5px] font-medium text-foreground">{title}</span>
+        <span className="truncate text-[13.5px] font-medium text-foreground">
+          {title}
+        </span>
         <span className="truncate text-xs text-muted-foreground">{site}</span>
       </span>
       <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
@@ -169,7 +192,13 @@ export function LinkCard({ href, label }: { href: string; label?: string }) {
 }
 
 /** A link inside a sentence: small icon and a short name. */
-export function LinkChip({ href, children }: { href: string; children?: ReactNode }) {
+export function LinkChip({
+  href,
+  children,
+}: {
+  href: string;
+  children?: ReactNode;
+}) {
   const link = parseLink(href);
   const preview = usePreview(link);
   if (!link) return <>{children}</>;
@@ -177,7 +206,8 @@ export function LinkChip({ href, children }: { href: string; children?: ReactNod
 
   const text = typeof children === "string" ? children : undefined;
   const custom = text && !sameAsUrl(text, link.url) ? text : null;
-  const name = custom ?? (link.app ? (preview?.title ?? siteLabel(link)) : link.host);
+  const name =
+    custom ?? (link.app ? (preview?.title ?? siteLabel(link)) : link.host);
   return (
     <a
       href={link.url}
@@ -206,7 +236,9 @@ function FileLinkCard({ name }: { name: string }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[13.5px] font-medium">{name}</span>
-        <span className="truncate text-xs text-warn">Local file · only they can open it</span>
+        <span className="truncate text-xs text-warn">
+          Local file · only they can open it
+        </span>
       </span>
     </div>
   );

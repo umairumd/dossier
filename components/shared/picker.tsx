@@ -10,7 +10,11 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 // One picker for the whole app: the same rows, search, ticks, keyboard and
@@ -58,7 +62,11 @@ export function PickerList({
   return (
     <Command>
       {searchPlaceholder ? (
-        <CommandInput placeholder={searchPlaceholder} value={query} onValueChange={onQueryChange} />
+        <CommandInput
+          placeholder={searchPlaceholder}
+          value={query}
+          onValueChange={onQueryChange}
+        />
       ) : null}
       <CommandList>
         <CommandEmpty>{empty}</CommandEmpty>
@@ -72,17 +80,24 @@ export function PickerList({
                   value={`${option.label} ${option.description ?? ""} ${option.keywords ?? ""} ${option.value}`}
                   data-checked={selected.includes(option.value)}
                   onSelect={() => onSelect(option.value)}
-                  className={cn("gap-2.5", option.description ? "py-1.5" : undefined)}
+                  className={cn(
+                    "gap-2.5",
+                    option.description ? "py-1.5" : undefined,
+                  )}
                 >
                   {option.icon}
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate">{option.label}</span>
                     {option.description ? (
-                      <span className="text-xs whitespace-normal text-muted-foreground">{option.description}</span>
+                      <span className="text-xs whitespace-normal text-muted-foreground">
+                        {option.description}
+                      </span>
                     ) : null}
                   </span>
                   {option.hint ? (
-                    <span className="max-w-28 shrink-0 truncate text-xs text-muted-foreground">{option.hint}</span>
+                    <span className="max-w-28 shrink-0 truncate text-xs text-muted-foreground">
+                      {option.hint}
+                    </span>
                   ) : null}
                 </CommandItem>
               ))}

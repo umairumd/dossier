@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { BuddyScene, type BuddySceneName } from "@/components/shared/buddy-scene";
+import {
+  BuddyScene,
+  type BuddySceneName,
+} from "@/components/shared/buddy-scene";
 import { cn } from "@/lib/utils";
 
 type EmptyIllustration =
@@ -23,7 +26,9 @@ const SCENE_FOR: Record<EmptyIllustration, BuddySceneName> = {
   submitted: "all-done",
 };
 
-function illustrationForTeamEmpty(message: string): EmptyIllustration | undefined {
+function illustrationForTeamEmpty(
+  message: string,
+): EmptyIllustration | undefined {
   if (/submitted/i.test(message)) {
     return "submitted";
   }
@@ -65,7 +70,10 @@ export function EmptyState({
       )}
     >
       {!compact && (art || illustration) ? (
-        <BuddyScene name={art ?? SCENE_FOR[illustration as EmptyIllustration]} className="mb-1" />
+        <BuddyScene
+          name={art ?? SCENE_FOR[illustration as EmptyIllustration]}
+          className="mb-1"
+        />
       ) : icon ? (
         <div
           className={cn(

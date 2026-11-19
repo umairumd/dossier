@@ -6,7 +6,7 @@ import { REPORT_PAGE_SIZE } from "@/lib/reports/constants";
 import type { DailyReport } from "@/types/report";
 
 const REPORT_SELECT =
-  "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses";
+  "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses, field_snapshot";
 
 export const getTodayReport = cache(async (): Promise<DailyReport | null> => {
   const supabase = await createClient();

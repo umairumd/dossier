@@ -42,7 +42,10 @@ export function PageHeader({
             stepper stretches to fill what the icon buttons beside it leave
             (see [data-page-actions] in globals.css). */}
         {action && (
-          <div data-page-actions className="shrink-0 max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-2">
+          <div
+            data-page-actions
+            className="shrink-0 max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-2"
+          >
             {action}
           </div>
         )}
