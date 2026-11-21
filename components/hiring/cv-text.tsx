@@ -1,24 +1,24 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
-import { ChevronDown, FileText, Loader2, RotateCw } from "lucide-react";
+import { FileSearch, Loader2, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { readApplicantCv } from "@/lib/actions/admin/hiring-ai";
 import { CV_STATUS_LABEL } from "@/lib/hiring/cv-text";
 import type { ApplicationDetail } from "@/lib/hiring/types";
-import { cn } from "@/lib/utils";
 
 /**
- * The applicant's CV as our CV reader read it: what the AI review sees.
- * Folded by default; Read CV for applicants whose CV hasn't been read yet.
- * Reading uses our own CV reader, not the AI allowance.
+ * "Parsed CV", beside the CV link: the text our CV parser got from it,
+ * which is what the AI review sees, in a popover. Before it's read (older
+ * and imported applicants), the same spot parses it. Our own CV parser, not
+ * the AI allowance.
  */
-export function CvTextPanel({ applicationId, cv, readerReady }: { applicationId: string; cv: ApplicationDetail["cv"]; readerReady: boolean }) {
+export function CvTextButton({ applicationId, cv, readerReady, className }: { applicationId: string; cv: ApplicationDetail["cv"]; readerReady: boolean; className?: string }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   if (!cv.found) return null;
 
@@ -26,62 +26,52 @@ export function CvTextPanel({ applicationId, cv, readerReady }: { applicationId:
     startTransition(async () => {
       const result = await readApplicantCv(applicationId);
       if (!result.ok) return void toast.error(result.error);
-      if (result.status === "ok") {
-        toast.success("CV read.");
-        setOpen(true);
-      } else toast.error(result.error ?? "The CV couldn't be read.");
+      if (result.status === "ok") toast.success("CV parsed. Open “Parsed CV” to see it.");
+      else toast.error(result.error ?? "The CV couldn't be parsed.");
       router.refresh();
     });
   }
 
-  const readButton = (label: string) =>
-    readerReady && (
-      <Button variant="outline" size="sm" onClick={read} disabled={pending}>
-        {pending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <FileText data-icon="inline-start" />}
-        {pending ? "Reading…" : label}
-      </Button>
-    );
+  // Styled by the page (a segment of the applicant's action bar); a plain link otherwise.
+  const link = className ?? "flex items-center gap-1.5 font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-60 data-[state=open]:underline [&>svg]:shrink-0";
 
   if (cv.status !== "ok") {
+    if (!readerReady) return null;
     const failed = cv.status !== null;
     return (
-      <section aria-label="CV text" className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3">
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="flex items-center gap-1.5 text-[13px] font-medium">
-            <FileText className="size-4 text-muted-foreground" aria-hidden />
-            {failed ? `CV: ${CV_STATUS_LABEL[cv.status!].toLowerCase()}` : "CV not read yet"}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {failed ? cv.error : readerReady ? "Read it into text for the AI review and for skimming here. It's read once and kept." : "The CV reader isn't set up yet."}
-          </span>
-        </span>
-        {readButton(failed ? "Try again" : "Read CV")}
-      </section>
+      <button type="button" onClick={read} disabled={pending} className={link} title={failed ? (cv.error ?? undefined) : "Turn the CV into text for the AI review"}>
+        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FileSearch className="size-4" aria-hidden />}
+        {pending ? "Parsing CV…" : failed ? `${CV_STATUS_LABEL[cv.status!]} · try again` : "Parse CV"}
+      </button>
     );
   }
 
   return (
-    <section aria-label="CV text" className="surface-card flex flex-col rounded-xl bg-card">
-      <div className="flex items-center gap-2 px-4 py-3">
-        <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-[13px] font-medium">
-          <FileText className="size-4 text-muted-foreground" aria-hidden />
-          CV as read
-          <span className="truncate text-xs font-normal text-muted-foreground">
-            · what the AI review sees{cv.readAt ? ` · read ${formatDistanceToNow(new Date(cv.readAt), { addSuffix: true })}` : ""}
-          </span>
-          <ChevronDown className={cn("ml-auto size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className={link}>
+          <FileSearch className="size-4" aria-hidden />
+          Parsed CV
         </button>
-        {readerReady && (
-          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={read} disabled={pending} aria-label="Read the CV again" title="Read again">
-            {pending ? <Loader2 className="animate-spin" /> : <RotateCw />}
-          </Button>
-        )}
-      </div>
-      {open && (
-        <div className="max-h-[28rem] overflow-y-auto border-t border-line px-4 py-3 [scrollbar-width:thin]">
+      </PopoverTrigger>
+      <PopoverContent align="start" className="flex w-[min(36rem,calc(100vw-2rem))] flex-col gap-0 p-0">
+        <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[13px] font-medium">Parsed CV</span>
+            <span className="text-[11.5px] leading-snug text-muted-foreground">
+              What the AI review sees{cv.readAt ? ` · parsed ${formatDistanceToNow(new Date(cv.readAt), { addSuffix: true })}` : ""}. Name, email, phone and links are hidden from the AI.
+            </span>
+          </span>
+          {readerReady && (
+            <Button variant="ghost" size="icon" className="ml-auto size-7 shrink-0 text-muted-foreground" onClick={read} disabled={pending} aria-label="Parse the CV again" title="Parse again">
+              {pending ? <Loader2 className="animate-spin" /> : <RotateCw />}
+            </Button>
+          )}
+        </div>
+        <div className="max-h-[min(32rem,60svh)] overflow-y-auto px-4 py-3 [scrollbar-width:thin]">
           <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/90">{cv.text}</p>
         </div>
-      )}
-    </section>
+      </PopoverContent>
+    </Popover>
   );
 }

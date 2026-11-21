@@ -853,7 +853,7 @@ function OpeningSettings({ opening }: { opening: OpeningDetail }) {
               <Textarea id="o-description" rows={3} maxLength={4000} value={description} onChange={(event) => setDescription(event.target.value)} />
             </div>
             <div className="flex flex-col gap-2">
-              <Label htmlFor="o-guide">What a strong applicant looks like (for AI scoring, later)</Label>
+              <Label htmlFor="o-guide">Notes for the AI review (optional): anything the role&apos;s brief doesn&apos;t cover</Label>
               <Textarea id="o-guide" rows={2} maxLength={4000} value={aiGuide} onChange={(event) => setAiGuide(event.target.value)} />
             </div>
             <div className="flex justify-end gap-2">

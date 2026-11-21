@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApplicantsTable } from "@/components/hiring/applicants-table";
 import { OpeningActions } from "@/components/hiring/opening-actions";
+import { RoleBriefButton } from "@/components/hiring/role-brief";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { POSITION_TYPES, WORK_TYPES } from "@/lib/hiring/schema";
@@ -51,6 +52,9 @@ export default async function OpeningPage({ params }: { params: Promise<{ openin
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Suspense>
+            <RoleBriefButton openingId={opening.id} title={opening.title} positionTypes={opening.positionTypes} brief={opening.aiBrief} updatedAt={opening.aiBriefUpdatedAt} docIds={opening.aiDocIds} />
+          </Suspense>
           <Button variant="ghost" asChild>
             <Link href={`/hiring/careers/${opening.slug}`}>
               <Eye data-icon="inline-start" />

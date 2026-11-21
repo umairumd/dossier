@@ -111,8 +111,8 @@ export function cvForReview(text: string, fullName: string | null): string {
 }
 
 export const CV_STATUS_LABEL: Record<CvStatus, string> = {
-  ok: "Read",
-  empty: "No text found",
-  failed: "Couldn't be read",
-  unreadable: "Can't be opened",
+  ok: "Parsed CV",
+  empty: "No text found in CV",
+  failed: "Couldn't parse CV",
+  unreadable: "Can't open CV",
 };

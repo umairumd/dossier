@@ -17,7 +17,8 @@ import {
 } from "../lib/hiring/schema";
 import { inferSections } from "../lib/hiring/sections";
 import { composeForm, defaultSharedSets, roleOwnQuestions, splitCombinedQuestions } from "../lib/hiring/compose";
-import { applicationAsText, readReview } from "../lib/ai/applicant-review";
+import { LEVEL_WEIGHTS, applicationAsText, levelFor, readReview, readSavedReview } from "../lib/ai/applicant-review";
+import { EMPTY_BRIEF, briefFor, briefSourceText, isBriefEmpty, normalizeBrief, readBrief } from "../lib/ai/role-brief";
 import { cleanCvText, cvForReview, directDownloadUrl, findCv } from "../lib/hiring/cv-text";
 import { DEFAULT_COPY, DEFAULT_SITE, contrastRatio, copyText, normalizeSite, siteImageSrc } from "../lib/hiring/site";
 import { DEFAULT_COPY as CAREERS_COPY } from "../careers/lib/theme";
@@ -738,12 +739,60 @@ console.log("check-rules: ok");
   });
   assert.ok(!text.includes("Ayesha") && !text.includes("ayesha@"), "the review never sees the name or email");
   assert.ok(text.includes("CapCut") && text.includes("(shared a link)"), "answers are included, links are only mentioned");
-  const good = readReview('Here you go: {"score": 82, "recommendation": "review", "summary": "Strong reels", "strengths": "CapCut", "concerns": "None"}');
-  assert.equal(good?.score, 82);
+  assert.ok(text.includes("JUDGE AT LEVEL: Entry level") && text.includes("NOTES FROM THE HIRING TEAM: Short-form reels"), "the level and the team notes are said");
+  const crit = (skills: number, experience: number, communication: number, motivation: number, practical: number) =>
+    JSON.stringify({ criteria: { skills: { score: skills, note: "CapCut" }, experience: { score: experience }, communication: { score: communication }, motivation: { score: motivation }, practical: { score: practical } }, summary: "Strong reels", strengths: ["CapCut edits", "None"], concerns: "None", questions: ["What did you edit last?"] });
+  const good = readReview(`Here you go: ${crit(8, 2, 7, 8, 7)}`, "intern");
+  assert.equal(good?.score, 73, "the score is the level-weighted criteria");
+  assert.equal(readReview(crit(8, 2, 7, 8, 7), "senior")?.score, 54, "the same answers score lower for a senior role, where experience counts most");
   assert.equal(good?.recommendation, "interview", "the recommendation follows the score");
-  assert.equal(good?.concerns, "", "\"None\" means no concerns");
-  assert.equal(readReview("no json here"), null, "an unreadable reply is not a review");
-  assert.equal(readReview('{"score": 140}')?.score, 100, "scores stay within 0 to 100");
+  assert.deepEqual(good?.strengths, ["CapCut edits"], "\"None\" is dropped from lists");
+  assert.deepEqual(good?.concerns, [], "\"None\" means no concerns");
+  assert.equal(good?.criteria.skills.note, "CapCut");
+  assert.equal(readReview("no json here", "entry"), null, "an unreadable reply is not a review");
+  assert.equal(readReview('{"criteria": {"skills": {"score": 9}}}', "entry"), null, "a review missing criteria is not used");
+  assert.equal(readReview(crit(14, 10, 10, 10, 10), "entry")?.score, 100, "criteria stay within 0 to 10");
+  for (const weights of Object.values(LEVEL_WEIGHTS)) assert.equal(Object.values(weights).reduce((sum, value) => sum + value, 0), 100, "each level's weights add up to 100");
+  assert.equal(levelFor({ positionType: "internship", brief: null, roleTitle: "Senior Designer" }), "intern", "internship applicants are judged as interns");
+  assert.equal(levelFor({ positionType: "full_time", brief: { ...EMPTY_BRIEF, level: "junior" }, roleTitle: "Designer" }), "junior", "otherwise the brief's level");
+  assert.equal(levelFor({ positionType: "full_time", brief: null, roleTitle: "Assistant HR" }), "entry", "without a brief, entry level");
+  const old = readSavedReview(65, { summary: "x", strengths: "Good tools", concerns: "", reviewedAt: "2026-11-21T00:00:00Z" });
+  assert.deepEqual(old?.strengths, ["Good tools"], "older one-line reviews still show");
+  assert.equal(old?.version, 1);
+  assert.equal(old?.criteria, null);
+  const briefed = applicationAsText({
+    roleTitle: "Assistant HR", workType: "onsite", description: null, guide: null, positionType: "full_time", city: null, salary: "40,000", startWhen: null, questions: [], answers: {},
+    brief: normalizeBrief({ level: "entry", summary: "Screens CVs and schedules interviews.", mustHaves: ["- Google Sheets", "Clear Urdu and English"], redFlags: [], budget: "35,000" }),
+  });
+  assert.ok(briefed.includes("MUST-HAVES:\n- Google Sheets\n- Clear Urdu and English") && briefed.includes("MONTHLY BUDGET: 35,000") && briefed.includes("ENTRY LEVEL"), "the brief goes into the review");
+}
+
+// Role briefs: what's kept, and reading the model's draft.
+{
+  const brief = normalizeBrief({ level: "boss", summary: "  Does  HR ", mustHaves: "Sheets\n\n• Excel\n" + "x".repeat(300), niceToHaves: Array(20).fill("a") });
+  assert.equal(brief.level, "entry", "an unknown level falls back to entry");
+  assert.equal(brief.summary, "Does HR");
+  assert.equal(brief.mustHaves[0], "Sheets");
+  assert.equal(brief.mustHaves[1], "Excel", "list markers are stripped");
+  assert.equal(brief.mustHaves[2].length, 160, "items are capped");
+  assert.equal(brief.niceToHaves.length, 8, "lists are capped");
+  assert.ok(isBriefEmpty(EMPTY_BRIEF));
+  assert.equal(readBrief("sorry"), null);
+  assert.equal(readBrief('{"level": "junior", "summary": "Edits reels", "mustHaves": ["CapCut"]}')?.level, "junior");
+  const both = normalizeBrief({ mustHaves: ["Excel for HR records"], budget: "PKR 40,000", internship: { mustHaves: [] }, partTime: { mustHaves: ["Free 4 hours a day"], budget: "PKR 20,000" } });
+  assert.deepEqual(Object.keys(both.tracks), ["part_time"], "empty position parts are dropped");
+  const asIntern = briefFor(both, "internship");
+  assert.ok(asIntern.learning && asIntern.brief.budget === "", "an intern without their own part learns the job's must-haves and never sees the full-time budget");
+  const internText = applicationAsText({ roleTitle: "Assistant HR", workType: "onsite", description: null, guide: null, positionType: "internship", city: null, salary: "15,000", startWhen: null, questions: [], answers: {}, brief: both });
+  assert.ok(internText.includes("an intern is here to learn these") && !internText.includes("40,000") && internText.includes("JUDGE AT LEVEL: Intern"), "intern reviews get the intern framing");
+  const partText = applicationAsText({ roleTitle: "Assistant HR", workType: "onsite", description: null, guide: null, positionType: "part_time", city: null, salary: null, startWhen: null, questions: [], answers: {}, brief: both });
+  assert.ok(partText.includes("MUST-HAVES FOR PART-TIME:\n- Free 4 hours a day") && partText.includes("MONTHLY BUDGET (PART-TIME): PKR 20,000") && !partText.includes("40,000"), "part-timers get their own part");
+  const fullText = applicationAsText({ roleTitle: "Assistant HR", workType: "onsite", description: null, guide: null, positionType: "full_time", city: null, salary: null, startWhen: null, questions: [], answers: {}, brief: both });
+  assert.ok(fullText.includes("MUST-HAVES:\n- Excel for HR records") && fullText.includes("MONTHLY BUDGET: PKR 40,000"), "full-time applicants get the main brief");
+  const withIntern = normalizeBrief({ mustHaves: ["Excel"], tracks: { internship: { mustHaves: ["Interest in HR"], budget: "PKR 15,000" } } });
+  assert.deepEqual(briefFor(withIntern, "internship").brief.mustHaves, ["Interest in HR"], "an intern's own must-haves when set");
+  const source = briefSourceText({ title: "SEO Expert", workType: "remote", positionTypes: ["full-time"], description: null, notes: null, docs: [{ kind: "jd", title: "SEO JD", body: "y".repeat(20000) }, { kind: "sop", title: "Audit SOP", body: "z".repeat(20000) }] });
+  assert.ok(source.includes("JOB DESCRIPTION: SEO JD") && source.includes("SOP: Audit SOP") && source.length < 15000, "documents are included within a budget")
 
   const withCv = applicationAsText({
     roleTitle: "Video Editor", workType: "remote", description: null, guide: null, positionType: null, city: null, salary: null, startWhen: null,

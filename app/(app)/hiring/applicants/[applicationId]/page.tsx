@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format } from "date-fns";
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, Mail, MessageCircle } from "lucide-react";
+import { Briefcase, CalendarClock, CalendarDays, ChevronLeft, ChevronRight, ExternalLink, FileText, Mail, MapPin, Megaphone, MessageCircle, Tag, Wallet } from "lucide-react";
 import { ApplicantFiles, HistoryList, NotesPad, QuickStage, RatingPicker } from "@/components/hiring/applicant-controls";
 import { ApplicantAvatar } from "@/components/hiring/applicant-avatar";
 import { ApplicantMenu } from "@/components/hiring/applicant-menu";
 import { AnswerGroups } from "@/components/hiring/applicant-answers";
 import { AiReviewPanel } from "@/components/hiring/ai-review";
-import { CvTextPanel } from "@/components/hiring/cv-text";
+import { CvTextButton } from "@/components/hiring/cv-text";
 import { isCvReaderConfigured } from "@/lib/hiring/cv-reader";
 import { StageBadge } from "@/components/hiring/stage-badge";
 import { StarButton } from "@/components/hiring/star-button";
@@ -39,18 +39,19 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
   const whatsapp = whatsappLink(app.phone);
   const salaryRaw = answerText(app.answers.expected_salary) || null;
   const hasSalary = app.expectedSalary !== null || app.expectedSalaryMax !== null || !!salaryRaw?.trim();
-  const subtitle = [app.appliedRole && app.appliedRole !== app.openingTitle ? app.appliedRole : app.openingTitle, app.positionType ? POSITION_TYPES[app.positionType] : null, city]
-    .filter(Boolean)
-    .join(" · ");
+  const designation = app.appliedRole && app.appliedRole !== app.openingTitle ? app.appliedRole : app.openingTitle;
+  const pill = "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] whitespace-nowrap";
+  // Each position its own quiet colour, so it reads at a glance.
+  const positionTone = { full_time: "bg-violet-500/15 text-violet-300", internship: "bg-sky-500/15 text-sky-300", part_time: "bg-amber-500/15 text-amber-300" } as const;
   const facts = (
     [
-      ["Expected salary", hasSalary ? <SalaryValue key="salary" min={app.expectedSalary} max={app.expectedSalaryMax} raw={salaryRaw} prefix /> : null],
-      ["Can start", app.startWhen],
-      ["Source", app.channel],
-      ["Campaign", app.campaign],
-      ["Applied", format(new Date(app.submittedAt), "d MMM yyyy")],
-    ] as [string, React.ReactNode][]
-  ).filter(([, value]) => value);
+      [Wallet, "Expected salary", hasSalary ? <SalaryValue key="salary" min={app.expectedSalary} max={app.expectedSalaryMax} raw={salaryRaw} prefix /> : null],
+      [CalendarClock, "Can start", app.startWhen],
+      [Megaphone, "Source", app.channel],
+      [Tag, "Campaign", app.campaign],
+      [CalendarDays, "Applied", format(new Date(app.submittedAt), "d MMM yyyy")],
+    ] as [typeof Wallet, string, React.ReactNode][]
+  ).filter(([, , value]) => value);
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -73,31 +74,46 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
         <header className="flex flex-col gap-5">
           <div className="flex items-center gap-4">
             <ApplicantAvatar name={app.fullName} size={56} />
-            <div className="flex min-w-0 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-col gap-2">
               <div className="flex items-center gap-1">
                 <h1 className="text-2xl font-semibold tracking-tight break-words">{app.fullName}</h1>
                 <StarButton applicationId={app.id} starred={app.starred} size="md" />
               </div>
-              <p className="text-sm text-muted-foreground">{subtitle}</p>
+              {/* Designation, position and city as one row of pills. */}
+              <div className="flex flex-wrap gap-1.5">
+                <span className={`${pill} max-w-full bg-fill-subtle text-muted-foreground`}>
+                  <Briefcase className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{designation}</span>
+                </span>
+                {app.positionType && <span className={`${pill} ${positionTone[app.positionType]}`}>{POSITION_TYPES[app.positionType]}</span>}
+                {city && (
+                  <span className={`${pill} bg-fill-subtle text-muted-foreground`}>
+                    <MapPin className="size-3.5 shrink-0" aria-hidden />
+                    {city}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {/* Reach them, then their CV: one row of links. */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             {app.email && (
-              <a href={`mailto:${app.email}`} className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
-                <Mail className="size-4" aria-hidden />
-                {app.email}
+              <a href={`mailto:${app.email}`} className="flex min-w-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
+                <Mail className="size-4 shrink-0" aria-hidden />
+                <span className="truncate">{app.email}</span>
               </a>
             )}
             {app.phone && (
               <a href={whatsapp ?? `tel:${app.phone}`} target={whatsapp ? "_blank" : undefined} rel="noopener noreferrer" className="flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground">
-                <MessageCircle className="size-4" aria-hidden />
+                <MessageCircle className="size-4 shrink-0" aria-hidden />
                 {app.phone}
                 {whatsapp && <span className="sr-only">(opens WhatsApp)</span>}
               </a>
             )}
+            <CvTextButton applicationId={app.id} cv={app.cv} readerReady={isCvReaderConfigured()} />
             {cvLink && (
               <a href={cvLink} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1.5 font-medium text-foreground underline-offset-4 hover:underline">
-                <FileText className="size-4" aria-hidden />
+                <FileText className="size-4 shrink-0" aria-hidden />
                 {/* Imported CVs live on Google Drive. */}
                 {app.fromImport ? "Open CV in Drive" : "Open CV"}
                 <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
@@ -107,9 +123,12 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
           {facts.length > 0 && (
             // As many columns as there are facts, so a short list doesn't leave empty cells.
             <dl className="grid gap-px overflow-hidden rounded-xl bg-edge ring-1 ring-edge max-sm:!grid-cols-2" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
-              {facts.map(([label, value]) => (
+              {facts.map(([Icon, label, value]) => (
                 <div key={label} className="flex min-w-0 flex-col gap-1 bg-card px-4 py-3">
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Icon className="size-3.5 shrink-0" aria-hidden />
+                    {label}
+                  </dt>
                   <dd className="flex min-w-0 truncate text-sm font-medium" title={typeof value === "string" ? value : undefined}>
                     {value}
                   </dd>
@@ -119,10 +138,7 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
           )}
         </header>
 
-        <div className="flex flex-col gap-3">
-          <AiReviewPanel key={app.ai?.reviewedAt ?? "none"} applicationId={app.id} ai={app.ai} cvRead={app.cv.status === "ok"} />
-          <CvTextPanel applicationId={app.id} cv={app.cv} readerReady={isCvReaderConfigured()} />
-        </div>
+        <AiReviewPanel key={app.ai?.reviewedAt ?? "none"} applicationId={app.id} openingId={app.openingId} ai={app.ai} briefUpdatedAt={app.briefUpdatedAt} cvRead={app.cv.status === "ok"} />
 
         <AnswerGroups groups={shownGroups} answers={app.answers} />
       </article>

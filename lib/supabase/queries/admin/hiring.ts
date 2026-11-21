@@ -1,4 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readSavedReview } from "@/lib/ai/applicant-review";
+import { normalizeBrief } from "@/lib/ai/role-brief";
 import { findCv } from "@/lib/hiring/cv-text";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { requireAdminUser } from "@/lib/supabase/require-admin";
@@ -56,6 +58,9 @@ type OpeningRow = {
   closes_on: string | null;
   description?: string | null;
   ai_guide?: string | null;
+  ai_brief?: unknown;
+  ai_brief_updated_at?: string | null;
+  ai_doc_ids?: string[] | null;
   draft_questions?: unknown;
   shared_sets?: string[] | null;
   current_version_id: string | null;
@@ -128,7 +133,7 @@ export async function getOpening(openingId: string): Promise<OpeningDetail | nul
   if (!ctx) return null;
   const { data, error } = await ctx.admin
     .from("hiring_openings")
-    .select(`${OPENING_COLUMNS}, description, ai_guide, draft_questions, shared_sets`)
+    .select(`${OPENING_COLUMNS}, description, ai_guide, ai_brief, ai_brief_updated_at, ai_doc_ids, draft_questions, shared_sets`)
     .eq("id", openingId)
     .eq("organization_id", ctx.orgId)
     .maybeSingle();
@@ -170,6 +175,9 @@ export async function getOpening(openingId: string): Promise<OpeningDetail | nul
     ...summary(row, counts, apps?.length ?? 0, fresh),
     description: row.description ?? null,
     aiGuide: row.ai_guide ?? null,
+    aiBrief: row.ai_brief ? normalizeBrief(row.ai_brief) : null,
+    aiBriefUpdatedAt: row.ai_brief_updated_at ?? null,
+    aiDocIds: row.ai_doc_ids ?? [],
     draftQuestions: draft,
     liveQuestions: live,
     sharedSets: row.shared_sets ?? [],
@@ -350,7 +358,7 @@ export async function getApplication(applicationId: string): Promise<Application
     .from("hiring_applications")
     .select(
       `${ROW_COLUMNS}, portfolio_url, answers, ai_recommendation, ai_summary, form_version_id, notes, notes_updated_at, notes_updated_by, cv_text, cv_status, cv_error, cv_read_at,
-       opening:hiring_openings!inner(title, work_type),
+       opening:hiring_openings!inner(title, work_type, ai_brief_updated_at),
        version:hiring_form_versions(version, kind, questions, source_name)`,
     )
     .eq("id", applicationId)
@@ -361,7 +369,7 @@ export async function getApplication(applicationId: string): Promise<Application
     portfolio_url: string | null;
     answers: Record<string, unknown> | null;
     ai_recommendation: string | null;
-    ai_summary: { summary?: string; strengths?: string; concerns?: string; model?: string; reviewedAt?: string } | null;
+    ai_summary: unknown;
     cv_text: string | null;
     cv_status: "ok" | "empty" | "failed" | "unreadable" | null;
     cv_error: string | null;
@@ -369,7 +377,7 @@ export async function getApplication(applicationId: string): Promise<Application
     notes: string | null;
     notes_updated_at: string | null;
     notes_updated_by: string | null;
-    opening: { title: string; work_type: string };
+    opening: { title: string; work_type: string; ai_brief_updated_at?: string | null };
     version: { version: number; kind: string; questions: unknown; source_name: string | null } | null;
   };
 
@@ -470,18 +478,8 @@ export async function getApplication(applicationId: string): Promise<Application
     versionLabel,
     fromImport: row.version?.kind === "import",
     mustFailures: row.must_have_failures ?? [],
-    ai:
-      row.ai_score === null
-        ? null
-        : {
-            score: row.ai_score,
-            recommendation: row.ai_recommendation,
-            summary: row.ai_summary?.summary ?? null,
-            strengths: row.ai_summary?.strengths ?? null,
-            concerns: row.ai_summary?.concerns ?? null,
-            reviewedAt: row.ai_summary?.reviewedAt ?? null,
-            model: row.ai_summary?.model ?? null,
-          },
+    ai: readSavedReview(row.ai_score, row.ai_summary),
+    briefUpdatedAt: row.opening.ai_brief_updated_at ?? null,
     cv: {
       found: findCv(questions, row.answers ?? {}, (files.data ?? []).map((file) => ({ id: file.id as string, name: file.name as string }))) !== null,
       status: row.cv_status ?? null,

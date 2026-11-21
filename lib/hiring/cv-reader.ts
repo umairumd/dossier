@@ -10,7 +10,7 @@ import { cleanCvText, directDownloadUrl, findCv, type CvStatus } from "./cv-text
 // application, so a CV is read once, not on every review.
 //
 // When it runs: after a new application arrives (in the background), and
-// for older or imported applicants when someone presses Read CV or AI
+// for older or imported applicants when someone presses Parse CV or AI
 // review on their page. Never in bulk. Server only.
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -71,10 +71,10 @@ async function parse(bytes: Uint8Array): Promise<{ text: string } | { error: str
     { method: "POST", headers: { "x-api-key": process.env.RESUME_PARSER_KEY!.trim() }, body: form },
     READ_TIMEOUT_MS,
   );
-  if (!response) return { status: "failed", error: "The CV reader didn't answer in time. Try again." };
+  if (!response) return { status: "failed", error: "The CV parser didn't answer in time. Try again." };
   if (!response.ok) {
     console.error("[cv] The CV reader answered", response.status);
-    return { status: "failed", error: response.status === 401 || response.status === 403 ? "The CV reader refused the key. Check RESUME_PARSER_KEY." : "The CV reader couldn't read this file. Try again." };
+    return { status: "failed", error: response.status === 401 || response.status === 403 ? "The CV parser refused the key. Check RESUME_PARSER_KEY." : "The CV parser couldn't parse this file. Try again." };
   }
   const data = (await response.json().catch(() => null)) as { resume_text?: unknown } | null;
   const text = typeof data?.resume_text === "string" ? cleanCvText(data.resume_text) : "";
@@ -86,7 +86,7 @@ async function parse(bytes: Uint8Array): Promise<{ text: string } | { error: str
  * the application has no CV. The caller has checked who's asking.
  */
 export async function readApplicationCv(admin: Admin, orgId: string, applicationId: string): Promise<CvReadResult> {
-  if (!isCvReaderConfigured()) return { status: "failed", text: null, error: "The CV reader isn't set up: add RESUME_PARSER_URL and RESUME_PARSER_KEY." };
+  if (!isCvReaderConfigured()) return { status: "failed", text: null, error: "The CV parser isn't set up: add RESUME_PARSER_URL and RESUME_PARSER_KEY." };
   const { data: app } = await admin
     .from("hiring_applications")
     .select("id, answers, version:hiring_form_versions(questions)")
@@ -122,7 +122,7 @@ export async function readApplicationCv(admin: Admin, orgId: string, application
     "text" in outcome
       ? outcome.text
         ? { status: "ok", text: outcome.text, error: null }
-        : { status: "empty", text: null, error: "The CV reader found no text in this file." }
+        : { status: "empty", text: null, error: "The CV parser found no text in this file." }
       : { status: outcome.status, text: null, error: outcome.error.slice(0, 300) };
   let save = admin
     .from("hiring_applications")

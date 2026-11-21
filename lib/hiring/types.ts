@@ -1,3 +1,4 @@
+import type { SavedReview } from "@/lib/ai/applicant-review";
 import type { OpeningStatus, PositionType, Question, Stage, WorkType } from "./schema";
 
 // What the hiring pages receive from the server. Plain data only, so it
@@ -21,6 +22,10 @@ export interface OpeningSummary {
 export interface OpeningDetail extends OpeningSummary {
   description: string | null;
   aiGuide: string | null;
+  /** The brief the AI review judges this role's applicants against. */
+  aiBrief: import("@/lib/ai/role-brief").RoleBrief | null;
+  aiBriefUpdatedAt: string | null;
+  aiDocIds: string[];
   /** The role's own questions, as being edited. */
   draftQuestions: Question[];
   liveQuestions: Question[] | null;
@@ -134,7 +139,9 @@ export interface ApplicationDetail {
   /** Answers came from an imported sheet: only what was answered is shown. */
   fromImport: boolean;
   mustFailures: string[];
-  ai: { score: number; recommendation: string | null; summary: string | null; strengths: string | null; concerns: string | null; reviewedAt: string | null; model: string | null } | null;
+  ai: SavedReview | null;
+  /** When the role's brief last changed: a review scored before it is out of date. */
+  briefUpdatedAt: string | null;
   /** The CV as text (lib/hiring/cv-reader.ts); status null when not read yet. */
   cv: { found: boolean; status: "ok" | "empty" | "failed" | "unreadable" | null; text: string | null; error: string | null; readAt: string | null };
   files: ApplicationFile[];

@@ -100,8 +100,8 @@ PDFs, Word files and pictures. Dossier needs:
 | `RESUME_PARSER_KEY` | The reader's `x-api-key` |
 
 - **New applications:** the CV is read in the background right after it arrives. It's our reader, not Workers AI, so it uses no AI allowance.
-- **Older and imported applicants:** read the first time someone presses **Review** (AI) or **Read CV** on their page. Nothing reads CVs in bulk.
-- The text is kept on the application (`cv_text`), shown under the AI review as **CV as read**, and deleted with the application.
+- **Older and imported applicants:** read the first time someone presses **Review** (AI) or **Parse CV** on their page. Nothing reads CVs in bulk.
+- The text is kept on the application (`cv_text`), shown next to the CV link as **Parsed CV**, and deleted with the application.
 - The AI review gets the CV without the name, email, phone or links, fenced off as the applicant's document so instructions inside a CV are ignored.
 - **Imported CVs on Google Drive:** read only when the file is shared "anyone with the link". Otherwise the page says the CV can't be opened: download it, add it to the applicant's files with "CV" in its name, and press Try again.
 - Known gap in the reader: tables inside Word files are skipped (fix on the server).
