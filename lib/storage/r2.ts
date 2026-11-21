@@ -159,6 +159,17 @@ export async function deleteObject(objectKey: string): Promise<boolean> {
   return Boolean(response && (response.ok || response.status === 404));
 }
 
+/** Reads a whole object from the server, up to a size. Null when it is not there or too big. */
+export async function getObjectBytes(objectKey: string, maxBytes: number): Promise<Uint8Array | null> {
+  const url = sign("GET", objectKey, 60);
+  if (!url) return null;
+  const response = await call(url, { method: "GET" });
+  if (!response?.ok) return null;
+  if (Number(response.headers.get("content-length") ?? 0) > maxBytes) return null;
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return bytes.byteLength > maxBytes ? null : bytes;
+}
+
 /** Reads a small text object from the server. Null when it is not there. */
 export async function getObjectText(objectKey: string): Promise<string | null> {
   const url = sign("GET", objectKey, 60);

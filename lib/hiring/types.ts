@@ -135,6 +135,8 @@ export interface ApplicationDetail {
   fromImport: boolean;
   mustFailures: string[];
   ai: { score: number; recommendation: string | null; summary: string | null; strengths: string | null; concerns: string | null; reviewedAt: string | null; model: string | null } | null;
+  /** The CV as text (lib/hiring/cv-reader.ts); status null when not read yet. */
+  cv: { found: boolean; status: "ok" | "empty" | "failed" | "unreadable" | null; text: string | null; error: string | null; readAt: string | null };
   files: ApplicationFile[];
   activity: ActivityEntry[];
   others: { id: string; openingTitle: string; stage: Stage; submittedAt: string }[];

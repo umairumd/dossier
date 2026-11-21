@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { REVIEW_SYSTEM, applicationAsText, readReview, type ApplicantReview } from "@/lib/ai/applicant-review";
 import { isAiConfigured, isQuotaError, runModel } from "@/lib/ai/cloudflare";
+import { isCvReaderConfigured, readApplicationCv } from "@/lib/hiring/cv-reader";
+import { cvForReview, type CvStatus } from "@/lib/hiring/cv-text";
 import { salaryRange } from "@/lib/hiring/format";
 import { isPositionType, type Question } from "@/lib/hiring/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -12,7 +14,8 @@ import { requireAdminUser } from "@/lib/supabase/require-admin";
 // AI reviews of applicants, on Cloudflare Workers AI (lib/ai/cloudflare.ts).
 // Owners and admins only, one applicant at a time, only when someone presses
 // the button on their page: nothing runs in bulk or on its own, so the free
-// daily allowance can't be used up by accident.
+// daily allowance can't be used up by accident. The CV is read first if it
+// hasn't been (our own CV reader, not Workers AI), and goes into the review.
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 type AdminClient = ReturnType<typeof createAdminClient>;
@@ -33,7 +36,7 @@ async function context(): Promise<Ctx | null> {
 }
 
 const APP_COLUMNS =
-  "id, full_name, city, expected_salary, expected_salary_max, start_when, position_type, answers, opening:hiring_openings!inner(title, work_type, description, ai_guide), version:hiring_form_versions(questions)";
+  "id, full_name, city, expected_salary, expected_salary_max, start_when, position_type, answers, cv_text, cv_status, opening:hiring_openings!inner(title, work_type, description, ai_guide), version:hiring_form_versions(questions)";
 
 type AppForReview = {
   id: string;
@@ -44,6 +47,8 @@ type AppForReview = {
   start_when: string | null;
   position_type: string | null;
   answers: Record<string, unknown> | null;
+  cv_text: string | null;
+  cv_status: CvStatus | null;
   opening: { title: string; work_type: string; description: string | null; ai_guide: string | null };
   version: { questions: unknown } | null;
 };
@@ -70,8 +75,9 @@ async function review(app: AppForReview): Promise<ReviewOutcome & { quota: boole
     startWhen: app.start_when,
     questions: Array.isArray(app.version?.questions) ? (app.version!.questions as Question[]) : [],
     answers,
+    cvText: app.cv_status === "ok" && app.cv_text ? cvForReview(app.cv_text, app.full_name) : null,
   });
-  const result = await runModel({ system: REVIEW_SYSTEM, user: text, maxTokens: 400 });
+  const result = await runModel({ system: REVIEW_SYSTEM, user: text, maxTokens: 500 });
   if (!result.ok) return { id: app.id, name: app.full_name, review: null, error: result.error, tokens: null, quota: isQuotaError(result.error) };
   const parsed = readReview(result.reply.text);
   return {
@@ -105,11 +111,31 @@ export async function reviewApplicant(applicationId: string): Promise<Result<{ r
   if (!ctx) return { ok: false, error: NOT_ALLOWED };
   if (!isAiConfigured()) return { ok: false, error: "Workers AI isn't set up: add CF_AI_TOKEN to the environment." };
   if (!UUID.test(applicationId)) return { ok: false, error: "Applicant not found." };
-  const { data } = await ctx.admin.from("hiring_applications").select(APP_COLUMNS).eq("id", applicationId).eq("organization_id", ctx.orgId).maybeSingle();
+  const load = () => ctx.admin.from("hiring_applications").select(APP_COLUMNS).eq("id", applicationId).eq("organization_id", ctx.orgId).maybeSingle();
+  let { data } = await load();
+  if (!data) return { ok: false, error: "Applicant not found." };
+  // Never read (an older or imported applicant): read the CV now, once. A
+  // CV that failed stays failed until someone presses Read again.
+  if ((data as unknown as AppForReview).cv_status === null && isCvReaderConfigured()) {
+    const read = await readApplicationCv(ctx.admin, ctx.orgId, applicationId);
+    if (read.status !== "none") ({ data } = await load());
+  }
   if (!data) return { ok: false, error: "Applicant not found." };
   const outcome = await review(data as unknown as AppForReview);
   if (!outcome.review) return { ok: false, error: outcome.quota ? "Today's free AI allowance is used up. Try again tomorrow." : (outcome.error ?? "The review didn't work. Try again.") };
   await save(ctx, outcome, MODEL());
   revalidatePath(`/hiring/applicants/${applicationId}`);
   return { ok: true, review: outcome.review };
+}
+
+/** Reads (or reads again) one applicant's CV into text. Our own CV reader, not Workers AI. */
+export async function readApplicantCv(applicationId: string): Promise<Result<{ status: CvStatus | "none"; error: string | null }>> {
+  const ctx = await context();
+  if (!ctx) return { ok: false, error: NOT_ALLOWED };
+  if (!isCvReaderConfigured()) return { ok: false, error: "The CV reader isn't set up: add RESUME_PARSER_URL and RESUME_PARSER_KEY." };
+  if (!UUID.test(applicationId)) return { ok: false, error: "Applicant not found." };
+  const read = await readApplicationCv(ctx.admin, ctx.orgId, applicationId);
+  revalidatePath(`/hiring/applicants/${applicationId}`);
+  if (read.status === "none") return { ok: true, status: "none", error: "They didn't send a CV." };
+  return { ok: true, status: read.status, error: read.error };
 }

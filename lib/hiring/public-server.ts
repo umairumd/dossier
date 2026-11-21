@@ -21,6 +21,7 @@ import {
 import { isPositionType, phoneKey, standardColumns, validateAnswers, type PositionType, type Question } from "./schema";
 import { getSiteUrl } from "@/lib/helpers/site-url";
 import { normalizeSite, siteImageSrc, type SiteSettings } from "./site";
+import { isCvReaderConfigured, readApplicationCv } from "./cv-reader";
 
 // The public side of hiring: what the careers site may ask Dossier.
 // Server only. Every request must be signed by the careers site's server
@@ -384,6 +385,8 @@ export async function finishApplication(input: FinishInput): Promise<PublicResul
       : Promise.resolve(),
     admin.from("hiring_activity").insert({ organization_id: orgId, application_id: applicationId, kind: "applied" }),
   ]);
+  // The CV is read into text in the background (our own CV reader, not AI), ready for the review.
+  if (fileIds.length && isCvReaderConfigured()) after(() => readApplicationCv(admin, orgId, applicationId).then(() => undefined, (error) => console.error("[cv] Reading a new CV failed:", error)));
   if (columns.email) {
     const email = columns.email;
     after(() => sendMail("application_received", { email, name: columns.full_name }, { role: opening.title as string, applicationId }, { organizationId: orgId }));

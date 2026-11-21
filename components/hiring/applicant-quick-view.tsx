@@ -211,7 +211,7 @@ function QuickViewBody({ app, onStage, onStar }: { app: ApplicationDetail; onSta
         <RatingPicker key={app.id} applicationId={app.id} rating={app.rating} />
       </div>
 
-      <AiReviewPanel key={app.ai?.reviewedAt ?? "none"} applicationId={app.id} ai={app.ai} compact />
+      <AiReviewPanel key={app.ai?.reviewedAt ?? "none"} applicationId={app.id} ai={app.ai} cvRead={app.cv.status === "ok"} compact />
 
       <AnswerGroups groups={groups} answers={app.answers} compact />
 

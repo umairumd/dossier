@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { findCv } from "@/lib/hiring/cv-text";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { requireAdminUser } from "@/lib/supabase/require-admin";
 import {
@@ -348,7 +349,7 @@ export async function getApplication(applicationId: string): Promise<Application
   const { data, error } = await ctx.admin
     .from("hiring_applications")
     .select(
-      `${ROW_COLUMNS}, portfolio_url, answers, ai_recommendation, ai_summary, form_version_id, notes, notes_updated_at, notes_updated_by,
+      `${ROW_COLUMNS}, portfolio_url, answers, ai_recommendation, ai_summary, form_version_id, notes, notes_updated_at, notes_updated_by, cv_text, cv_status, cv_error, cv_read_at,
        opening:hiring_openings!inner(title, work_type),
        version:hiring_form_versions(version, kind, questions, source_name)`,
     )
@@ -361,6 +362,10 @@ export async function getApplication(applicationId: string): Promise<Application
     answers: Record<string, unknown> | null;
     ai_recommendation: string | null;
     ai_summary: { summary?: string; strengths?: string; concerns?: string; model?: string; reviewedAt?: string } | null;
+    cv_text: string | null;
+    cv_status: "ok" | "empty" | "failed" | "unreadable" | null;
+    cv_error: string | null;
+    cv_read_at: string | null;
     notes: string | null;
     notes_updated_at: string | null;
     notes_updated_by: string | null;
@@ -477,6 +482,13 @@ export async function getApplication(applicationId: string): Promise<Application
             reviewedAt: row.ai_summary?.reviewedAt ?? null,
             model: row.ai_summary?.model ?? null,
           },
+    cv: {
+      found: findCv(questions, row.answers ?? {}, (files.data ?? []).map((file) => ({ id: file.id as string, name: file.name as string }))) !== null,
+      status: row.cv_status ?? null,
+      text: row.cv_text ?? null,
+      error: row.cv_error ?? null,
+      readAt: row.cv_read_at ?? null,
+    },
     files: (files.data ?? []).map((file) => {
       // A file from the form is the answer to one of its questions; anything else was added by an admin.
       const question = questions.find((item) => item.type === "file" && row.answers?.[item.id] === file.id);

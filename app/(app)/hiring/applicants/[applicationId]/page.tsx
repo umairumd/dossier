@@ -7,6 +7,8 @@ import { ApplicantAvatar } from "@/components/hiring/applicant-avatar";
 import { ApplicantMenu } from "@/components/hiring/applicant-menu";
 import { AnswerGroups } from "@/components/hiring/applicant-answers";
 import { AiReviewPanel } from "@/components/hiring/ai-review";
+import { CvTextPanel } from "@/components/hiring/cv-text";
+import { isCvReaderConfigured } from "@/lib/hiring/cv-reader";
 import { StageBadge } from "@/components/hiring/stage-badge";
 import { StarButton } from "@/components/hiring/star-button";
 import { StageSelect } from "@/components/hiring/stage-select";
@@ -117,7 +119,10 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
           )}
         </header>
 
-        <AiReviewPanel key={app.ai?.reviewedAt ?? "none"} applicationId={app.id} ai={app.ai} />
+        <div className="flex flex-col gap-3">
+          <AiReviewPanel key={app.ai?.reviewedAt ?? "none"} applicationId={app.id} ai={app.ai} cvRead={app.cv.status === "ok"} />
+          <CvTextPanel applicationId={app.id} cv={app.cv} readerReady={isCvReaderConfigured()} />
+        </div>
 
         <AnswerGroups groups={shownGroups} answers={app.answers} />
       </article>

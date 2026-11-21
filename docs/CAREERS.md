@@ -88,6 +88,26 @@ bucket → Settings → CORS), next to Dossier's:
 "AllowedOrigins": ["https://my.inomadigital.com", "https://careers.inomadigital.com", "http://localhost:3000", "http://localhost:3002"]
 ```
 
+## CVs as text (for the AI review)
+
+Applicants' CVs are read into text by our own CV reader on the Hetzner
+server (`https://api.inomadigital.com/parse-resume`). It reads PDFs, scanned
+PDFs, Word files and pictures. Dossier needs:
+
+| Variable | Value |
+| --- | --- |
+| `RESUME_PARSER_URL` | `https://api.inomadigital.com/parse-resume` |
+| `RESUME_PARSER_KEY` | The reader's `x-api-key` |
+
+- **New applications:** the CV is read in the background right after it arrives. It's our reader, not Workers AI, so it uses no AI allowance.
+- **Older and imported applicants:** read the first time someone presses **Review** (AI) or **Read CV** on their page. Nothing reads CVs in bulk.
+- The text is kept on the application (`cv_text`), shown under the AI review as **CV as read**, and deleted with the application.
+- The AI review gets the CV without the name, email, phone or links, fenced off as the applicant's document so instructions inside a CV are ignored.
+- **Imported CVs on Google Drive:** read only when the file is shared "anyone with the link". Otherwise the page says the CV can't be opened: download it, add it to the applicant's files with "CV" in its name, and press Try again.
+- Known gap in the reader: tables inside Word files are skipped (fix on the server).
+
+Migration: `supabase/migrations/20261128000009_hiring_cv_text.sql`.
+
 ## Running it locally
 
 ```bash

@@ -88,7 +88,7 @@ function Title() {
  * answers, run only when someone presses the button (one applicant at a
  * time, so the free allowance is never used up by accident).
  */
-export function AiReviewPanel({ applicationId, ai, compact = false }: { applicationId: string; ai: Ai | null; compact?: boolean }) {
+export function AiReviewPanel({ applicationId, ai, cvRead = false, compact = false }: { applicationId: string; ai: Ai | null; cvRead?: boolean; compact?: boolean }) {
   const router = useRouter();
   const [current, setCurrent] = useState<Ai | null>(ai);
   const [pending, startTransition] = useTransition();
@@ -135,13 +135,13 @@ export function AiReviewPanel({ applicationId, ai, compact = false }: { applicat
       {pending ? (
         <div className="flex flex-col gap-3">
           <Ticks score={null} fill="" thinking />
-          <span className="text-[12.5px] text-muted-foreground">Reading their answers against the role…</span>
+          <span className="text-[12.5px] text-muted-foreground">{cvRead ? "Reading their answers and CV against the role…" : "Reading their answers against the role…"}</span>
         </div>
       ) : !current ? (
         <div className="flex flex-col gap-3">
           <Ticks score={null} fill="" />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[12.5px] text-muted-foreground">A score and the reasons for and against, from their answers.</span>
+            <span className="text-[12.5px] text-muted-foreground">A score and the reasons for and against, from their answers and CV.</span>
             <Button variant="outline" size="sm" onClick={run}>
               <AiStar className="size-3.5" />
               Review
@@ -174,7 +174,7 @@ export function AiReviewPanel({ applicationId, ai, compact = false }: { applicat
               )}
             </dl>
           )}
-          <p className="text-[11px] text-muted-foreground">From their answers only. AI can be wrong: a second opinion, not a decision.</p>
+          <p className="text-[11px] text-muted-foreground">{cvRead ? "From their answers and CV." : "From their answers only."} AI can be wrong: a second opinion, not a decision.</p>
         </>
       )}
     </section>
