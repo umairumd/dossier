@@ -10,10 +10,12 @@ export function RoleList({ site, openings, query = "" }: { site: Site; openings:
       {openings.map((opening) => (
         <Link key={opening.slug} href={`/${opening.slug}${query}`} className="role">
           <div>
-            <h3>{opening.title}</h3>
-            {/* Where, then what kind of position (in one fixed order), then the closing date. */}
-            <div className="tags">
+            {/* Where sits beside the title; under it, the kinds of position (in one fixed order) and the closing date. */}
+            <div className="role-head">
+              <h3>{opening.title}</h3>
               <span className={`tag where ${opening.workType}`}>{opening.workType === "remote" ? t(site, "navRemote") : t(site, "navOnsite")}</span>
+            </div>
+            <div className="tags">
               {(Object.keys(POSITION_LABELS) as (keyof typeof POSITION_LABELS)[])
                 .filter((type) => opening.positionTypes.includes(type))
                 .map((type) => (

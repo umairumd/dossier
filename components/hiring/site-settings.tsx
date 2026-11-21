@@ -537,8 +537,11 @@ export function SitePreview({ site, roles, page, listKind }: { site: SiteSetting
         {list.slice(0, 6).map((role) => (
           <div key={role.title} className="flex flex-col justify-between gap-3 rounded-xl p-3" style={{ border: `1px solid ${border}` }}>
             <span className="flex flex-col">
-              <span className="text-[12.5px] leading-tight font-semibold">{role.title}</span>
-              <RoleTags role={role} where={t(role.workType === "remote" ? "navRemote" : "navOnsite")} />
+              <span className="flex items-start justify-between gap-1.5">
+                <span className="text-[12.5px] leading-tight font-semibold">{role.title}</span>
+                <WherePill where={t(role.workType === "remote" ? "navRemote" : "navOnsite")} />
+              </span>
+              <RoleTags role={role} />
             </span>
             <span className="text-[11px] font-semibold" style={{ color: "var(--site-primary)" }}>
               {t("applyLabel")} →
@@ -642,7 +645,10 @@ export function SitePreview({ site, roles, page, listKind }: { site: SiteSetting
             {sample[0].title}
           </h3>
           <div className="flex gap-1.5 text-[10.5px] font-semibold">
-            <RoleTags role={sample[0]} where={t(sample[0].workType === "remote" ? "navRemote" : "navOnsite")} when={t("applyBy", { date: "30 Dec" })} />
+            <span className="flex flex-wrap items-center gap-1">
+            <WherePill where={t(sample[0].workType === "remote" ? "navRemote" : "navOnsite")} />
+            <RoleTags role={sample[0]} when={t("applyBy", { date: "30 Dec" })} />
+          </span>
           </div>
           <div className="mt-1 flex flex-col gap-3 rounded-2xl p-4" style={{ border: `1px solid ${border}` }}>
             <div className="flex items-baseline justify-between">
@@ -728,22 +734,29 @@ export function SitePreview({ site, roles, page, listKind }: { site: SiteSetting
   );
 }
 
-/** A role's pills as the site draws them: where (brand-tinted), the kinds of position, then the closing date. */
-function RoleTags({ role, where, when }: { role: PreviewRole; where: string; when?: string }) {
-  const pill = "rounded-full px-1.5 py-0.5 text-[9.5px] leading-none font-semibold whitespace-nowrap";
+const PILL = "rounded-full px-1.5 py-0.5 text-[9.5px] leading-none font-semibold whitespace-nowrap";
+
+/** Remote or on-site, brand-tinted, beside the role's title. */
+function WherePill({ where }: { where: string }) {
+  return (
+    <span className={cn(PILL, "inline-flex shrink-0 items-center gap-1")} style={{ background: "color-mix(in oklab, var(--site-primary) 12%, transparent)", color: "var(--site-primary)" }}>
+      <span className="size-1 rounded-full bg-current" aria-hidden />
+      {where}
+    </span>
+  );
+}
+
+/** The kinds of position, then the closing date, as the site draws them. */
+function RoleTags({ role, when }: { role: PreviewRole; when?: string }) {
   return (
     <span className="mt-1.5 flex flex-wrap gap-1">
-      <span className={cn(pill, "inline-flex items-center gap-1")} style={{ background: "color-mix(in oklab, var(--site-primary) 12%, transparent)", color: "var(--site-primary)" }}>
-        <span className="size-1 rounded-full bg-current" aria-hidden />
-        {where}
-      </span>
       {role.positions.map((position) => (
-        <span key={position} className={pill} style={{ background: "var(--site-surface)", color: "color-mix(in oklab, var(--site-text) 80%, transparent)" }}>
+        <span key={position} className={PILL} style={{ background: "var(--site-surface)", color: "color-mix(in oklab, var(--site-text) 80%, transparent)" }}>
           {position}
         </span>
       ))}
       {when && (
-        <span className={pill} style={{ boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--site-text) 11%, transparent)", color: "var(--site-muted)" }}>
+        <span className={PILL} style={{ boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--site-text) 11%, transparent)", color: "var(--site-muted)" }}>
           {when}
         </span>
       )}
