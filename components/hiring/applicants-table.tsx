@@ -32,6 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { AiScore } from "@/components/hiring/ai-review";
 import { ApplicantAvatar } from "@/components/hiring/applicant-avatar";
 import { ApplicantsBoard } from "@/components/hiring/applicants-board";
 import { useStored } from "@/components/hiring/use-stored";
@@ -229,6 +230,7 @@ export function ApplicantsTable({
     { key: "salary", label: "Salary / month", weight: 1.3, min: 140 },
     { key: "start", label: "Can start", weight: 1.1, min: 120 },
     ...glanceQuestions.map((question) => ({ key: `g:${question.id}`, label: question.label, weight: 1.3, min: 140, title: question.label })),
+    ...(rows.some((row) => row.aiScore !== null) ? [{ key: "ai", label: "AI score", weight: 0.8, min: 84 }] : []),
     { key: "rating", label: "Rating", weight: 0.8, min: 80 },
     { key: "stage", label: "Stage", weight: 1.1, min: 136 },
     { key: "applied", label: "Applied", weight: 0.9, min: 96 },
@@ -695,6 +697,12 @@ export function ApplicantsTable({
                         return (
                           <td key={column.key} className={cn(cell, "truncate text-muted-foreground")} title={row.startWhen ?? undefined}>
                             {row.startWhen ?? <Empty />}
+                          </td>
+                        );
+                      case "ai":
+                        return (
+                          <td key={column.key} className={cell}>
+                            {row.aiScore === null ? <Empty /> : <AiScore score={row.aiScore} />}
                           </td>
                         );
                       case "rating":

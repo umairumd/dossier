@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { ChevronDown, ChevronUp, ExternalLink, FileText, Mail, Maximize2, MessageCircle } from "lucide-react";
+import { AiReviewPanel } from "@/components/hiring/ai-review";
 import { AnswerGroups } from "@/components/hiring/applicant-answers";
 import { ApplicantAvatar } from "@/components/hiring/applicant-avatar";
 import { NotesPad, QuickStage, RatingPicker } from "@/components/hiring/applicant-controls";
@@ -209,6 +210,8 @@ function QuickViewBody({ app, onStage, onStar }: { app: ApplicationDetail; onSta
         </div>
         <RatingPicker key={app.id} applicationId={app.id} rating={app.rating} />
       </div>
+
+      <AiReviewPanel key={app.ai?.reviewedAt ?? "none"} applicationId={app.id} ai={app.ai} compact />
 
       <AnswerGroups groups={groups} answers={app.answers} compact />
 

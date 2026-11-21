@@ -17,6 +17,7 @@ import {
 } from "../lib/hiring/schema";
 import { inferSections } from "../lib/hiring/sections";
 import { composeForm, defaultSharedSets, roleOwnQuestions, splitCombinedQuestions } from "../lib/hiring/compose";
+import { applicationAsText, readReview } from "../lib/ai/applicant-review";
 import { bytesMatchType, checkPublicFile, isFreshTimestamp, publicQuestion, sniff } from "../lib/hiring/public-rules";
 import { buildImport, guessColumn, parseSheetDate, planProblems, rowKey, stageFromText, suggestMapping } from "../lib/hiring/import";
 import { matchesHandbookAudience, type AudiencePerson } from "../lib/handbook/audience";
@@ -711,6 +712,35 @@ console.log("check-rules: ok");
     ["q_seo", "q_else"],
     "a full-time SEO applicant only sees their path",
   );
+}
+
+// AI review of an applicant: what the model reads and how its reply is read.
+{
+  const text = applicationAsText({
+    roleTitle: "Video Editor",
+    workType: "remote",
+    description: null,
+    guide: "Short-form reels, CapCut or Premiere",
+    positionType: "full_time",
+    city: "Lahore",
+    salary: "45,000",
+    startWhen: "Immediately",
+    questions: [
+      { id: "full_name", label: "Full name", type: "short_text", required: true, role: "standard" },
+      { id: "email", label: "Email", type: "email", required: true, role: "standard" },
+      { id: "q_tools", label: "Tools", type: "multi_choice", options: ["CapCut", "Premiere"], required: false, role: "detail" },
+      { id: "q_link", label: "Portfolio", type: "link", required: false, role: "detail" },
+    ],
+    answers: { full_name: "Ayesha Khan", email: "ayesha@example.com", q_tools: ["CapCut"], q_link: "https://drive.google.com/x" },
+  });
+  assert.ok(!text.includes("Ayesha") && !text.includes("ayesha@"), "the review never sees the name or email");
+  assert.ok(text.includes("CapCut") && text.includes("(shared a link)"), "answers are included, links are only mentioned");
+  const good = readReview('Here you go: {"score": 82, "recommendation": "review", "summary": "Strong reels", "strengths": "CapCut", "concerns": "None"}');
+  assert.equal(good?.score, 82);
+  assert.equal(good?.recommendation, "interview", "the recommendation follows the score");
+  assert.equal(good?.concerns, "", "\"None\" means no concerns");
+  assert.equal(readReview("no json here"), null, "an unreadable reply is not a review");
+  assert.equal(readReview('{"score": 140}')?.score, 100, "scores stay within 0 to 100");
 }
 
 // Salaries as people type them.

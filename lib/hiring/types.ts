@@ -131,7 +131,7 @@ export interface ApplicationDetail {
   /** Answers came from an imported sheet: only what was answered is shown. */
   fromImport: boolean;
   mustFailures: string[];
-  ai: { score: number; recommendation: string | null; strengths: string | null; concerns: string | null } | null;
+  ai: { score: number; recommendation: string | null; summary: string | null; strengths: string | null; concerns: string | null; reviewedAt: string | null; model: string | null } | null;
   files: ApplicationFile[];
   activity: ActivityEntry[];
   others: { id: string; openingTitle: string; stage: Stage; submittedAt: string }[];

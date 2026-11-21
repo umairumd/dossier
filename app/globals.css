@@ -338,6 +338,61 @@
   50% { opacity: 0.55; }
 }
 
+/* AI review: the score's ticks light up one after another while it thinks. */
+@keyframes ai-tick {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+/* The AI star: its yellow-to-green fill slowly trades places. */
+@keyframes ai-star-a {
+  0%, 100% { stop-color: oklch(0.85 0.17 90); }
+  50% { stop-color: oklch(0.78 0.18 150); }
+}
+
+@keyframes ai-star-b {
+  0%, 100% { stop-color: oklch(0.78 0.18 150); }
+  50% { stop-color: oklch(0.85 0.17 90); }
+}
+
+/* One yellow-green band shared by everything that uses it: fixed to the
+ * window, so the verdict, the score and the ticks each show their slice of
+ * the same band, and it drifts through all of them together. */
+@keyframes ai-flow {
+  to { background-position: 480px 0; }
+}
+
+.ai-flow {
+  background-image: repeating-linear-gradient(90deg, oklch(0.85 0.17 90) 0px, oklch(0.78 0.18 150) 240px, oklch(0.85 0.17 90) 480px);
+  background-attachment: fixed;
+}
+
+.ai-flow-text {
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* The AI review's top edge while it thinks: the same band, sweeping fast. */
+@keyframes ai-sweep {
+  from { background-position: 0 0; }
+  to { background-position: -200% 0; }
+}
+
+.ai-line {
+  /* Yellow to green and back within each tile, so the tiles join with no seam or gap. */
+  background-image: linear-gradient(90deg, oklch(0.85 0.17 90), oklch(0.78 0.18 150), oklch(0.85 0.17 90));
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ai-star-a { animation: ai-star-a 4s ease-in-out infinite; }
+  .ai-star-b { animation: ai-star-b 4s ease-in-out infinite; }
+  .ai-flow { animation: ai-flow 6s linear infinite; }
+  .ai-line { animation: ai-sweep 1.6s linear infinite; }
+}
+
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }

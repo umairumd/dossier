@@ -357,7 +357,7 @@ export async function getApplication(applicationId: string): Promise<Application
     portfolio_url: string | null;
     answers: Record<string, unknown> | null;
     ai_recommendation: string | null;
-    ai_summary: { strengths?: string; concerns?: string } | null;
+    ai_summary: { summary?: string; strengths?: string; concerns?: string; model?: string; reviewedAt?: string } | null;
     notes: string | null;
     notes_updated_at: string | null;
     notes_updated_by: string | null;
@@ -467,8 +467,11 @@ export async function getApplication(applicationId: string): Promise<Application
         : {
             score: row.ai_score,
             recommendation: row.ai_recommendation,
+            summary: row.ai_summary?.summary ?? null,
             strengths: row.ai_summary?.strengths ?? null,
             concerns: row.ai_summary?.concerns ?? null,
+            reviewedAt: row.ai_summary?.reviewedAt ?? null,
+            model: row.ai_summary?.model ?? null,
           },
     files: (files.data ?? []).map((file) => {
       // A file from the form is the answer to one of its questions; anything else was added by an admin.

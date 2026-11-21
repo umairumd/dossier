@@ -6,6 +6,7 @@ import { ApplicantFiles, HistoryList, NotesPad, QuickStage, RatingPicker } from 
 import { ApplicantAvatar } from "@/components/hiring/applicant-avatar";
 import { ApplicantMenu } from "@/components/hiring/applicant-menu";
 import { AnswerGroups } from "@/components/hiring/applicant-answers";
+import { AiReviewPanel } from "@/components/hiring/ai-review";
 import { StageBadge } from "@/components/hiring/stage-badge";
 import { StarButton } from "@/components/hiring/star-button";
 import { StageSelect } from "@/components/hiring/stage-select";
@@ -115,6 +116,8 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
           )}
         </header>
 
+        <AiReviewPanel key={app.ai?.reviewedAt ?? "none"} applicationId={app.id} ai={app.ai} />
+
         <AnswerGroups groups={shownGroups} answers={app.answers} />
       </article>
 
@@ -127,19 +130,6 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
           </div>
           <RatingPicker applicationId={app.id} rating={app.rating} />
         </div>
-
-        {app.ai && (
-          // Filled in by the AI review once it's switched on; the columns are ready for it.
-          <div className="surface-card flex flex-col gap-2 rounded-xl bg-card p-4">
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-sm font-semibold">AI review</h2>
-              <span className="text-sm font-semibold tabular-nums">{app.ai.score}/100</span>
-            </div>
-            {app.ai.recommendation && <p className="text-[13px]">{app.ai.recommendation}</p>}
-            {app.ai.strengths && <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Strengths: </span>{app.ai.strengths}</p>}
-            {app.ai.concerns && <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Concerns: </span>{app.ai.concerns}</p>}
-          </div>
-        )}
 
         <ApplicantFiles applicationId={app.id} files={app.files} />
 

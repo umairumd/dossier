@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AiScore } from "@/components/hiring/ai-review";
 import { ApplicantAvatar } from "@/components/hiring/applicant-avatar";
 import { SalaryValue } from "@/components/hiring/salary-value";
 import { STAGE_DOT } from "@/components/hiring/stage-badge";
@@ -55,6 +56,7 @@ export function ApplicantsBoard({
           : null,
         fields.has("start") && row.startWhen ? ["Can start", row.startWhen] : null,
         ...glanceQuestions.map((question) => (fields.has(`g:${question.id}`) && row.glance[question.id] ? [question.label, row.glance[question.id]] : null)),
+        fields.has("ai") && row.aiScore !== null ? ["AI score", <AiScore key="ai" score={row.aiScore} />] : null,
         fields.has("rating") && row.rating !== null ? ["Rating", `${row.rating}/10`] : null,
       ] as ([string, React.ReactNode] | null)[]
     ).filter((item): item is [string, React.ReactNode] => item !== null);
