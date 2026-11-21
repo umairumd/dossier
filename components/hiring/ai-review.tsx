@@ -111,7 +111,7 @@ export function AiReviewPanel({ applicationId, ai, compact = false }: { applicat
       {/* The top edge: one unbroken line in the AI colours, thicker and sweeping while it thinks. */}
       <span
         aria-hidden
-        className={cn("absolute inset-x-0 top-0 transition-[height] duration-300", pending ? "ai-line h-0.5" : "ai-flow h-px opacity-70")}
+        className={cn("absolute inset-x-0 top-0 transition-[height] duration-300", pending ? "ai-line h-[3px]" : "ai-flow h-0.5")}
       />
 
       <div className="flex items-center gap-3">
