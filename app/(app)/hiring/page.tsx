@@ -32,7 +32,7 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
         action={
           <div className="flex gap-2">
             <Button variant="outline" asChild>
-              <Link href="/hiring/careers">
+              <Link href="/hiring/site">
                 <Globe data-icon="inline-start" />
                 Careers site
               </Link>

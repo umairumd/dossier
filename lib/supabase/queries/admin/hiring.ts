@@ -13,6 +13,7 @@ import {
   type WorkType,
 } from "@/lib/hiring/schema";
 import { defaultSharedSets, roleOwnQuestions, type SharedSet } from "@/lib/hiring/compose";
+import { DEFAULT_SITE, normalizeSite, type SiteSettings } from "@/lib/hiring/site";
 import type {
   ActivityEntry,
   ApplicationDetail,
@@ -199,12 +200,13 @@ type AppRow = {
   archived_at?: string | null;
   starred_at?: string | null;
   opened_at?: string | null;
+  campaign?: string | null;
   salary_text?: unknown;
   [glance: string]: unknown;
 };
 
 const ROW_COLUMNS =
-  "id, opening_id, full_name, email, phone, city, channel, expected_salary, expected_salary_max, salary_text:answers->>expected_salary, start_when, position_type, applied_role, stage, rating, must_have_failures, ai_score, source, submitted_at, archived_at, starred_at, opened_at";
+  "id, opening_id, full_name, email, phone, city, channel, expected_salary, expected_salary_max, salary_text:answers->>expected_salary, start_when, position_type, applied_role, stage, rating, must_have_failures, ai_score, source, submitted_at, archived_at, starred_at, opened_at, campaign";
 
 /** The first page a list shows; the rest loads in the background in bigger pages. */
 export const FIRST_PAGE = 100;
@@ -319,6 +321,7 @@ export async function getApplications(
       archived: row.archived_at !== null && row.archived_at !== undefined,
       starred: !!row.starred_at,
       opened: !!row.opened_at,
+      campaign: row.campaign ?? null,
       glance,
       repeats: others.size,
       others: [...others.values()]
@@ -453,6 +456,7 @@ export async function getApplication(applicationId: string): Promise<Application
     questions,
     archived: !!row.archived_at,
     starred: !!row.starred_at,
+    campaign: row.campaign ?? null,
     notes: {
       text: row.notes ?? "",
       updatedAt: row.notes_updated_at,
@@ -533,4 +537,12 @@ export async function getSharedSetUsage(): Promise<Record<string, number>> {
   const usage: Record<string, number> = {};
   for (const row of data ?? []) for (const key of (row.shared_sets as string[] | null) ?? []) usage[key] = (usage[key] ?? 0) + 1;
   return usage;
+}
+
+/** The careers site's look and words (Hiring → Careers site), complete with defaults. */
+export async function getSiteSettings(): Promise<{ site: SiteSettings; updatedAt: string | null }> {
+  const ctx = await context();
+  if (!ctx) return { site: DEFAULT_SITE, updatedAt: null };
+  const { data } = await ctx.admin.from("hiring_site").select("settings, updated_at").eq("organization_id", ctx.orgId).maybeSingle();
+  return { site: normalizeSite(data?.settings ?? {}), updatedAt: (data?.updated_at as string | undefined) ?? null };
 }

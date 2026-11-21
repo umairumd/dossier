@@ -19,6 +19,8 @@ import {
   type PublicQuestion,
 } from "./public-rules";
 import { isPositionType, phoneKey, standardColumns, validateAnswers, type PositionType, type Question } from "./schema";
+import { getSiteUrl } from "@/lib/helpers/site-url";
+import { normalizeSite, siteImageSrc, type SiteSettings } from "./site";
 
 // The public side of hiring: what the careers site may ask Dossier.
 // Server only. Every request must be signed by the careers site's server
@@ -90,12 +92,12 @@ export interface PublicOpening {
 }
 
 /** Openings taking applications (and paused ones, so their page can say so). */
-export async function listPublicOpenings(): Promise<PublicResult<{ organization: string | null; openings: PublicOpening[] }>> {
+export async function listPublicOpenings(): Promise<PublicResult<{ organization: string | null; openings: PublicOpening[]; site: SiteSettings }>> {
   const orgId = organizationId();
   if (!orgId) return { ok: false, error: GENERIC, status: 503 };
   const admin = createAdminClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [{ data, error }, { data: org }] = await Promise.all([
+  const [{ data, error }, { data: org }, { data: siteRow }] = await Promise.all([
     admin
       .from("hiring_openings")
       .select("slug, title, work_type, position_types, description, closes_on, status, version:hiring_form_versions!hiring_openings_current_version_fkey(questions)")
@@ -104,6 +106,7 @@ export async function listPublicOpenings(): Promise<PublicResult<{ organization:
       .not("current_version_id", "is", null)
       .order("title"),
     admin.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+    admin.from("hiring_site").select("settings").eq("organization_id", orgId).maybeSingle(),
   ]);
   if (error) return { ok: false, error: GENERIC, status: 503 };
   const openings = ((data ?? []) as unknown as {
@@ -127,7 +130,13 @@ export async function listPublicOpenings(): Promise<PublicResult<{ organization:
       status: row.status,
       questions: (row.version?.questions ?? []).map(publicQuestion),
     }));
-  return { ok: true, organization: (org?.name as string | undefined) ?? null, openings };
+  // The look and words, already checked: the site trusts these as given.
+  const site = normalizeSite(siteRow?.settings ?? {});
+  // Uploaded logos become full addresses the site can show as they are.
+  const base = getSiteUrl();
+  site.logoUrl = siteImageSrc(site.logoUrl, base);
+  site.logoOnLightUrl = siteImageSrc(site.logoOnLightUrl, base);
+  return { ok: true, organization: (org?.name as string | undefined) ?? null, openings, site };
 }
 
 async function openOpening(admin: AdminClient, orgId: string, slug: string) {
@@ -236,6 +245,16 @@ export interface FinishInput {
   positionType: string | null;
   /** A hidden field people never see; bots fill it in. */
   website?: string;
+  /** From the link they came by: ?source=linkedin and ?campaign=nov-internships. */
+  source?: string | null;
+  campaign?: string | null;
+}
+
+/** A link setting, kept to short plain words: "linkedin", "nov-internships". */
+function linkTag(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const clean = value.toLowerCase().replace(/[^a-z0-9 _-]/g, "").trim().slice(0, max);
+  return clean || null;
 }
 
 /** Step two: check every answer and file, then save the application. */
@@ -312,7 +331,12 @@ export async function finishApplication(input: FinishInput): Promise<PublicResul
     }
   }
 
+  // Each file question's answer is the file it received, so the applicant's page can show which file answers what.
+  for (const link of draft.files) checked.answers[link.questionId] = link.fileId;
   const columns = standardColumns(checked.answers);
+  // Where they came from: their own answer first, then the link's ?source=.
+  const source = linkTag(input.source, 40);
+  if (!columns.channel && source) columns.channel = source[0].toUpperCase() + source.slice(1);
   // The same person applying again to the same role within a month: thank them, keep the first one.
   const since = new Date(Date.now() - REPEAT_DAYS * 86400_000).toISOString();
   const { data: recent } = await admin
@@ -340,6 +364,7 @@ export async function finishApplication(input: FinishInput): Promise<PublicResul
       answers: checked.answers,
       must_have_failures: checked.failures,
       ip_hash: draft.ip_hash,
+      campaign: linkTag(input.campaign, 60),
     })
     .select("id")
     .single();

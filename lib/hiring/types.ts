@@ -54,6 +54,8 @@ export interface ApplicationRow {
   starred: boolean;
   /** Some admin has opened them. */
   opened: boolean;
+  /** From the link they applied by (?campaign=). */
+  campaign: string | null;
   mustFailures: number;
   aiScore: number | null;
   source: "form" | "import" | "n8n" | "manual";
@@ -120,6 +122,7 @@ export interface ApplicationDetail {
   rating: number | null;
   archived: boolean;
   starred: boolean;
+  campaign: string | null;
   /** The shared notepad admins keep about this applicant. */
   notes: { text: string; updatedAt: string | null; updatedBy: string | null };
   source: ApplicationRow["source"];

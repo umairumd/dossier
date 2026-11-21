@@ -45,6 +45,7 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
       ["Expected salary", hasSalary ? <SalaryValue key="salary" min={app.expectedSalary} max={app.expectedSalaryMax} raw={salaryRaw} prefix /> : null],
       ["Can start", app.startWhen],
       ["Source", app.channel],
+      ["Campaign", app.campaign],
       ["Applied", format(new Date(app.submittedAt), "d MMM yyyy")],
     ] as [string, React.ReactNode][]
   ).filter(([, value]) => value);

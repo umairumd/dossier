@@ -30,7 +30,8 @@ export type FileOwnerType =
   | "notice"
   | "handbook_doc"
   | "staff_document"
-  | "application";
+  | "application"
+  | "careers_site";
 
 export interface FileOwner {
   /** Most files one item may have. */
@@ -93,6 +94,10 @@ async function mayHandleStaffDocuments(
  * organization. Applicants upload through the public apply form, which does
  * not go through here (lib/hiring/public.ts checks its own limits).
  */
+function isHiringAdmin(me: Profile): boolean {
+  return me.is_active && (me.role === "owner" || me.role === "admin");
+}
+
 async function mayHandleApplication(
   me: Profile,
   applicationId: string | null,
@@ -186,6 +191,15 @@ export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
     canAttach: async (me) => isLeader(me),
     canRead: async (me) => me.is_active,
     canManage: async (me) => isLeader(me),
+  },
+  careers_site: {
+    // The careers site's logos and pictures. They're shown publicly on that
+    // site, so only owners and admins of the organization add or remove them.
+    maxFiles: 12,
+    only: "images",
+    canAttach: async (me, ownerId) => isHiringAdmin(me) && ownerId === me.organization_id,
+    canRead: async (me) => me.is_active,
+    canManage: async (me, ownerId) => isHiringAdmin(me) && ownerId === me.organization_id,
   },
   application: {
     // Files from the form plus what admins add later: test tasks, portfolios.

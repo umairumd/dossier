@@ -12,7 +12,12 @@ export function CareersFrame({ address, children }: { address: string; children:
         <Link href="/hiring" className="text-muted-foreground underline-offset-4 hover:underline">
           ← Hiring
         </Link>
-        <span className="rounded-full bg-fill-active px-2.5 py-1 text-xs text-muted-foreground">Careers site preview · only owners and admins see this · nothing is sent</span>
+        <span className="flex items-center gap-3">
+          <span className="rounded-full bg-fill-active px-2.5 py-1 text-xs text-muted-foreground">Test view · only owners and admins see this · nothing is sent</span>
+          <Link href="/hiring/site" className="text-xs font-medium underline-offset-4 hover:underline">
+            Customise the site
+          </Link>
+        </span>
       </div>
       <div className="overflow-hidden rounded-2xl ring-1 ring-edge">
         <div className="flex items-center gap-3 border-b border-edge bg-fill-subtle px-4 py-2.5">

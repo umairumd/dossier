@@ -18,6 +18,8 @@ import {
 import { inferSections } from "../lib/hiring/sections";
 import { composeForm, defaultSharedSets, roleOwnQuestions, splitCombinedQuestions } from "../lib/hiring/compose";
 import { applicationAsText, readReview } from "../lib/ai/applicant-review";
+import { DEFAULT_COPY, DEFAULT_SITE, contrastRatio, copyText, normalizeSite, siteImageSrc } from "../lib/hiring/site";
+import { DEFAULT_COPY as CAREERS_COPY } from "../careers/lib/theme";
 import { bytesMatchType, checkPublicFile, isFreshTimestamp, publicQuestion, sniff } from "../lib/hiring/public-rules";
 import { buildImport, guessColumn, parseSheetDate, planProblems, rowKey, stageFromText, suggestMapping } from "../lib/hiring/import";
 import { matchesHandbookAudience, type AudiencePerson } from "../lib/handbook/audience";
@@ -741,6 +743,41 @@ console.log("check-rules: ok");
   assert.equal(good?.concerns, "", "\"None\" means no concerns");
   assert.equal(readReview("no json here"), null, "an unreadable reply is not a review");
   assert.equal(readReview('{"score": 140}')?.score, 100, "scores stay within 0 to 100");
+}
+
+// The careers site's settings: whatever is stored, the site gets safe values.
+{
+  const site = normalizeSite({
+    brandName: "  Inoma  ",
+    logoUrl: "javascript:alert(1)",
+    mainSiteUrl: "http://insecure.example",
+    colors: { primary: "red", onPrimary: "#ffffff" },
+    fonts: { heading: "comic-sans" },
+    links: [{ label: "Site", url: "https://www.inomadigital.com" }, { label: "Bad", url: "data:text/html,x" }],
+  });
+  assert.equal(site.brandName, "Inoma");
+  assert.equal(site.logoUrl, null, "only https pictures");
+  assert.equal(site.mainSiteUrl, null, "only https links");
+  assert.equal(site.colors.primary, DEFAULT_SITE.colors.primary, "a colour that isn't a hex code falls back");
+  assert.equal(site.colors.onPrimary, "#FFFFFF");
+  assert.equal(site.fonts.heading, DEFAULT_SITE.fonts.heading, "only the listed fonts");
+  assert.deepEqual(site.links.map((link) => link.label), ["Site"], "unsafe links are dropped");
+  assert.ok(contrastRatio("#FFFFFF", "#0277B5") > 4.5, "white on the brand blue is readable");
+
+  // Words: blanks fall back unless the line is optional; the careers app has the same defaults.
+  const worded = normalizeSite({ copy: { nextButton: "  ", footerNote: "", ctaRoles: "View {count} jobs", unknown: "x" } });
+  assert.equal(worded.copy.nextButton, DEFAULT_COPY.nextButton, "a button can't be blank");
+  assert.equal(worded.copy.footerNote, "", "an optional line can be emptied to hide it");
+  assert.equal(copyText(worded.copy, "ctaRoles", { count: 7 }), "View 7 jobs");
+  assert.equal(copyText(DEFAULT_COPY, "ctaRoles", { count: 1 }), "See 1 open role", "one role, not one roles");
+  assert.equal(copyText(DEFAULT_COPY, "listCta", { count: 3 }), "See 3 open roles");
+  assert.equal(normalizeSite({ copy: { ctaRoles: "See {count} open roles" } }).copy.ctaRoles, DEFAULT_COPY.ctaRoles, "the old saved wording gets the plural fix");
+  assert.ok(!("unknown" in worded.copy), "unknown keys are dropped");
+  assert.deepEqual(CAREERS_COPY, DEFAULT_COPY, "careers/lib/theme.ts has the same default words as lib/hiring/site.ts");
+  const uploaded = normalizeSite({ logoUrl: "file:6f1c1c2e-4b1a-4f7e-9d2a-0d6c3c9b7a11" });
+  assert.equal(uploaded.logoUrl, "file:6f1c1c2e-4b1a-4f7e-9d2a-0d6c3c9b7a11", "uploaded logos are kept as file references");
+  assert.equal(siteImageSrc(uploaded.logoUrl, "https://my.example.com"), "https://my.example.com/api/public/site-asset/6f1c1c2e-4b1a-4f7e-9d2a-0d6c3c9b7a11");
+  assert.equal(normalizeSite({ logoUrl: "file:../../etc" }).logoUrl, null, "a bad file reference is dropped");
 }
 
 // Salaries as people type them.

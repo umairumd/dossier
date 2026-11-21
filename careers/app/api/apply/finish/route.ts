@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const text = await request.text();
   if (text.length > 60_000) return NextResponse.json({ ok: false, error: "Your answers are too long. Shorten them and try again." }, { status: 413 });
-  let body: { draftId?: unknown; answers?: unknown; positionType?: unknown; website?: unknown };
+  let body: { draftId?: unknown; answers?: unknown; positionType?: unknown; website?: unknown; source?: unknown; campaign?: unknown };
   try {
     body = JSON.parse(text);
   } catch {
@@ -17,6 +17,8 @@ export async function POST(request: Request) {
     answers: body.answers,
     positionType: body.positionType,
     website: body.website,
+    source: body.source,
+    campaign: body.campaign,
   });
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }

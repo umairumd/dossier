@@ -1,5 +1,6 @@
 // Server only: never import this from a "use client" file.
 import { createHmac } from "node:crypto";
+import { FALLBACK_SITE, type Site } from "./theme";
 
 // Talks to Dossier's public hiring endpoints, signing every request with
 // HIRING_PUBLIC_SECRET so Dossier knows it came from this site's server.
@@ -8,9 +9,11 @@ export type Question = {
   id: string;
   label: string;
   help?: string;
-  type: "short_text" | "long_text" | "single_choice" | "multi_choice" | "yes_no" | "number" | "link" | "email" | "phone" | "date" | "file";
+  type: "section" | "short_text" | "long_text" | "single_choice" | "multi_choice" | "yes_no" | "number" | "link" | "email" | "phone" | "date" | "file";
   options?: string[];
   required: boolean;
+  /** Asked only when an earlier answer is one of these. On a section, for all its questions. */
+  showIf?: { questionId: string; values: string[] };
 };
 
 export type Opening = {
@@ -56,20 +59,23 @@ export async function callDossier(method: "GET" | "POST", path: string, body?: u
   return { status: response.status, data };
 }
 
-let cached: { at: number; value: { organization: string | null; openings: Opening[] } } | null = null;
+type Snapshot = { organization: string | null; openings: Opening[]; site: Site };
 
-/** Open roles, kept for a minute so pages load fast and Dossier isn't asked on every visit. */
-export async function getOpenings(): Promise<{ organization: string | null; openings: Opening[] }> {
+let cached: { at: number; value: Snapshot } | null = null;
+
+/** Open roles and the site's look, kept for a minute so pages load fast and Dossier isn't asked on every visit. */
+export async function getOpenings(): Promise<Snapshot> {
   if (cached && Date.now() - cached.at < 60_000) return cached.value;
+  const fallback: Snapshot = cached?.value ?? { organization: null, openings: [], site: FALLBACK_SITE };
   try {
     const { data } = await callDossier("GET", "/api/public/openings");
-    const result = data as { ok: boolean; organization?: string | null; openings?: Opening[] };
-    if (!result?.ok) return cached?.value ?? { organization: null, openings: [] };
-    const value = { organization: result.organization ?? null, openings: result.openings ?? [] };
+    const result = data as { ok: boolean; organization?: string | null; openings?: Opening[]; site?: Site };
+    if (!result?.ok) return fallback;
+    const value = { organization: result.organization ?? null, openings: result.openings ?? [], site: result.site ?? FALLBACK_SITE };
     cached = { at: Date.now(), value };
     return value;
   } catch {
-    return cached?.value ?? { organization: null, openings: [] };
+    return fallback;
   }
 }
 

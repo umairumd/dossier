@@ -1,75 +1,92 @@
-import Link from "next/link";
-import { getOpenings, POSITION_LABELS } from "@/lib/dossier";
+import { Footer, Header } from "@/components/chrome";
+import { RoleList, carryQuery } from "@/components/role-list";
+import { getOpenings } from "@/lib/dossier";
+import { t } from "@/lib/theme";
 
 export const revalidate = 60;
 
-export default async function Home() {
-  const { organization, openings } = await getOpenings();
-  const office = openings.filter((opening) => opening.workType === "onsite" && opening.status === "open");
-  const remote = openings.filter((opening) => opening.workType === "remote" && opening.status === "open");
-  const officeTypes = [...new Set(office.flatMap((opening) => opening.positionTypes))];
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function Home({ searchParams }: Props) {
+  const [{ site, openings }, params] = await Promise.all([getOpenings(), searchParams]);
+  const query = carryQuery(params);
+  const open = openings.filter((opening) => opening.status === "open");
+  const onsite = open.filter((opening) => opening.workType === "onsite");
+  const remote = open.filter((opening) => opening.workType === "remote");
 
   return (
-    <main>
-      <div className="wrap">
-        <h1>Work with {organization ?? "us"}</h1>
-        <p className="lead">Open roles below. Applying takes a few minutes and needs no account.</p>
+    <>
+      <Header site={site} onHero />
+      <main>
+        <section className="hero">
+          <div className="wrap">
+            {site.hero.eyebrow && <p className="eyebrow">{site.hero.eyebrow}</p>}
+            <h1>{site.hero.headline}</h1>
+            {site.hero.accent && <p className="accent">{site.hero.accent}</p>}
+            {site.hero.intro && <p className="intro">{site.hero.intro}</p>}
+            <div className="cta">
+              {t(site, "ctaRoles") && (
+                <a href="#roles" className="btn light">
+                  {t(site, "ctaRoles", { count: open.length })}
+                </a>
+              )}
+              {remote.length > 0 && t(site, "ctaRemote") && (
+                <a href={`/remote${query}`} className="btn ghost">
+                  {t(site, "ctaRemote")}
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
 
-        {office.length > 0 && (
-          <>
-            <p className="eyebrow">At our office</p>
-            <Link href="/office" className="card role">
-              <div>
-                <h2>Office roles · {office.length} open</h2>
-                <div className="chips">
-                  {officeTypes.map((type) => (
-                    <span key={type} className="chip">
-                      {POSITION_LABELS[type]}
-                    </span>
-                  ))}
-                </div>
-                <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>
-                  {office.map((opening) => opening.title).join(", ")}
-                </p>
+        {site.perks.length > 0 && (
+          <section className="block">
+            <div className="wrap">
+              <div className="section-head">
+                <h2>{site.perksTitle}</h2>
               </div>
-              <span className="btn">Apply</span>
-            </Link>
-          </>
-        )}
-
-        {remote.length > 0 && (
-          <>
-            <p className="eyebrow">Remote</p>
-            {remote.map((opening) => (
-              <Link key={opening.slug} href={`/${opening.slug}`} className="card role">
-                <div>
-                  <h2>{opening.title}</h2>
-                  <div className="chips">
-                    <span className="chip">Remote</span>
-                    {opening.positionTypes.map((type) => (
-                      <span key={type} className="chip">
-                        {POSITION_LABELS[type]}
-                      </span>
-                    ))}
+              <div className="perks">
+                {site.perks.map((perk) => (
+                  <div key={perk.title} className="perk">
+                    <h3>{perk.title}</h3>
+                    {perk.text && <p>{perk.text}</p>}
                   </div>
-                  {opening.closesOn && (
-                    <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>
-                      Apply by {opening.closesOn}
-                    </p>
-                  )}
-                </div>
-                <span className="btn">Apply</span>
-              </Link>
-            ))}
-          </>
+                ))}
+              </div>
+            </div>
+          </section>
         )}
 
-        {office.length === 0 && remote.length === 0 && (
-          <p className="card muted" style={{ marginTop: 32 }}>
-            No open roles right now. New openings appear here as soon as they&apos;re published.
-          </p>
-        )}
-      </div>
-    </main>
+        <section className="block" id="roles">
+          <div className="wrap">
+            <div className="section-head">
+              <div>
+                <h2>{t(site, "rolesTitle")}</h2>
+                {t(site, "rolesIntro") && <p>{t(site, "rolesIntro")}</p>}
+              </div>
+            </div>
+            {open.length === 0 ? (
+              <RoleList site={site} openings={[]} />
+            ) : (
+              <>
+                {onsite.length > 0 && (
+                  <>
+                    <p className="group-label">{t(site, "groupOnsite")}</p>
+                    <RoleList site={site} openings={onsite} query={query} />
+                  </>
+                )}
+                {remote.length > 0 && (
+                  <>
+                    <p className="group-label">{t(site, "groupRemote")}</p>
+                    <RoleList site={site} openings={remote} query={query} />
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+      </main>
+      <Footer site={site} />
+    </>
   );
 }

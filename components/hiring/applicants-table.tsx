@@ -108,6 +108,7 @@ export function ApplicantsTable({
   const [position, setPosition] = useState<"any" | PositionType>("any");
   const [opening, setOpening] = useState<string>("any");
   const [role, setRole] = useState<string>("any");
+  const [campaign, setCampaign] = useState<string>("any");
   const [sort, setSort] = useState<SortKey>("newest");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
@@ -175,9 +176,10 @@ export function ApplicantsTable({
       if (position !== "any" && row.positionType !== position) return false;
       if (opening !== "any" && row.openingId !== opening) return false;
       if (role !== "any" && row.appliedRole !== role) return false;
+      if (campaign !== "any" && row.campaign !== campaign) return false;
       return true;
     });
-  }, [rows, search, since, until, position, opening, role]);
+  }, [rows, search, since, until, position, opening, role, campaign]);
 
   const counts = useMemo(() => {
     const tally = Object.fromEntries(STAGES.map((item) => [item.key, 0])) as Record<Stage, number>;
@@ -218,7 +220,8 @@ export function ApplicantsTable({
   const showRole = rolesUsed.length > 1;
   const positionsUsed = useMemo(() => [...new Set(rows.map((row) => row.positionType).filter(Boolean))] as PositionType[], [rows]);
   const showPosition = positionsUsed.length > 1;
-  const activeFilters = [opening !== "any", role !== "any", position !== "any", range !== initialRange, search.trim() !== ""].filter(Boolean).length;
+  const campaignsUsed = useMemo(() => [...new Set(rows.map((row) => row.campaign).filter(Boolean))].sort() as string[], [rows]);
+  const activeFilters = [opening !== "any", role !== "any", position !== "any", campaign !== "any", range !== initialRange, search.trim() !== ""].filter(Boolean).length;
 
   // Every column has a share of the width and a minimum, so spacing stays even at any width.
   const allColumns: Column[] = [
@@ -371,6 +374,7 @@ export function ApplicantsTable({
     setOpening("any");
     setRole("any");
     setPosition("any");
+    setCampaign("any");
     setRange(initialRange);
     setSearch("");
   }
@@ -474,6 +478,9 @@ export function ApplicantsTable({
             options={positionsUsed.map((value) => [value, POSITION_TYPES[value]])}
             label="Position"
           />
+        )}
+        {campaignsUsed.length > 0 && (
+          <InlineFilter value={campaign} onChange={setCampaign} all="All campaigns" options={campaignsUsed.map((value) => [value, value])} label="Campaign" />
         )}
         {activeFilters > 0 && (
           <Button variant="ghost" size="sm" onClick={clearFilters}>

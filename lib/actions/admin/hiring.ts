@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { attachFiles, deleteFilesFor } from "@/lib/storage/files";
+import { attachFiles, deleteFilesFor, removeFiles } from "@/lib/storage/files";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { requireAdminUser } from "@/lib/supabase/require-admin";
 import { MORE_PAGE, getApplication, getApplications } from "@/lib/supabase/queries/admin/hiring";
 import type { ApplicationDetail, ApplicationRow } from "@/lib/hiring/types";
+import { imageFileId, normalizeSite, type SiteSettings } from "@/lib/hiring/site";
 import {
   LIMITS,
   OPENING_STATUSES,
@@ -963,4 +964,34 @@ export async function undoImport(openingId: string, versionId: string): Promise<
   await ctx.admin.from("hiring_form_versions").delete().eq("id", versionId);
   refresh(openingId);
   return { ok: true, removed: ids.length };
+}
+
+/** A careers site picture (a logo) the browser just uploaded: kept, and usable in the settings. */
+export async function attachSiteImage(fileId: string): Promise<Result<{ value: string }>> {
+  const ctx = await context();
+  if (!ctx) return { ok: false, error: NOT_ALLOWED };
+  if (!UUID.test(fileId)) return { ok: false, error: "That upload wasn't found." };
+  await attachFiles(ctx.admin, { fileIds: [fileId], ownerType: "careers_site", ownerId: ctx.orgId, uploadedBy: ctx.userId, organizationId: ctx.orgId });
+  const { data } = await ctx.admin.from("files").select("status").eq("id", fileId).eq("owner_type", "careers_site").maybeSingle();
+  if (data?.status !== "attached") return { ok: false, error: "That upload wasn't found." };
+  return { ok: true, value: `file:${fileId}` };
+}
+
+/** Saves the careers site's look and words. The site picks them up within a minute. */
+export async function saveSiteSettings(input: unknown): Promise<Result<{ site: SiteSettings }>> {
+  const ctx = await context();
+  if (!ctx) return { ok: false, error: NOT_ALLOWED };
+  const site = normalizeSite(input);
+  // Uploaded pictures it no longer uses are removed (a replaced logo).
+  const used = [imageFileId(site.logoUrl), imageFileId(site.logoOnLightUrl)].filter(Boolean) as string[];
+  const { data: pictures } = await ctx.admin.from("files").select("id").eq("owner_type", "careers_site").eq("owner_id", ctx.orgId).eq("status", "attached");
+  const unused = (pictures ?? []).map((row) => row.id as string).filter((id) => !used.includes(id));
+  if (unused.length) await removeFiles(ctx.admin, unused);
+  const { error } = await ctx.admin
+    .from("hiring_site")
+    .upsert({ organization_id: ctx.orgId, settings: site, updated_at: new Date().toISOString(), updated_by: ctx.userId });
+  if (error) return { ok: false, error: "Couldn't save. If the careers site migration (20261128000008) isn't run yet, run it in Supabase." };
+  revalidatePath("/hiring/site");
+  revalidatePath("/hiring/careers", "layout");
+  return { ok: true, site };
 }

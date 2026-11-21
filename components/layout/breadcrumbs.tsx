@@ -35,6 +35,7 @@ const ROUTE_LABELS: Record<string, string> = {
   shared: "Shared questions",
   compare: "Compare",
   careers: "Careers site preview",
+  site: "Careers site",
   preview: "Preview",
 };
 
