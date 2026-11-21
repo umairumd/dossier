@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { copyImportedQuestions, importApplications, prepareRoleImport } from "@/lib/actions/admin/hiring";
+import { copyImportedQuestions, importApplications } from "@/lib/actions/admin/hiring";
 import {
   MAX_IMPORT_COLUMNS,
   MAX_IMPORT_ROWS,
@@ -63,9 +63,7 @@ function targetValue(target: ColumnTarget): string {
   return target.kind;
 }
 
-export function ImportWizard({ openingId, openingTitle }: { openingId: string | null; openingTitle: string | null }) {
-  // No opening: a combined sheet for several roles, split into one opening per role.
-  const combined = openingId === null;
+export function ImportWizard({ openingId, openingTitle }: { openingId: string; openingTitle: string }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -79,8 +77,6 @@ export function ImportWizard({ openingId, openingTitle }: { openingId: string | 
     skipped: number;
     empty: number;
     versionId: string | null;
-    roles?: { name: string; added: number; created: boolean; openingId: string }[];
-    unassigned?: number;
     failed?: number;
     failure?: string | null;
   } | null>(null);
@@ -92,12 +88,8 @@ export function ImportWizard({ openingId, openingTitle }: { openingId: string | 
   const rows = useMemo(() => (sheet ? sheet.rows.slice(1).filter((row) => row.some((cell) => cell.trim())) : []), [sheet]);
   const problems = useMemo(() => {
     if (!plans.length) return [];
-    const found = planProblems(plans);
-    if (combined && !plans.some((plan) => plan.target.kind === "standard" && plan.target.field === "applied_role")) {
-      found.push("Choose the column that says which role each person applied for.");
-    }
-    return found;
-  }, [plans, combined]);
+    return planProblems(plans);
+  }, [plans]);
   const preview = useMemo(() => (plans.length && problems.length === 0 ? buildImport(plans, rows) : null), [plans, problems, rows]);
   const tooMany = (sheet?.rows.length ?? 0) - 1 > MAX_IMPORT_ROWS;
 
@@ -145,60 +137,8 @@ export function ImportWizard({ openingId, openingTitle }: { openingId: string | 
     );
   }
 
-  async function runCombined() {
-    if (!preview || !fileName) return;
-    const byRole = new Map<string, typeof preview.applications>();
-    let unassigned = 0;
-    for (const application of preview.applications) {
-      const name = String(application.answers.applied_role ?? "").trim();
-      if (!name) {
-        unassigned += 1;
-        continue;
-      }
-      byRole.set(name, [...(byRole.get(name) ?? []), application]);
-    }
-    setRunning({ done: 0, total: preview.applications.length - unassigned });
-    const prepared = await prepareRoleImport({
-      sourceName: fileName,
-      questions: preview.questions,
-      roles: [...byRole].map(([name, rows]) => ({ name, positionTypes: [...new Set(rows.map((row) => row.positionType).filter(Boolean))] as string[] })),
-    });
-    if (!prepared.ok) {
-      setRunning(null);
-      return void toast.error(prepared.error);
-    }
-    let done = 0;
-    let added = 0;
-    let updated = 0;
-    let skipped = 0;
-    const roles: { name: string; added: number; created: boolean; openingId: string }[] = [];
-    for (const [name, rows] of byRole) {
-      const target = prepared.targets[name];
-      if (!target) continue;
-      let roleAdded = 0;
-      for (const chunk of chunksOf(rows)) {
-        const response = await importApplications(target.openingId, { versionId: target.versionId, sourceName: fileName, questions: null, applications: chunk, matchExisting });
-        if (!response.ok) {
-          setRunning(null);
-          return void toast.error(`${name}: ${response.error} Running it again skips what was already imported.`);
-        }
-        roleAdded += response.added;
-        added += response.added;
-        updated += response.updated;
-        skipped += response.skipped;
-        done += chunk.length;
-        setRunning({ done, total: preview.applications.length - unassigned });
-      }
-      roles.push({ name, added: roleAdded, created: target.created, openingId: target.openingId });
-    }
-    setRunning(null);
-    setResult({ added, updated, skipped, empty: preview.skipped, versionId: null, roles, unassigned });
-    router.refresh();
-  }
-
   async function run() {
-    if (combined) return runCombined();
-    if (!preview || !fileName || !openingId) return;
+    if (!preview || !fileName) return;
     const list = preview.applications;
     setRunning({ done: 0, total: list.length });
     let versionId: string | null = null;
@@ -241,23 +181,8 @@ export function ImportWizard({ openingId, openingTitle }: { openingId: string | 
         <CardContent className="flex flex-col items-start gap-3 py-6">
           <p className="text-base font-semibold">
             Imported {result.added} {result.added === 1 ? "applicant" : "applicants"}
-            {combined ? ` into ${result.roles?.length ?? 0} roles.` : ` into ${openingTitle}.`}
+            {` into ${openingTitle}.`}
           </p>
-          {result.roles && (
-            <ul className="flex w-full flex-col divide-y divide-line rounded-lg border border-edge text-sm">
-              {result.roles.map((role) => (
-                <li key={role.name} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <Link href={`/hiring/${role.openingId}`} className="font-medium underline-offset-4 hover:underline">
-                    {role.name}
-                  </Link>
-                  <span className="text-muted-foreground">
-                    {role.added} added{role.created ? " · new role" : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {result.unassigned ? <p className="text-sm text-warn">{result.unassigned} rows had no role and were left out.</p> : null}
           {result.failed ? (
             <p className="text-sm text-warn">
               {result.failed} {result.failed === 1 ? "row" : "rows"} couldn&apos;t be saved{result.failure ? ` (first: ${result.failure})` : ""}.
@@ -270,15 +195,15 @@ export function ImportWizard({ openingId, openingTitle }: { openingId: string | 
           </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild>
-              <Link href={combined ? "/hiring" : `/hiring/${openingId}`}>{combined ? "See roles" : "See applicants"}</Link>
+              <Link href={`/hiring/${openingId}`}>See applicants</Link>
             </Button>
-            {result.versionId && !matchExisting && openingId && (
+            {result.versionId && !matchExisting && (
               <Button
                 variant="outline"
                 disabled={copying}
                 onClick={async () => {
                   setCopying(true);
-                  const response = await copyImportedQuestions(openingId!, result.versionId!);
+                  const response = await copyImportedQuestions(openingId, result.versionId!);
                   setCopying(false);
                   if (!response.ok) return void toast.error(response.error);
                   router.push(`/hiring/${openingId}/form`);
@@ -288,7 +213,7 @@ export function ImportWizard({ openingId, openingTitle }: { openingId: string | 
               </Button>
             )}
           </div>
-          {result.versionId && !matchExisting && openingId && (
+          {result.versionId && !matchExisting && (
             <p className="text-[13px] text-muted-foreground">Copies the sheet&apos;s questions into the form builder, so you only add sections and conditions. Applicants see nothing until you publish.</p>
           )}
         </CardContent>
@@ -479,7 +404,7 @@ export function ImportWizard({ openingId, openingTitle }: { openingId: string | 
             </div>
             <div className="flex gap-2">
               <Button variant="outline" asChild>
-                <Link href={openingId ? `/hiring/${openingId}` : "/hiring"}>Cancel</Link>
+                <Link href={`/hiring/${openingId}`}>Cancel</Link>
               </Button>
               <Button onClick={run} disabled={!preview || preview.applications.length === 0 || running !== null}>
                 {running ? `Importing ${running.done} of ${running.total}…` : `Import ${preview?.applications.length ?? 0}`}

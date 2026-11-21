@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ExternalLink, ImageUp, Loader2, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ExternalLink, Eye, ImageUp, ListChecks, Loader2, MoreHorizontal, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -100,36 +101,56 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
   return (
     <div className="flex flex-col gap-5">
       {/* One bar for the whole page: where you are, and saving. */}
-      <div className="sticky top-0 z-20 -mx-1 flex flex-col gap-3 border-b border-line bg-background/95 px-1 pt-1 pb-0 backdrop-blur">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={save} disabled={pending || !dirty}>
-            {pending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : null}
-            {dirty ? "Save changes" : "All saved"}
-          </Button>
-          {dirty && (
-            <Button variant="ghost" onClick={() => setSite(saved)} disabled={pending}>
-              Discard
+      {/* The page's title and the few things done now and then. */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Careers site</h1>
+          <p className="text-sm text-muted-foreground">
+            The words, colours and logos on {careersUrl ? new URL(careersUrl).host : "the careers site"}. Saved changes show within a minute.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {careersUrl && (
+            <Button variant="outline" asChild>
+              <a href={careersUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink data-icon="inline-start" />
+                Open the site
+              </a>
             </Button>
           )}
-          <span className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setSite({ ...DEFAULT_SITE })} title="Back to the defaults taken from inomadigital.com">
-              <RotateCcw data-icon="inline-start" />
-              Defaults
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/hiring/careers">Test the forms</Link>
-            </Button>
-            {careersUrl && (
-              <Button variant="outline" size="sm" asChild>
-                <a href={careersUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink data-icon="inline-start" />
-                  Open the site
-                </a>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="More">
+                <MoreHorizontal />
               </Button>
-            )}
-          </span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem asChild>
+                <Link href="/hiring/careers">
+                  <Eye />
+                  Preview and test the forms
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/hiring/shared">
+                  <ListChecks />
+                  Shared questions
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setSite({ ...DEFAULT_SITE })}>
+                <RotateCcw />
+                Reset to defaults
+                <DropdownMenuShortcut>not saved yet</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        <nav role="tablist" aria-label="Part of the site" className="-mb-px flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+      </div>
+
+      {/* The parts of the site as tabs, with saving on the right; it stays in view while you scroll. */}
+      <div className="sticky top-0 z-20 -mx-1 flex items-end gap-3 border-b border-line bg-background/95 px-1 pt-1 backdrop-blur">
+        <nav role="tablist" aria-label="Part of the site" className="-mb-px flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
           {TABS.map((item) => (
             <button
               key={item.key}
@@ -146,6 +167,24 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
             </button>
           ))}
         </nav>
+        <div className="ml-auto flex shrink-0 items-center gap-2 pb-1.5">
+          {dirty ? (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setSite(saved)} disabled={pending}>
+                Discard
+              </Button>
+              <Button size="sm" onClick={save} disabled={pending}>
+                {pending && <Loader2 data-icon="inline-start" className="animate-spin" />}
+                Save changes
+              </Button>
+            </>
+          ) : (
+            <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Check className="size-3.5" aria-hidden />
+              All saved
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">

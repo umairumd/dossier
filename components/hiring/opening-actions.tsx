@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, Eye, FileUp, MoreHorizontal, Trash2, Undo2 } from "lucide-react";
+import { Copy, Eye, FileUp, MoreHorizontal, Pencil, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -23,6 +23,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -35,6 +36,7 @@ export function OpeningActions({
   slug,
   status,
   published,
+  version,
   total,
   lastImport,
 }: {
@@ -42,6 +44,8 @@ export function OpeningActions({
   slug: string;
   status: OpeningStatus;
   published: boolean;
+  /** The live form's version, null before it's published. */
+  version: number | null;
   total: number;
   lastImport: { versionId: string; sourceName: string | null; applicants: number } | null;
 }) {
@@ -101,10 +105,12 @@ export function OpeningActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
+          {/* The form: edit, see and share it; then bringing applicants in from a sheet. */}
           <DropdownMenuItem asChild>
-            <Link href={`/hiring/${openingId}/import`}>
-              <FileUp />
-              Import a sheet
+            <Link href={`/hiring/${openingId}/form`}>
+              <Pencil />
+              Edit the form
+              <DropdownMenuShortcut>{version ? `live · v${version}` : "not live"}</DropdownMenuShortcut>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
@@ -113,16 +119,23 @@ export function OpeningActions({
               Preview the form
             </Link>
           </DropdownMenuItem>
+          <DropdownMenuItem onSelect={copy} disabled={!published}>
+            <Copy />
+            Copy public link
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link href={`/hiring/${openingId}/import`}>
+              <FileUp />
+              Import a sheet
+            </Link>
+          </DropdownMenuItem>
           {lastImport && lastImport.applicants > 0 && (
             <DropdownMenuItem onSelect={() => setConfirmUndo(true)}>
               <Undo2 />
               Undo last import ({lastImport.applicants})
             </DropdownMenuItem>
           )}
-          <DropdownMenuItem onSelect={copy} disabled={!published}>
-            <Copy />
-            Copy public link
-          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuLabel>Taking applications</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={status} onValueChange={changeStatus}>

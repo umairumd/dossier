@@ -4,9 +4,9 @@ import { ApplyPreview } from "@/components/hiring/apply-preview";
 import { composeForm } from "@/lib/hiring/compose";
 import { careersBase, careersPath } from "@/lib/hiring/links";
 import { isPositionType, optionsOf, positionFromText } from "@/lib/hiring/schema";
-import { getHiringOverview, getOpening, getSharedSets } from "@/lib/supabase/queries/admin/hiring";
+import { getHiringOverview, getOpening, getSharedSets, getSiteSettings } from "@/lib/supabase/queries/admin/hiring";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
-import { CareersFrame } from "../careers-frame";
+import { CareersFrame } from "../site-frame";
 
 export const metadata = { title: "Careers site preview" };
 
@@ -16,7 +16,7 @@ export default async function CareersRolePreviewPage({ params, searchParams }: {
   const profile = await getCurrentProfile();
   if (profile?.role !== "owner" && profile?.role !== "admin") notFound();
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const { openings } = await getHiringOverview();
+  const [{ openings }, { site }] = await Promise.all([getHiringOverview(), getSiteSettings()]);
   const summary = openings.find((opening) => opening.slug === slug);
   if (!summary) notFound();
   const [opening, sharedSets] = await Promise.all([getOpening(summary.id), getSharedSets()]);
@@ -43,12 +43,16 @@ export default async function CareersRolePreviewPage({ params, searchParams }: {
 
   const address = `${careersBase() ?? "careers.inomadigital.com"}${careersPath(slug, { position, source: source || null })}`;
   const notTaking = opening.status !== "open" || opening.version === null;
+  const roles = openings
+    .filter((item) => item.status !== "closed")
+    .sort((a, b) => a.title.localeCompare(b.title))
+    .map((item) => ({ slug: item.slug, title: item.title, live: item.status === "open" && item.version !== null }));
 
   return (
-    <CareersFrame address={address}>
+    <CareersFrame address={address} site={site} roles={roles} current={slug} liveUrl={careersBase() ? `${careersBase()}${careersPath(slug)}` : null}>
       <div className="flex flex-col gap-6">
         {notTaking && (
-          <p className="mx-auto max-w-xl rounded-lg bg-warn/10 px-3 py-2 text-center text-[13px] text-warn">
+          <p className="mx-auto max-w-xl rounded-lg bg-amber-100 px-3 py-2 text-center text-[13px] text-amber-900">
             {opening.version === null ? "This role's form isn't published, so applicants can't see this page yet. Showing the draft." : "This role isn't taking applications, so applicants can't see this page right now."}
           </p>
         )}

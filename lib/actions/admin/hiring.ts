@@ -35,8 +35,6 @@ import {
   defaultSharedSets,
   isSectionKey,
   isSharedSetKey,
-  splitCombinedQuestions,
-  toLiveQuestion,
   type SharedSet,
 } from "@/lib/hiring/compose";
 
@@ -272,116 +270,6 @@ export async function copyImportedQuestions(openingId: string, versionId: string
   if (error) return { ok: false, error: "Couldn't copy the questions. Try again." };
   refresh(openingId);
   return { ok: true };
-}
-
-/**
- * Imports a combined sheet (one form for every role) as one opening per
- * role. Creates the roles that don't exist yet with their own questions,
- * fills the shared sets the first time, and makes an import version per
- * role so each applicant's page shows the questions they were asked. The
- * rows themselves are then sent with importApplications, per role.
- */
-export async function prepareRoleImport(input: {
-  sourceName: string;
-  questions: Question[];
-  /** Position types seen for each role, as answered. */
-  roles: { name: string; positionTypes: string[] }[];
-}): Promise<Result<{ targets: Record<string, { openingId: string; versionId: string; created: boolean }> }>> {
-  const ctx = await context();
-  if (!ctx) return { ok: false, error: NOT_ALLOWED };
-  const checked = normalizeQuestions(input?.questions, { max: LIMITS.importQuestions });
-  if (!checked.ok) return { ok: false, error: checked.error };
-  const roles = (Array.isArray(input?.roles) ? input.roles : [])
-    .map((role) => ({ name: String(role?.name ?? "").replace(/\s+/g, " ").trim().slice(0, 120), positionTypes: (role?.positionTypes ?? []).filter(isPositionType) }))
-    .filter((role) => role.name)
-    .slice(0, 40);
-  if (roles.length === 0) return { ok: false, error: "No roles were found in the sheet." };
-  const split = splitCombinedQuestions(checked.questions);
-  const sourceName = String(input?.sourceName ?? "").slice(0, 200) || null;
-
-  // The sheet's own words for each position type, so imported answers match.
-  const positionQuestion = checked.questions.find((question) => question.id === "position_type");
-  const positionLabels: Partial<Record<string, string>> = {};
-  for (const option of positionQuestion?.options ?? []) {
-    const type = positionFromTextSafe(option);
-    if (type && !positionLabels[type]) positionLabels[type] = option;
-  }
-
-  // The first combined import also sets up the shared questions, as live questions.
-  const { count: savedSets } = await ctx.admin.from("hiring_question_sets").select("key", { count: "exact", head: true }).eq("organization_id", ctx.orgId);
-  if ((savedSets ?? 0) === 0) {
-    const defaults = defaultSharedSets();
-    const rows = defaults.map((set) => {
-      // A portfolio is asked by the roles that need it, not by everyone.
-      const fromSheet = split.sets[set.key].filter((question) => question.id !== "portfolio_url").map(toLiveQuestion);
-      return { organization_id: ctx.orgId, key: set.key, title: set.title, questions: fromSheet.length ? fromSheet : set.questions };
-    });
-    for (const row of rows) {
-      const live = normalizeQuestions(row.questions);
-      if (live.ok) row.questions = live.questions;
-    }
-    await ctx.admin.from("hiring_question_sets").upsert(rows);
-  }
-
-  const importedSets: SharedSet[] = defaultSharedSets().map((set) => ({ ...set, questions: split.sets[set.key] }));
-  const { data: existing } = await ctx.admin.from("hiring_openings").select("id, title, slug").eq("organization_id", ctx.orgId);
-  const targets: Record<string, { openingId: string; versionId: string; created: boolean }> = {};
-  for (const role of roles) {
-    const own = split.roles.get(role.name) ?? [];
-    const order: PositionType[] = ["full_time", "internship", "part_time"];
-    const types: PositionType[] = role.positionTypes.length ? order.filter((type) => role.positionTypes.includes(type)) : ["full_time"];
-    let opening = (existing ?? []).find((row) => String(row.title).trim().toLowerCase() === role.name.toLowerCase()) as { id: string } | undefined;
-    let created = false;
-    if (!opening) {
-      const live = normalizeQuestions(own.map(toLiveQuestion));
-      const { data: made, error } = await ctx.admin
-        .from("hiring_openings")
-        .insert({
-          organization_id: ctx.orgId,
-          title: role.name,
-          slug: await freeSlug(ctx.admin, ctx.orgId, role.name),
-          work_type: "onsite",
-          position_types: types,
-          draft_questions: live.ok ? live.questions : [],
-          created_by: ctx.userId,
-        })
-        .select("id")
-        .single();
-      if (error || !made) return { ok: false, error: `Couldn't create the ${role.name} opening. Try again.` };
-      opening = { id: made.id as string };
-      created = true;
-    }
-    const versionQuestions = composeForm(
-      { title: role.name, positionTypes: types, sharedSets: [...SHARED_SETS.map((set) => set.key)], questions: own, positionLabels },
-      importedSets,
-    );
-    const { data: last } = await ctx.admin.from("hiring_form_versions").select("version").eq("opening_id", opening.id).order("version", { ascending: false }).limit(1).maybeSingle();
-    const { data: version, error: versionError } = await ctx.admin
-      .from("hiring_form_versions")
-      .insert({
-        organization_id: ctx.orgId,
-        opening_id: opening.id,
-        version: ((last?.version as number | undefined) ?? 0) + 1,
-        kind: "import",
-        questions: versionQuestions,
-        source_name: sourceName,
-        created_by: ctx.userId,
-      })
-      .select("id")
-      .single();
-    if (versionError || !version) return { ok: false, error: `Couldn't prepare the ${role.name} import. Try again.` };
-    targets[role.name] = { openingId: opening.id, versionId: version.id as string, created };
-  }
-  refresh();
-  return { ok: true, targets };
-}
-
-function positionFromTextSafe(text: string): PositionType | null {
-  const value = text.toLowerCase();
-  if (/intern/.test(value)) return "internship";
-  if (/part/.test(value)) return "part_time";
-  if (/full|job/.test(value)) return "full_time";
-  return null;
 }
 
 /** Publishes the draft as a new version. A first publish also opens the opening. */
@@ -622,44 +510,6 @@ export async function archiveApplications(applicationIds: string[], archived: bo
   );
   refresh();
   return { ok: true, changed: data?.length ?? 0 };
-}
-
-/**
- * Reads every salary again from the applicant's own words, with the rules
- * in parseSalary. For imports made before "50k" and "70k to 80k" were understood.
- */
-export async function rereadSalaries(): Promise<Result<{ changed: number }>> {
-  const ctx = await context();
-  if (!ctx) return { ok: false, error: NOT_ALLOWED };
-  let changed = 0;
-  for (let from = 0; from < 50000; from += 1000) {
-    const { data } = await ctx.admin
-      .from("hiring_applications")
-      .select("id, answers, expected_salary, expected_salary_max")
-      .eq("organization_id", ctx.orgId)
-      .order("id")
-      .range(from, from + 999);
-    if (!data || data.length === 0) break;
-    const updates = data
-      .map((row) => {
-        const columns = standardColumns((row.answers ?? {}) as Record<string, unknown>);
-        const same = Number(row.expected_salary ?? NaN) === Number(columns.expected_salary ?? NaN) || (row.expected_salary === null && columns.expected_salary === null);
-        const sameMax = Number(row.expected_salary_max ?? NaN) === Number(columns.expected_salary_max ?? NaN) || (row.expected_salary_max === null && columns.expected_salary_max === null);
-        return same && sameMax ? null : { id: row.id as string, expected_salary: columns.expected_salary, expected_salary_max: columns.expected_salary_max };
-      })
-      .filter((item): item is NonNullable<typeof item> => item !== null);
-    for (let index = 0; index < updates.length; index += 20) {
-      await Promise.all(
-        updates.slice(index, index + 20).map((item) =>
-          ctx.admin.from("hiring_applications").update({ expected_salary: item.expected_salary, expected_salary_max: item.expected_salary_max }).eq("id", item.id).eq("organization_id", ctx.orgId),
-        ),
-      );
-    }
-    changed += updates.length;
-    if (data.length < 1000) break;
-  }
-  refresh();
-  return { ok: true, changed };
 }
 
 /** Files an admin added to an applicant (a test task, a portfolio), once uploaded. */

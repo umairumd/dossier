@@ -7,8 +7,6 @@ import { RoleBriefButton } from "@/components/hiring/role-brief";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { POSITION_TYPES, WORK_TYPES } from "@/lib/hiring/schema";
-import { Eye, Pencil } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { UseImportedBanner } from "@/components/hiring/use-imported-banner";
 import { getApplications, getOpening } from "@/lib/supabase/queries/admin/hiring";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -55,23 +53,12 @@ export default async function OpeningPage({ params }: { params: Promise<{ openin
           <Suspense>
             <RoleBriefButton openingId={opening.id} title={opening.title} positionTypes={opening.positionTypes} brief={opening.aiBrief} updatedAt={opening.aiBriefUpdatedAt} docIds={opening.aiDocIds} />
           </Suspense>
-          <Button variant="ghost" asChild>
-            <Link href={`/hiring/careers/${opening.slug}`}>
-              <Eye data-icon="inline-start" />
-              Preview
-            </Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href={`/hiring/${opening.id}/form`}>
-              <Pencil data-icon="inline-start" />
-              {opening.version ? `Form live · v${opening.version}` : "Form not published"}
-            </Link>
-          </Button>
           <OpeningActions
             openingId={opening.id}
             slug={opening.slug}
             status={opening.status}
             published={opening.version !== null}
+            version={opening.version}
             total={opening.total}
             lastImport={opening.lastImport}
           />

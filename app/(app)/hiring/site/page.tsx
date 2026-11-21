@@ -26,12 +26,6 @@ export default async function CareersSitePage() {
       <Link href="/hiring" className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
         ← Hiring
       </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Careers site</h1>
-        <p className="text-sm text-muted-foreground">
-          Every word, colour and logo on the public careers site, page by page. Roles appear there when they&apos;re taking applications with a published form; saved changes show within a minute.
-        </p>
-      </div>
       <SiteSettingsEditor initial={site} careersUrl={careersBase()} roles={roles} orgId={profile.organization_id ?? ""} />
     </div>
   );

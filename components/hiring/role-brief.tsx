@@ -163,7 +163,7 @@ export function RoleBriefButton({
 
   return (
     <>
-      <Button variant="ghost" onClick={() => change(true)}>
+      <Button variant="outline" onClick={() => change(true)}>
         <AiStar className="size-3.5" />
         AI brief
         <span className={cn("size-1.5 rounded-full", has ? "bg-ok" : "bg-warn")} aria-label={has ? "set" : "not set"} />

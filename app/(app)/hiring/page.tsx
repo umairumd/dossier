@@ -1,12 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Globe } from "lucide-react";
+import { Globe, ListChecks } from "lucide-react";
 import { notFound } from "next/navigation";
 import { ApplicantsTable } from "@/components/hiring/applicants-table";
 import { NewOpeningDialog } from "@/components/hiring/new-opening-dialog";
 import { OpeningList } from "@/components/hiring/opening-card";
-import { HiringMenu } from "@/components/hiring/hiring-menu";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,12 +31,17 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
         action={
           <div className="flex gap-2">
             <Button variant="outline" asChild>
+              <Link href="/hiring/shared">
+                <ListChecks data-icon="inline-start" />
+                Shared questions
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
               <Link href="/hiring/site">
                 <Globe data-icon="inline-start" />
                 Careers site
               </Link>
             </Button>
-            <HiringMenu />
             <NewOpeningDialog />
           </div>
         }
