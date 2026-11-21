@@ -5,8 +5,8 @@ import { attachFiles, deleteFilesFor } from "@/lib/storage/files";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { requireAdminUser } from "@/lib/supabase/require-admin";
-import { MORE_PAGE, getApplications } from "@/lib/supabase/queries/admin/hiring";
-import type { ApplicationRow } from "@/lib/hiring/types";
+import { MORE_PAGE, getApplication, getApplications } from "@/lib/supabase/queries/admin/hiring";
+import type { ApplicationDetail, ApplicationRow } from "@/lib/hiring/types";
 import {
   LIMITS,
   OPENING_STATUSES,
@@ -548,6 +548,14 @@ export async function deleteApplications(applicationIds: string[]): Promise<Resu
   if (error) return { ok: false, error: "Couldn't delete. Try again." };
   refresh();
   return { ok: true, deleted: mine.length };
+}
+
+/** One applicant for the quick view, without leaving the list. */
+export async function loadApplicant(applicationId: string): Promise<Result<{ app: ApplicationDetail }>> {
+  const ctx = await context();
+  if (!ctx) return { ok: false, error: NOT_ALLOWED };
+  const app = await getApplication(applicationId);
+  return app ? { ok: true, app } : { ok: false, error: "Applicant not found." };
 }
 
 /** The next page of a list, loaded in the background after the first page shows. */

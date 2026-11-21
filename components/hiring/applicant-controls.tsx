@@ -358,7 +358,7 @@ export function HistoryList({ activity }: { activity: ActivityEntry[] }) {
 }
 
 /** The moves made most often, one click each. */
-export function QuickStage({ applicationId, stage }: { applicationId: string; stage: Stage }) {
+export function QuickStage({ applicationId, stage, onChanged }: { applicationId: string; stage: Stage; onChanged?: (stage: Stage) => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const move = (to: Stage, label: string) =>
@@ -366,6 +366,7 @@ export function QuickStage({ applicationId, stage }: { applicationId: string; st
       const result = await setStage([applicationId], to);
       if (!result.ok) return void toast.error(result.error);
       toast.success(label);
+      onChanged?.(to);
       router.refresh();
     });
   const actions: { to: Stage; label: string; done: string; variant: "default" | "outline" }[] = [

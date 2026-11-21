@@ -5,7 +5,7 @@ import { HoverCard } from "radix-ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Archive, ArchiveRestore, ArrowDownUp, CalendarDays, Download, ExternalLink, Loader2, MoreHorizontal, Star, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDownUp, CalendarDays, Download, ExternalLink, Loader2, MoreHorizontal, PanelRightOpen, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -25,6 +25,7 @@ import { FilterSearchInput } from "@/components/shared/filter-toolbar";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ApplicantAvatar } from "@/components/hiring/applicant-avatar";
+import { ApplicantQuickView } from "@/components/hiring/applicant-quick-view";
 import { StageBadge } from "@/components/hiring/stage-badge";
 import { StageSelect } from "@/components/hiring/stage-select";
 import { StarButton } from "@/components/hiring/star-button";
@@ -99,6 +100,7 @@ export function ApplicantsTable({
   const [sort, setSort] = useState<SortKey>("newest");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
+  const [quick, setQuick] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   // The applied-date window, as times. Custom dates are whole days in the viewer's time zone.
@@ -497,6 +499,15 @@ export function ApplicantsTable({
                                 {row.fullName}
                               </Link>
                               {row.repeats > 0 && <RepeatBadge row={row} />}
+                              <button
+                                type="button"
+                                onClick={() => setQuick(row.id)}
+                                className="relative z-10 ml-auto flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-fill-hover hover:text-foreground focus-visible:opacity-100"
+                                aria-label={`Quick view of ${row.fullName}`}
+                                title="Quick view"
+                              >
+                                <PanelRightOpen className="size-4" />
+                              </button>
                             </div>
                           </td>
                         );
@@ -567,6 +578,7 @@ export function ApplicantsTable({
                   <td className="relative z-10 py-2 pr-3">
                     <RowMenu
                       row={row}
+                      onQuick={() => setQuick(row.id)}
                       onArchive={() => archive([row.id], !row.archived)}
                       onDelete={() => setConfirmDelete([row.id])}
                       disabled={pending}
@@ -595,6 +607,15 @@ export function ApplicantsTable({
           </span>
         ) : null}
       </p>
+
+      <ApplicantQuickView
+        id={quick}
+        ids={shown.map((row) => row.id)}
+        onOpenChange={setQuick}
+        onMove={setQuick}
+        onStage={(id, next) => patchRows([id], { stage: next })}
+        onStar={(id, starred) => patchRows([id], { starred })}
+      />
 
       <AlertDialog open={confirmDelete !== null} onOpenChange={(open) => !open && setConfirmDelete(null)}>
         <AlertDialogContent>
@@ -664,7 +685,7 @@ function RepeatBadge({ row }: { row: ApplicationRow }) {
   );
 }
 
-function RowMenu({ row, onArchive, onDelete, disabled }: { row: ApplicationRow; onArchive: () => void; onDelete: () => void; disabled: boolean }) {
+function RowMenu({ row, onQuick, onArchive, onDelete, disabled }: { row: ApplicationRow; onQuick: () => void; onArchive: () => void; onDelete: () => void; disabled: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -673,10 +694,14 @@ function RowMenu({ row, onArchive, onDelete, disabled }: { row: ApplicationRow; 
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem onSelect={onQuick}>
+          <PanelRightOpen />
+          Quick view
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href={`/hiring/applicants/${row.id}`}>
             <ExternalLink />
-            Open
+            Open full page
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onArchive}>
