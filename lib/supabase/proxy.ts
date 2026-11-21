@@ -40,6 +40,12 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // The careers site's endpoints: no session at all. They check their own
+  // signature (lib/hiring/public-route.ts) and never read applicant data.
+  if (request.nextUrl.pathname.startsWith("/api/public/")) {
+    return NextResponse.next({ request });
+  }
+
   // Refreshes the auth token if expired (required by the Supabase SSR setup).
   // getClaims() verifies the token locally when the project uses asymmetric
   // signing keys, so most requests skip a round trip to the auth server.

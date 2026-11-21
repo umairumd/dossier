@@ -27,6 +27,15 @@ const ROUTE_LABELS: Record<string, string> = {
   team: "Team Members",
   "missing-reports": "Missing reports",
   new: "New",
+  files: "Files",
+  hiring: "Hiring",
+  applicants: "Applicants",
+  form: "Form",
+  import: "Import",
+  shared: "Shared questions",
+  compare: "Compare",
+  careers: "Careers site preview",
+  preview: "Preview",
 };
 
 const UUID_PATTERN =
@@ -38,6 +47,12 @@ function labelForDynamicSegment(parent: string | undefined): string | null {
   }
   if (parent === "departments") {
     return "Department";
+  }
+  if (parent === "hiring") {
+    return "Role";
+  }
+  if (parent === "applicants") {
+    return "Applicant";
   }
   if (parent === "templates" || parent === "handbook") {
     return "Edit";

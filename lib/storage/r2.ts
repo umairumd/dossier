@@ -139,6 +139,18 @@ export async function headObject(
   };
 }
 
+/**
+ * The first bytes of an object, to check what a file really is (a PDF
+ * starts with %PDF, whatever its name says). Null when it is not there.
+ */
+export async function getObjectStart(objectKey: string, bytes = 16): Promise<Uint8Array | null> {
+  const url = sign("GET", objectKey, 60);
+  if (!url) return null;
+  const response = await call(url, { method: "GET", headers: { range: `bytes=0-${bytes - 1}` } });
+  if (!response || (response.status !== 206 && response.status !== 200)) return null;
+  return new Uint8Array(await response.arrayBuffer()).slice(0, bytes);
+}
+
 /** Removes an object. True when it is gone (including when it was never there). */
 export async function deleteObject(objectKey: string): Promise<boolean> {
   const url = sign("DELETE", objectKey, 60);

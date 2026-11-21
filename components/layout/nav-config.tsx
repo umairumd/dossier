@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Briefcase,
   Building2,
   Cake,
   CalendarCheck,
@@ -169,6 +170,12 @@ export const navSections: NavSection[] = [
         label: "Files",
         href: "/files",
         icon: <HardDrive className="size-4" />,
+        roles: ["owner", "admin"],
+      },
+      {
+        label: "Hiring",
+        href: "/hiring",
+        icon: <Briefcase className="size-4" />,
         roles: ["owner", "admin"],
       },
     ],

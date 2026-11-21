@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     "_handoff/**",
     "reference/**",
     "_internal-reference/**",
+    // The careers site is its own Next.js app with its own checks.
+    "careers/**",
   ]),
 ]);
 

@@ -25,7 +25,12 @@ import type { Profile } from "@/types/profile";
 // browser sends: the registry is the permission.
 
 export type FileOwnerType =
-  "task" | "report" | "notice" | "handbook_doc" | "staff_document";
+  | "task"
+  | "report"
+  | "notice"
+  | "handbook_doc"
+  | "staff_document"
+  | "application";
 
 export interface FileOwner {
   /** Most files one item may have. */
@@ -79,6 +84,29 @@ async function mayHandleStaffDocuments(
     .from("profiles")
     .select("organization_id")
     .eq("id", profileId)
+    .maybeSingle();
+  return Boolean(data && data.organization_id === me.organization_id);
+}
+
+/**
+ * Applicants' CVs: an active owner or admin, and an application in their own
+ * organization. Applicants upload through the public apply form, which does
+ * not go through here (lib/hiring/public.ts checks its own limits).
+ */
+async function mayHandleApplication(
+  me: Profile,
+  applicationId: string | null,
+): Promise<boolean> {
+  if (
+    !applicationId ||
+    !me.is_active ||
+    (me.role !== "owner" && me.role !== "admin")
+  )
+    return false;
+  const { data } = await createAdminClient()
+    .from("hiring_applications")
+    .select("organization_id")
+    .eq("id", applicationId)
     .maybeSingle();
   return Boolean(data && data.organization_id === me.organization_id);
 }
@@ -158,6 +186,13 @@ export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
     canAttach: async (me) => isLeader(me),
     canRead: async (me) => me.is_active,
     canManage: async (me) => isLeader(me),
+  },
+  application: {
+    // Files from the form plus what admins add later: test tasks, portfolios.
+    maxFiles: 20,
+    canAttach: mayHandleApplication,
+    canRead: mayHandleApplication,
+    canManage: mayHandleApplication,
   },
   staff_document: {
     maxFiles: MAX_STAFF_DOCUMENTS,

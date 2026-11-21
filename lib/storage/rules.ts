@@ -265,6 +265,7 @@ export const OWNER_LABELS: Record<string, string> = {
   notice: "Announcements",
   handbook_doc: "Handbook",
   staff_document: "Staff documents",
+  application: "Applicant CVs",
 };
 
 export function ownerLabel(ownerType: string): string {
@@ -292,7 +293,7 @@ export const KEEP_MONTHS_OPTIONS = [1, 2, 3, 6, 12] as const;
 /** "Only files over ..." choices. 0 means any size. */
 export const MIN_SIZE_OPTIONS = [0, 1 * MB, 5 * MB] as const;
 /** Kinds of file a clean-up never touches. */
-export const KEPT_FROM_CLEANUP = ["handbook_doc", "staff_document"];
+export const KEPT_FROM_CLEANUP = ["handbook_doc", "staff_document", "application"];
 /** Most files one clean-up run removes; the page says when more are left. */
 export const CLEANUP_RUN_LIMIT = 500;
 

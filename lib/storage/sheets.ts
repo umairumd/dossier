@@ -84,7 +84,15 @@ function columnIndex(ref: string): number {
   return index - 1;
 }
 
-export function readXlsx(data: Uint8Array): SheetTable[] {
+/** How much of a sheet to read. The viewer shows the first 500 rows; an import reads more. */
+export interface SheetLimits {
+  rows: number;
+  cols: number;
+}
+
+const VIEWER_LIMITS: SheetLimits = { rows: MAX_ROWS, cols: MAX_COLS };
+
+export function readXlsx(data: Uint8Array, limits: SheetLimits = VIEWER_LIMITS): SheetTable[] {
   const files = unzipSync(data, { filter: (file) => file.name.startsWith("xl/") });
   const text = (path: string) => (files[path] ? strFromU8(files[path]) : null);
 
@@ -128,13 +136,13 @@ export function readXlsx(data: Uint8Array): SheetTable[] {
     let truncated = false;
     for (const row of all(doc, "row")) {
       const rowIndex = Number(row.getAttribute("r") ?? rows.length + 1) - 1;
-      if (rowIndex >= MAX_ROWS) {
+      if (rowIndex >= limits.rows) {
         truncated = true;
         break;
       }
       for (const cell of all(row, "c")) {
         const col = columnIndex(cell.getAttribute("r") ?? "A1");
-        if (col >= MAX_COLS) {
+        if (col >= limits.cols) {
           truncated = true;
           continue;
         }
@@ -158,7 +166,7 @@ export function readXlsx(data: Uint8Array): SheetTable[] {
   });
 }
 
-export function readCsv(textContent: string): SheetTable {
+export function readCsv(textContent: string, limits: SheetLimits = VIEWER_LIMITS): SheetTable {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -181,15 +189,15 @@ export function readCsv(textContent: string): SheetTable {
     } else if (char === "\n" || char === "\r") {
       if (char === "\r" && textContent[i + 1] === "\n") i += 1;
       row.push(field);
-      rows.push(row.slice(0, MAX_COLS));
+      rows.push(row.slice(0, limits.cols));
       row = [];
       field = "";
-      if (rows.length >= MAX_ROWS) {
+      if (rows.length >= limits.rows) {
         truncated = true;
         break;
       }
     } else field += char;
   }
-  if (field || row.length) rows.push([...row, field].slice(0, MAX_COLS));
+  if (field || row.length) rows.push([...row, field].slice(0, limits.cols));
   return { name: "CSV", rows, truncated };
 }

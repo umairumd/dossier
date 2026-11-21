@@ -45,6 +45,26 @@ interface EmailDefinition<Data> {
 const define = <Data>(definition: EmailDefinition<Data>) => definition;
 
 export const EMAILS = {
+  /** An applicant sent an application through the careers site. */
+  application_received: define<{ role: string; applicationId: string }>({
+    priority: "normal",
+    build: ({ role }, { greeting, organization }) => ({
+      subject: `We received your application${organization ? ` to ${organization}` : ""}`,
+      content: {
+        preview: `Thanks for applying for ${role}.`,
+        heading: "Application received",
+        paragraphs: [
+          greeting,
+          `Thanks for applying for ${role}${organization ? ` at ${organization}` : ""}. Our team reviews every application.`,
+          "If you're shortlisted, we'll contact you on WhatsApp or by email. There's nothing else you need to do for now.",
+        ],
+        note: "You're receiving this because this address was used to apply. If that wasn't you, you can ignore this email.",
+      },
+    }),
+    dedupeKey: ({ applicationId }) => `application_received:${applicationId}`,
+    sample: { role: "Video Editor", applicationId: "00000000-0000-0000-0000-000000000000" },
+  }),
+
   /** Someone has been added to Dossier and needs to set a password. */
   invite: define<{ link: string; inviter: string | null; days: number }>({
     priority: "essential",
