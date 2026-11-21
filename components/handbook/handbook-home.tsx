@@ -31,8 +31,11 @@ export interface HandbookSections {
   startHere: string[];
   yourRole: string | null;
   departments: { id: string; name: string; docIds: string[] }[];
+  /** The rest, by type: one section each, so a guide never sits under policies. */
   policies: string[];
-  other: string[];
+  guides: string[];
+  sops: string[];
+  jds: string[];
 }
 
 function StartHereCard({ items }: { items: HandbookListItem[] }) {
@@ -226,7 +229,7 @@ export function HandbookHome({
               ))}
               {policies.length > 0 ? (
                 <section className="flex flex-col gap-3">
-                  <h2 className="card-title">Company policies</h2>
+                  <h2 className="card-title">Policies</h2>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     {policies.map((item) => (
                       <HandbookDocCard key={item.id} item={item} />
@@ -234,7 +237,9 @@ export function HandbookHome({
                   </div>
                 </section>
               ) : null}
-              <SectionCard title="More in the handbook" items={pick(sections.other)} />
+              <SectionCard title="Guides" items={pick(sections.guides)} />
+              <SectionCard title="SOPs" items={pick(sections.sops)} />
+              <SectionCard title="Job descriptions" items={pick(sections.jds)} />
             </>
           )}
         </div>

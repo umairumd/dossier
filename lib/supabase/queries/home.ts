@@ -2,7 +2,13 @@ import { cache } from "react";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { getMyTodayAttendanceStatus } from "@/lib/supabase/queries/attendance";
-import { dateNDaysAgo, hourInTimeZone, isWorkingDay, todayInTimezone } from "@/lib/helpers/dates";
+import { getOrgHoliday } from "@/lib/supabase/queries/holidays";
+import {
+  dateNDaysAgo,
+  hourInTimeZone,
+  isWorkingDay,
+  todayInTimezone,
+} from "@/lib/helpers/dates";
 import type { AttendanceStatus } from "@/types/attendance";
 
 // The home page renders each card on its own, so every card can ask for the
@@ -12,8 +18,13 @@ import type { AttendanceStatus } from "@/types/attendance";
 export const getHomeDay = cache(async () => {
   const settings = await getOrganizationSettings();
   const todayDate = todayInTimezone(settings.timezone);
-  const todayAttendanceStatus = await getMyTodayAttendanceStatus(todayDate);
-  const isHoliday = todayAttendanceStatus === "holiday";
+  const [todayAttendanceStatus, companyHoliday] = await Promise.all([
+    getMyTodayAttendanceStatus(todayDate),
+    getOrgHoliday(todayDate),
+  ]);
+  // Their own holiday, or a company holiday for everyone.
+  const isHoliday =
+    todayAttendanceStatus === "holiday" || Boolean(companyHoliday);
 
   return {
     settings,
@@ -21,7 +32,8 @@ export const getHomeDay = cache(async () => {
     todayAttendanceStatus,
     isOffDay: !isWorkingDay(todayDate, settings.workingDays) || isHoliday,
     onFullDayLeave: todayAttendanceStatus === "leave",
-    deadlinePassed: hourInTimeZone(settings.timezone) >= settings.reportDeadlineHourLocal,
+    deadlinePassed:
+      hourInTimeZone(settings.timezone) >= settings.reportDeadlineHourLocal,
   };
 });
 

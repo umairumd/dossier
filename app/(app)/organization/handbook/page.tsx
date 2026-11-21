@@ -16,6 +16,7 @@ import {
   getOrgHandbookDocs,
 } from "@/lib/supabase/queries/admin/handbook";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
+import { designationOptions, pickerPeople } from "./editor-data";
 
 export const metadata = { title: "Handbook documents" };
 
@@ -90,7 +91,12 @@ export default async function HandbookAdminPage() {
           }
         />
       ) : (
-        <HandbookAdminList rows={rows} />
+        <HandbookAdminList
+          rows={rows}
+          departments={departments.filter((department) => !department.archived)}
+          people={pickerPeople(people)}
+          designations={designationOptions(people)}
+        />
       )}
     </div>
   );

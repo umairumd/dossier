@@ -10,7 +10,6 @@ import {
   FileStack,
   MoreHorizontal,
   Pencil,
-  Settings2,
   Trash2,
   UserCheck,
   UserX,
@@ -189,14 +188,9 @@ export function EmployeeActionsMenu({
     <>
       <div className="flex items-center gap-2">
         {separateEditButton && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setEditOpen(true)}
-            aria-label="Edit employee"
-          >
-            <Settings2 className="size-4" />
+          <Button type="button" variant="outline" onClick={() => setEditOpen(true)}>
+            <Pencil className="size-4" />
+            Edit
           </Button>
         )}
         <DropdownMenu>

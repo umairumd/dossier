@@ -91,12 +91,14 @@ export function buildHandbookHome({
     .filter((department) => department.docIds.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  const policies = docs.filter((doc) => doc.kind === "policy" || doc.kind === "guide");
+  // Everything not already in "Your role" or a department section, grouped
+  // by type.
   const shown = new Set([
     ...(yourRole ? [yourRole.id] : []),
     ...departments.flatMap((department) => department.docIds),
-    ...policies.map((doc) => doc.id),
   ]);
+  const rest = (kind: HandbookDoc["kind"]) =>
+    docs.filter((doc) => doc.kind === kind && !shown.has(doc.id)).map((doc) => doc.id);
 
   const alerts: HandbookAlert[] = docs
     .filter((doc) => {
@@ -120,8 +122,10 @@ export function buildHandbookHome({
       startHere: docs.filter((doc) => doc.startHere).map((doc) => doc.id),
       yourRole: yourRole?.id ?? null,
       departments,
-      policies: policies.map((doc) => doc.id),
-      other: docs.filter((doc) => !shown.has(doc.id)).map((doc) => doc.id),
+      policies: rest("policy"),
+      guides: rest("guide"),
+      sops: rest("sop"),
+      jds: rest("jd"),
     },
   };
 }

@@ -1,4 +1,5 @@
 import { formatDistanceToNow } from "date-fns";
+import type { ReactNode } from "react";
 import { RoleChip } from "@/components/shared/role-chip";
 import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
 import { formatDate } from "@/lib/helpers/dates";
@@ -8,6 +9,7 @@ export function DetailsCard({
   employee,
   showAdminFields = true,
   phone,
+  action,
 }: {
   employee: {
     id?: string;
@@ -27,10 +29,12 @@ export function DetailsCard({
   showAdminFields?: boolean;
   /** Team viewers: the person's phone number, when they have given one. */
   phone?: string | null;
+  /** Owners and admins: an Edit button beside the title. */
+  action?: ReactNode;
 }) {
   return (
     <Card className="h-full">
-      <CardTitleHeader title="Details" />
+      <CardTitleHeader title="Details" aside={action} />
       <CardContent className="flex flex-col gap-3">
         {showAdminFields && (
           <div className="flex flex-col gap-1">

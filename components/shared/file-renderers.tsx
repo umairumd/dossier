@@ -194,7 +194,7 @@ export function SheetView({
           </tbody>
         </table>
       </div>
-      {sheets.length > 1 || sheet.truncated ? (
+      {sheets.length > 1 || sheet.truncated || kind === "xlsx" ? (
         <div className="flex items-center gap-1 overflow-x-auto border-t border-line px-2 py-1.5">
           {sheets.length > 1
             ? sheets.map((item, index) => (
@@ -213,9 +213,10 @@ export function SheetView({
                 </button>
               ))
             : null}
-          {sheet.truncated ? (
-            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-              Showing the first rows and columns. Download for all of it.
+          {sheet.truncated || kind === "xlsx" ? (
+            <span className="ml-auto shrink-0 pl-3 text-xs text-muted-foreground">
+              {sheet.truncated ? "Showing the first rows and columns. " : ""}
+              {kind === "xlsx" ? "Formatting isn't shown. Download to see the original." : "Download for all of it."}
             </span>
           ) : null}
         </div>

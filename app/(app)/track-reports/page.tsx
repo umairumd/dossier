@@ -1,6 +1,10 @@
 import { getOrgReportsForDate } from "@/lib/supabase/queries/admin/org-reports";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
-import { getOrganizationSettings, getDeadlineContext } from "@/lib/supabase/queries/organization-settings";
+import { getOrgHoliday } from "@/lib/supabase/queries/holidays";
+import {
+  getOrganizationSettings,
+  getDeadlineContext,
+} from "@/lib/supabase/queries/organization-settings";
 import { getOrgTemplatesWithFields } from "@/lib/supabase/queries/templates";
 import {
   formatDate,
@@ -24,35 +28,50 @@ export const metadata = { title: "Track Reports" };
 export default async function TrackReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; department?: string; report?: string }>;
+  searchParams: Promise<{
+    date?: string;
+    department?: string;
+    report?: string;
+  }>;
 }) {
-  const [{ date: dateParam, department: departmentParam, report: reportParam }, settings] =
-    await Promise.all([searchParams, getOrganizationSettings()]);
+  const [
+    { date: dateParam, department: departmentParam, report: reportParam },
+    settings,
+  ] = await Promise.all([searchParams, getOrganizationSettings()]);
   const today = todayInTimezone(settings.timezone);
   // ?report=<id> (from a comment notification) opens that report on its day.
-  const openReportId = reportParam && UUID_PATTERN.test(reportParam) ? reportParam : undefined;
-  const reportDate = openReportId && !dateParam ? await getReportDate(openReportId) : null;
+  const openReportId =
+    reportParam && UUID_PATTERN.test(reportParam) ? reportParam : undefined;
+  const reportDate =
+    openReportId && !dateParam ? await getReportDate(openReportId) : null;
   const date = isValidDateString(dateParam) ? dateParam : (reportDate ?? today);
+  // A company holiday counts as a day off for everyone.
+  const holiday = await getOrgHoliday(date);
   const isOrgOffDay =
-    settings.workingDays.length > 0 &&
-    !isWorkingDay(date, settings.workingDays);
+    Boolean(holiday) ||
+    (settings.workingDays.length > 0 &&
+      !isWorkingDay(date, settings.workingDays));
 
   // Comments for the day's reports load with the roster, so a report opens
   // with its comments already there.
   const orgReportsP = getOrgReportsForDate(date);
-  const [{ members, departments }, templates, profile, comments] = await Promise.all([
-    orgReportsP,
-    getOrgTemplatesWithFields(),
-    getCurrentProfile(),
-    orgReportsP.then((r) =>
-      getCommentsForReports(r.members.flatMap((m) => (m.report ? [m.report.id] : []))),
-    ),
-  ]);
+  const [{ members, departments }, templates, profile, comments] =
+    await Promise.all([
+      orgReportsP,
+      getOrgTemplatesWithFields(),
+      getCurrentProfile(),
+      orgReportsP.then((r) =>
+        getCommentsForReports(
+          r.members.flatMap((m) => (m.report ? [m.report.id] : [])),
+        ),
+      ),
+    ]);
 
   // Off-day: today only (for historical dates the user navigated to, all
   // statuses show correctly regardless).
   const isOffDay =
-    date === today && !isWorkingDay(today, settings.workingDays);
+    Boolean(holiday) ||
+    (date === today && !isWorkingDay(today, settings.workingDays));
 
   const partition = partitionReporters(
     members.map((member) => ({
@@ -97,8 +116,9 @@ export default async function TrackReportsPage({
 
       {isOrgOffDay && (
         <p className="rounded-xl bg-fill-subtle px-4 py-3 text-sm text-muted-foreground ring-1 ring-inset ring-edge">
-          {formatDate(date)} is a non-working day. Only voluntary submissions
-          are shown.
+          {holiday
+            ? `${holiday.name ? `${holiday.name}: a` : "A"} company holiday. No reports are expected; only voluntary submissions are shown.`
+            : `${formatDate(date)} is a non-working day. Only voluntary submissions are shown.`}
         </p>
       )}
 
@@ -111,6 +131,7 @@ export default async function TrackReportsPage({
         viewerRole={profile?.role}
         currentUserId={profile?.id}
         isOffDay={isOffDay}
+        holiday={Boolean(holiday)}
         focusDepartmentId={departmentParam}
         comments={comments}
         openReportId={openReportId}

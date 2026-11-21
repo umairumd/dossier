@@ -49,7 +49,7 @@ export default async function HandbookLoading() {
             <CardRowsSkeleton rows={1} lead="icon" />
           </CardSkeleton>
           <div className="flex flex-col gap-3">
-            <h2 className="card-title">Company policies</h2>
+            <h2 className="card-title">Policies</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {[0, 1, 2, 3].map((index) => (
                 <Skeleton key={index} className="h-36 rounded-xl" />

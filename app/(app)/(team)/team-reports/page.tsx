@@ -7,7 +7,10 @@ import {
   getSupervisedMembers,
   getSupervisedReportsForDate,
 } from "@/lib/supabase/queries/supervisor/team";
-import { getOrganizationSettings, getDeadlineContext } from "@/lib/supabase/queries/organization-settings";
+import {
+  getOrganizationSettings,
+  getDeadlineContext,
+} from "@/lib/supabase/queries/organization-settings";
 import { getOrgTemplatesWithFields } from "@/lib/supabase/queries/templates";
 import {
   formatDate,
@@ -18,20 +21,31 @@ import {
 } from "@/lib/helpers/dates";
 import { isAwayFromWork } from "@/lib/helpers/report-stats";
 import type { TeamMemberReport } from "@/types/team";
+import { getOrgHoliday } from "@/lib/supabase/queries/holidays";
 import { DateNav } from "@/components/shared/date-nav";
 import { PageHeader } from "@/components/shared/page-header";
 import { getCommentsForReports } from "@/lib/supabase/queries/report-comments";
 import { TeamReportsView } from "@/components/manager/team-reports-view";
 
-function countIn(members: TeamMemberReport[], reportDate: string, workingDays: number[]) {
+function countIn(
+  members: TeamMemberReport[],
+  reportDate: string,
+  workingDays: number[],
+  holiday = false,
+) {
   const isOrgOffDay =
-    workingDays.length > 0 && !isWorkingDay(reportDate, workingDays);
+    holiday ||
+    (workingDays.length > 0 && !isWorkingDay(reportDate, workingDays));
   if (isOrgOffDay) {
     const submitted = members.filter((member) => member.report != null).length;
     return { submitted, total: submitted };
   }
   const countable = members.filter(
-    (member) => !((isAwayFromWork(member.attendanceStatus) || member.joinedToday) && !member.report),
+    (member) =>
+      !(
+        (isAwayFromWork(member.attendanceStatus) || member.joinedToday) &&
+        !member.report
+      ),
   );
   return {
     submitted: countable.filter((member) => member.report != null).length,
@@ -55,7 +69,9 @@ export default async function TeamReportsPage({
   const date = isValidDateString(dateParam) ? dateParam : today;
 
   const deptP: Promise<TeamMemberReport[]> =
-    profile?.role === "manager" ? getTeamReportsForDate(date) : Promise.resolve([]);
+    profile?.role === "manager"
+      ? getTeamReportsForDate(date)
+      : Promise.resolve([]);
   const supervisedP = profile?.is_supervisor
     ? Promise.all([getSupervisedReportsForDate(date), getSupervisedMembers()])
     : Promise.resolve([[], []] as [TeamMemberReport[], TeamRosterMember[]]);
@@ -68,7 +84,11 @@ export default async function TeamReportsPage({
     getOrgTemplatesWithFields(),
     Promise.all([deptP, supervisedP]).then(([dept, [supervisees]]) =>
       getCommentsForReports([
-        ...new Set([...dept, ...supervisees].flatMap((m) => (m.report ? [m.report.id] : []))),
+        ...new Set(
+          [...dept, ...supervisees].flatMap((m) =>
+            m.report ? [m.report.id] : [],
+          ),
+        ),
       ]),
     ),
   ]);
@@ -76,17 +96,19 @@ export default async function TeamReportsPage({
   const [superviseeReports] = supervised;
 
   // Off-day awareness: today's view shows "Day Off" not "Missed" for non-working days.
+  // A company holiday counts as a day off for everyone, on any date.
+  const holiday = await getOrgHoliday(date);
   const isOffDay =
-    date === today && !isWorkingDay(today, settings.workingDays);
+    Boolean(holiday) ||
+    (date === today && !isWorkingDay(today, settings.workingDays));
   // Date nav / banner: any non-working calendar day for the selected date.
   const isOrgOffDay =
-    settings.workingDays.length > 0 && !isWorkingDay(date, settings.workingDays);
+    Boolean(holiday) ||
+    (settings.workingDays.length > 0 &&
+      !isWorkingDay(date, settings.workingDays));
 
-  const isDeptManager =
-    profile?.role === "manager" && deptMembers.length > 0;
-  const deptMemberIds = new Set(
-    deptMembers.map((member) => member.employeeId),
-  );
+  const isDeptManager = profile?.role === "manager" && deptMembers.length > 0;
+  const deptMemberIds = new Set(deptMembers.map((member) => member.employeeId));
   const exclusiveSupervisees = superviseeReports.filter(
     (member) => !deptMemberIds.has(member.employeeId),
   );
@@ -98,22 +120,36 @@ export default async function TeamReportsPage({
   const groups = [
     { key: "main", title: section1Label, members: section1Members },
     ...(isDeptManager && exclusiveSupervisees.length > 0
-      ? [{ key: "also", title: "Also reporting to you", members: exclusiveSupervisees }]
+      ? [
+          {
+            key: "also",
+            title: "Also reporting to you",
+            members: exclusiveSupervisees,
+          },
+        ]
       : []),
   ];
   const everyone = groups.flatMap((group) => group.members);
-  const { submitted, total } = countIn(everyone, date, settings.workingDays);
+  const { submitted, total } = countIn(
+    everyone,
+    date,
+    settings.workingDays,
+    Boolean(holiday),
+  );
 
   const deadline = getDeadlineContext(settings);
   // At most one middle dot: who, then today's numbers.
   const counts = [
     `${total} ${total === 1 ? "person" : "people"}`,
     `${submitted} in`,
-    isOrgOffDay ? null : `due ${formatHourLabel(settings.reportDeadlineHourLocal)}`,
+    isOrgOffDay
+      ? null
+      : `due ${formatHourLabel(settings.reportDeadlineHourLocal)}`,
   ]
     .filter(Boolean)
     .join(", ");
-  const description = groups.length === 1 ? `${section1Label} · ${counts}` : counts;
+  const description =
+    groups.length === 1 ? `${section1Label} · ${counts}` : counts;
 
   return (
     <div className="flex flex-col gap-6">
@@ -133,8 +169,9 @@ export default async function TeamReportsPage({
 
       {isOrgOffDay && (
         <p className="rounded-xl bg-fill-subtle px-4 py-3 text-sm text-muted-foreground ring-1 ring-inset ring-edge">
-          {formatDate(date)} is a non-working day. Only voluntary submissions
-          are shown.
+          {holiday
+            ? `${holiday.name ? `${holiday.name}: a` : "A"} company holiday. No reports are expected; only voluntary submissions are shown.`
+            : `${formatDate(date)} is a non-working day. Only voluntary submissions are shown.`}
         </p>
       )}
 

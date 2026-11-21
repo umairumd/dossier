@@ -23,6 +23,12 @@ export type MyPeopleDirectory = {
   leadership: DirectoryPerson[];
   managers: DirectoryPerson[];
   supervisors: DirectoryPerson[];
+  /**
+   * Everyone this person reports to: their department managers, then their
+   * supervisors, owners and admins included (the lists above leave those out,
+   * because they already appear under leadership).
+   */
+  reportsTo: DirectoryPerson[];
 };
 
 type DirectoryRow = {
@@ -68,6 +74,7 @@ async function loadPeopleDirectory(
     leadership: [],
     managers: [],
     supervisors: [],
+    reportsTo: [],
   };
 
   const [
@@ -197,7 +204,15 @@ async function loadPeopleDirectory(
     .filter((person) => !leadershipIds.has(person.id) && !managerTaken.has(person.id))
     .sort((a, b) => a.full_name.localeCompare(b.full_name));
 
-  return { leadership, managers, supervisors };
+  const reportsTo = [
+    ...[...managerIdSet].map((id) => byId.get(id)).sort((a, b) => (a?.full_name ?? "").localeCompare(b?.full_name ?? "")),
+    ...[...supervisorIdSet]
+      .filter((id) => !managerIdSet.has(id))
+      .map((id) => byId.get(id))
+      .sort((a, b) => (a?.full_name ?? "").localeCompare(b?.full_name ?? "")),
+  ].filter((person): person is DirectoryPerson => Boolean(person));
+
+  return { leadership, managers, supervisors, reportsTo };
 }
 
 /**
@@ -209,7 +224,7 @@ async function loadPeopleDirectory(
  */
 export const getMyPeopleDirectory = cache(async (): Promise<MyPeopleDirectory> => {
   const user = await getAuthUser();
-  if (!user) return { leadership: [], managers: [], supervisors: [] };
+  if (!user) return { leadership: [], managers: [], supervisors: [], reportsTo: [] };
   return loadPeopleDirectory(createAdminClient(), user.id);
 });
 

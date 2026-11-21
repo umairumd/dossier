@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normaliseDesignation } from "@/lib/handbook/audience";
 import { cache } from "react";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import type {
@@ -171,4 +172,50 @@ export async function getDepartmentManagerNames(departmentIds: string[]): Promis
     .eq("is_active", true)
     .is("archived_at", null);
   return (people ?? []).map((row) => (row.full_name as string | null)?.trim()).filter((name): name is string => Boolean(name));
+}
+
+/**
+ * Who a role reports to, for a job description read by someone who doesn't
+ * hold it: the managers of the departments it sits in, then the supervisors
+ * of the people who hold that designation today. Names only; read with the
+ * service role, scoped to the reader's organization.
+ */
+export async function getReportsToForRole(designation: string | null, departmentIds: string[]): Promise<string[]> {
+  const user = await getAuthUser();
+  if (!user) return [];
+  const admin = createAdminClient();
+  const { data: me } = await admin.from("profiles").select("organization_id").eq("id", user.id).maybeSingle();
+  if (!me?.organization_id) return [];
+
+  const managerNames = await getDepartmentManagerNames(departmentIds);
+  const wanted = normaliseDesignation(designation);
+  if (!wanted) return managerNames;
+
+  const { data: people } = await admin
+    .from("profiles")
+    .select("id, designation")
+    .eq("organization_id", me.organization_id)
+    .eq("is_active", true)
+    .is("archived_at", null);
+  const holders = (people ?? [])
+    .filter((person) => normaliseDesignation(person.designation as string | null) === wanted)
+    .map((person) => person.id as string);
+  if (holders.length === 0) return managerNames;
+
+  const { data: links } = await admin.from("member_supervisors").select("supervisor_id").in("member_id", holders);
+  const supervisorIds = [...new Set((links ?? []).map((row) => row.supervisor_id as string))].filter(
+    (id) => !holders.includes(id),
+  );
+  if (supervisorIds.length === 0) return managerNames;
+  const { data: supervisors } = await admin
+    .from("profiles")
+    .select("full_name")
+    .in("id", supervisorIds)
+    .eq("is_active", true)
+    .is("archived_at", null);
+  const supervisorNames = (supervisors ?? [])
+    .map((row) => (row.full_name as string | null)?.trim())
+    .filter((name): name is string => Boolean(name))
+    .sort((a, b) => a.localeCompare(b));
+  return [...new Set([...managerNames, ...supervisorNames])];
 }

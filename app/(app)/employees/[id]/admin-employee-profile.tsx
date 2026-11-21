@@ -23,6 +23,7 @@ import { StaffDocumentsCard } from "@/components/admin/staff-documents-card";
 import { getStaffDocuments } from "@/lib/supabase/queries/admin/staff-documents";
 import { AssignmentsCard } from "./assignments-card";
 import { DetailsCard } from "./details-card";
+import { DetailsEditButton } from "@/components/admin/details-edit-button";
 import { PersonalDetailsCard } from "@/components/personal/personal-details-card";
 import { getPersonalDetailsFor } from "@/lib/supabase/queries/personal-details";
 import { ProfileReportHistory, ProfileReportHistorySkeleton } from "./profile-report-history";
@@ -177,7 +178,10 @@ export async function AdminEmployeeProfile({
           />
         </div>
         <div className="lg:col-span-1">
-          <DetailsCard employee={employee} />
+          <DetailsCard
+            employee={employee}
+            action={isOwnerOrAdmin ? <DetailsEditButton employee={employee} isSelf={isSelf} /> : undefined}
+          />
         </div>
       </div>
 

@@ -12,10 +12,7 @@ import {
   ledgerRemaining,
   toContractStartFirst,
 } from "@/lib/helpers/leave-balance";
-import {
-  getActorLogContext,
-  logActivity,
-} from "@/lib/helpers/activity-log";
+import { getActorLogContext, logActivity } from "@/lib/helpers/activity-log";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { getReportByAuthorAndDate } from "@/lib/supabase/queries/reports";
 import type { AttendanceStatus, ShiftType } from "@/types/attendance";
@@ -262,6 +259,7 @@ export async function saveAttendanceRecordAction(record: {
   }
 
   revalidatePath("/attendance");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -429,6 +427,7 @@ export async function reviewLeaveRequestAction(
   }
 
   revalidatePath("/attendance");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -591,6 +590,7 @@ export async function adjustLeaveBalance(
 
   revalidatePath(`/employees/${profileId}`);
   revalidatePath("/attendance");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -629,20 +629,22 @@ export async function runMonthlyAccrualAction(
 
   const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
 
-  const [{ data: eligible, error: profilesError }, { data: existingAccruals, error: existingError }] =
-    await Promise.all([
-      adminClient
-        .from("profiles")
-        .select("id")
-        .eq("is_active", true)
-        .is("archived_at", null)
-        .eq("exclude_from_attendance", false),
-      adminClient
-        .from("leave_accruals")
-        .select("profile_id")
-        .eq("year", year)
-        .eq("month", month),
-    ]);
+  const [
+    { data: eligible, error: profilesError },
+    { data: existingAccruals, error: existingError },
+  ] = await Promise.all([
+    adminClient
+      .from("profiles")
+      .select("id")
+      .eq("is_active", true)
+      .is("archived_at", null)
+      .eq("exclude_from_attendance", false),
+    adminClient
+      .from("leave_accruals")
+      .select("profile_id")
+      .eq("year", year)
+      .eq("month", month),
+  ]);
 
   if (profilesError) {
     return { success: false, count: 0, error: profilesError.message };
@@ -791,6 +793,7 @@ export async function runMonthlyAccrualAction(
   }
 
   revalidatePath("/attendance");
+  revalidatePath("/", "layout");
 
   if (failed.length > 0) {
     return {
@@ -844,6 +847,7 @@ export async function clearAttendanceAction(
   }
 
   revalidatePath("/attendance");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -892,19 +896,32 @@ export async function markDayAsHolidayAction(
 
   const skipIds = new Set(
     (existingRows ?? [])
-      .filter(
-        (row) => row.status === "leave" || row.status === "half_leave",
-      )
+      .filter((row) => row.status === "leave" || row.status === "half_leave")
       .map((row) => row.profile_id),
   );
 
   const targets = profileIds.filter((id) => !skipIds.has(id));
   if (targets.length === 0) {
     revalidatePath("/attendance");
+    revalidatePath("/", "layout");
     return { success: true, count: 0 };
   }
 
   const trimmedName = holidayName.trim();
+
+  // The day itself is a company holiday, for everyone, including people
+  // without attendance and those who join later.
+  await adminClient
+    .from("org_holidays")
+    .upsert(
+      {
+        organization_id: orgId,
+        date,
+        name: holidayName.trim() || null,
+        created_by: admin.id,
+      },
+      { onConflict: "organization_id,date" },
+    );
 
   const { error: upsertError } = await adminClient
     .from("attendance_records")
@@ -932,6 +949,7 @@ export async function markDayAsHolidayAction(
   }
 
   revalidatePath("/attendance");
+  revalidatePath("/", "layout");
   return { success: true, count: targets.length };
 }
 
@@ -940,6 +958,21 @@ export async function unmarkHolidayAction(
 ): Promise<{ success: boolean; error?: string }> {
   await requireAdminUser();
   const supabase = await createClient();
+  const { data: me } = await supabase.auth.getUser();
+  if (me.user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("organization_id")
+      .eq("id", me.user.id)
+      .maybeSingle();
+    if (profile?.organization_id) {
+      await createAdminClient()
+        .from("org_holidays")
+        .delete()
+        .eq("organization_id", profile.organization_id)
+        .eq("date", date);
+    }
+  }
 
   const { error } = await supabase
     .from("attendance_records")
@@ -952,6 +985,7 @@ export async function unmarkHolidayAction(
   }
 
   revalidatePath("/attendance");
+  revalidatePath("/", "layout");
   return { success: true };
 }
 
@@ -1013,28 +1047,25 @@ async function loadContractStartPreview(
 ): Promise<ContractStartPreview> {
   const afterWindow = contractYearWindow(nextContractStart);
 
-  const [
-    { data: activeBalance },
-    { data: afterLeaveRows },
-    activeAdjustments,
-  ] = await Promise.all([
-    adminClient
-      .from("leave_balances")
-      .select(
-        "id, contract_year_start, contract_year_end, total_accrued, total_used",
-      )
-      .eq("profile_id", profileId)
-      .eq("status", "active")
-      .maybeSingle(),
-    adminClient
-      .from("attendance_records")
-      .select("leave_deducted")
-      .eq("profile_id", profileId)
-      .eq("org_id", orgId)
-      .gte("date", afterWindow.start)
-      .lte("date", afterWindow.end),
-    sumActiveLeaveAdjustments(adminClient, profileId),
-  ]);
+  const [{ data: activeBalance }, { data: afterLeaveRows }, activeAdjustments] =
+    await Promise.all([
+      adminClient
+        .from("leave_balances")
+        .select(
+          "id, contract_year_start, contract_year_end, total_accrued, total_used",
+        )
+        .eq("profile_id", profileId)
+        .eq("status", "active")
+        .maybeSingle(),
+      adminClient
+        .from("attendance_records")
+        .select("leave_deducted")
+        .eq("profile_id", profileId)
+        .eq("org_id", orgId)
+        .gte("date", afterWindow.start)
+        .lte("date", afterWindow.end),
+      sumActiveLeaveAdjustments(adminClient, profileId),
+    ]);
 
   const afterUsed = (afterLeaveRows ?? []).reduce(
     (sum, row) => sum + Number(row.leave_deducted ?? 0),
@@ -1119,7 +1150,10 @@ export async function previewContractStartChangeAction(
     return { success: false, error: error.message };
   }
   if (!target || target.organization_id !== actor.organization_id) {
-    return { success: false, error: "Employee not found in your organization." };
+    return {
+      success: false,
+      error: "Employee not found in your organization.",
+    };
   }
 
   const preview = await loadContractStartPreview(
@@ -1163,7 +1197,10 @@ export async function updateContractStartAction(
     return { success: false, error: targetError.message };
   }
   if (!target || target.organization_id !== actor.organization_id) {
-    return { success: false, error: "Employee not found in your organization." };
+    return {
+      success: false,
+      error: "Employee not found in your organization.",
+    };
   }
 
   const previousStart = target.contract_start;
@@ -1244,10 +1281,14 @@ export async function updateContractStartAction(
       },
     });
   } catch (logError) {
-    console.error("[activity-log] Failed to log contract start change:", logError);
+    console.error(
+      "[activity-log] Failed to log contract start change:",
+      logError,
+    );
   }
 
   revalidatePath(`/employees/${profileId}`);
   revalidatePath("/attendance");
+  revalidatePath("/", "layout");
   return { success: true };
 }

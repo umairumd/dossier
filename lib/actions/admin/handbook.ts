@@ -557,3 +557,72 @@ export async function keepHandbookImage(
   }
   return { ok: true, path: `/api/files/${fileId}` };
 }
+
+export interface HandbookBulkChange {
+  kind?: HandbookKind;
+  startHere?: boolean;
+  requiresAck?: boolean;
+  /** Replaces who can see each document. */
+  audiences?: HandbookAudience[];
+}
+
+/**
+ * One setting changed on several documents at once, from the Handbook list.
+ * Settings only: the documents' text and versions are untouched, and no one
+ * is notified (publishing still does that).
+ */
+export async function bulkUpdateHandbookDocs(
+  docIds: string[],
+  change: HandbookBulkChange,
+): Promise<ActionResult & { updated?: number }> {
+  await requireAdminUser();
+  const me = await getCurrentProfile();
+  if (!me?.organization_id) return { success: false, error: "No organization found." };
+  const ids = [...new Set((Array.isArray(docIds) ? docIds : []).filter((id) => typeof id === "string"))].slice(0, 200);
+  if (ids.length === 0) return { success: false, error: "Choose at least one document." };
+
+  const fields: Record<string, unknown> = {};
+  if (change.kind !== undefined) {
+    if (!HANDBOOK_KINDS.includes(change.kind)) return { success: false, error: "Pick a type." };
+    fields.kind = change.kind;
+  }
+  if (typeof change.startHere === "boolean") fields.start_here = change.startHere;
+  if (typeof change.requiresAck === "boolean") fields.requires_ack = change.requiresAck;
+  const audiences = change.audiences ? normaliseAudiences(change.audiences) : null;
+  if (Object.keys(fields).length === 0 && !audiences) return { success: false, error: "Nothing to change." };
+
+  const supabase = createAdminClient();
+  // Only this organization's live documents, whatever ids were sent.
+  const { data: docs, error: findError } = await supabase
+    .from("handbook_docs")
+    .select("id, kind")
+    .eq("organization_id", me.organization_id)
+    .is("archived_at", null)
+    .in("id", ids);
+  if (findError) return { success: false, error: "Couldn't update the documents." };
+  const found = (docs ?? []).map((doc) => doc.id as string);
+  if (found.length === 0) return { success: false, error: "Those documents are gone." };
+
+  if (Object.keys(fields).length > 0) {
+    // A document that stops being a job description no longer names a designation.
+    const update = change.kind && change.kind !== "jd" ? { ...fields, jd_designation: null } : fields;
+    const { error } = await supabase.from("handbook_docs").update(update).in("id", found);
+    if (error) return { success: false, error: "Couldn't update the documents." };
+  }
+
+  if (audiences) {
+    const { error: clearError } = await supabase.from("handbook_doc_audiences").delete().in("doc_id", found);
+    if (clearError) return { success: false, error: "Couldn't change who can see them." };
+    if (audiences.length > 0) {
+      const { error } = await supabase
+        .from("handbook_doc_audiences")
+        .insert(found.flatMap((docId) => audiences.map((rule) => ({ doc_id: docId, kind: rule.kind, value: rule.value }))));
+      if (error) return { success: false, error: "Couldn't change who can see them." };
+    }
+  }
+
+  revalidatePath("/organization/handbook");
+  revalidatePath("/organization");
+  revalidatePath("/handbook", "layout");
+  return { success: true, updated: found.length };
+}

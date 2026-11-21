@@ -29,7 +29,6 @@ import type { ReportTemplateWithFields } from "@/types/template";
 import type { UserRole } from "@/types/profile";
 import type { TeamMemberReport } from "@/types/team";
 
-
 const UNASSIGNED_ID = "__unassigned__";
 
 const STATUS_RANK: Record<SubmissionStatus, number> = {
@@ -65,12 +64,14 @@ function isVisibleOnReportDate(
   member: TeamMemberReport,
   reportDate: string | undefined,
   workingDays: number[],
+  holiday = false,
 ): boolean {
   const hasReport = member.report != null;
   const isOrgOffDay =
-    Boolean(reportDate) &&
-    workingDays.length > 0 &&
-    !isWorkingDay(reportDate!, workingDays);
+    holiday ||
+    (Boolean(reportDate) &&
+      workingDays.length > 0 &&
+      !isWorkingDay(reportDate!, workingDays));
   if (isOrgOffDay && !hasReport) {
     return false;
   }
@@ -79,18 +80,23 @@ function isVisibleOnReportDate(
 
 function isCountableForSubmission(member: TeamMemberReport): boolean {
   const hasReport = member.report != null;
-  return !((isAwayFromWork(member.attendanceStatus) || member.joinedToday) && !hasReport);
+  return !(
+    (isAwayFromWork(member.attendanceStatus) || member.joinedToday) &&
+    !hasReport
+  );
 }
 
 function submissionCounts(
   members: TeamMemberReport[],
   reportDate: string | undefined,
   workingDays: number[],
+  holiday = false,
 ): { submitted: number; total: number; completionPct: number } {
   const isOrgOffDay =
-    Boolean(reportDate) &&
-    workingDays.length > 0 &&
-    !isWorkingDay(reportDate!, workingDays);
+    holiday ||
+    (Boolean(reportDate) &&
+      workingDays.length > 0 &&
+      !isWorkingDay(reportDate!, workingDays));
 
   if (isOrgOffDay) {
     const submitters = members.filter((member) => member.report != null);
@@ -138,6 +144,7 @@ export function OrgDailyReports({
   currentUserId,
   comments,
   isOffDay = false,
+  holiday = false,
   focusDepartmentId,
   openReportId,
 }: {
@@ -151,6 +158,8 @@ export function OrgDailyReports({
   /** Comments for the listed reports, loaded with the page. */
   comments?: Record<string, ReportComment[]>;
   isOffDay?: boolean;
+  /** A company holiday: no one is expected to report. */
+  holiday?: boolean;
   focusDepartmentId?: string;
   /** Opens this report on load (links from notifications). */
   openReportId?: string;
@@ -161,9 +170,14 @@ export function OrgDailyReports({
   const visibleMembers = useMemo(
     () =>
       members.filter((member) =>
-        isVisibleOnReportDate(member, reportDate, deadline.workingDays),
+        isVisibleOnReportDate(
+          member,
+          reportDate,
+          deadline.workingDays,
+          holiday,
+        ),
       ),
-    [members, reportDate, deadline.workingDays],
+    [members, reportDate, deadline.workingDays, holiday],
   );
 
   const filtered = useMemo(() => {
@@ -213,6 +227,7 @@ export function OrgDailyReports({
           all,
           reportDate,
           deadline.workingDays,
+          holiday,
         );
         const visibleIds = new Set(
           filtered
@@ -245,6 +260,7 @@ export function OrgDailyReports({
         unassignedAll,
         reportDate,
         deadline.workingDays,
+        holiday,
       );
       const visibleIds = new Set(
         filtered
@@ -281,26 +297,39 @@ export function OrgDailyReports({
     deadline,
     reportDate,
     isOffDay,
+    holiday,
     focusDepartmentId,
   ]);
 
   const hasQuery = query.trim().length > 0;
   const options = rosterFilterOptions(
-    visibleMembers.map((member) => memberStatus(member, deadline, reportDate, isOffDay)),
+    visibleMembers.map((member) =>
+      memberStatus(member, deadline, reportDate, isOffDay),
+    ),
   );
   // Neutral until the deadline has passed; then departments still missing
   // reports turn amber.
   const deadlinePassed =
-    getSubmissionStatus(null, deadline.deadlineHourUtc, deadline, reportDate) === "missed";
+    getSubmissionStatus(
+      null,
+      deadline.deadlineHourUtc,
+      deadline,
+      reportDate,
+    ) === "missed";
   const shownSections = sections.filter(
-    (section) => section.visible.length > 0 || (!hasQuery && statusFilter === "all"),
+    (section) =>
+      section.visible.length > 0 || (!hasQuery && statusFilter === "all"),
   );
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
-          <FilterSearchInput value={query} onChange={setQuery} placeholder="Search people…" />
+          <FilterSearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search people…"
+          />
         </div>
         <SegmentedFilter
           label="Report status"
@@ -324,7 +353,8 @@ export function OrgDailyReports({
       ) : (
         <ReportRoster
           sections={shownSections.map((section) => {
-            const allIn = section.total > 0 && section.submitted >= section.total;
+            const allIn =
+              section.total > 0 && section.submitted >= section.total;
             return {
               key: section.id,
               title: section.name,
@@ -338,7 +368,9 @@ export function OrgDailyReports({
                     !allIn && deadlinePassed && "text-warn",
                   )}
                 >
-                  {allIn ? "All in" : `${section.submitted} of ${section.total} in`}
+                  {allIn
+                    ? "All in"
+                    : `${section.submitted} of ${section.total} in`}
                 </span>
               ),
             };

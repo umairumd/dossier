@@ -20,7 +20,7 @@ import {
   readingMinutes,
 } from "@/lib/handbook/format";
 import {
-  getDepartmentManagerNames,
+  getReportsToForRole,
   getDepartmentNameMap,
   getHandbookDocBySlug,
   getHandbookSlugById,
@@ -118,7 +118,7 @@ export default async function HandbookDocPage({
 
   const reportsTo = [
     ...new Set(
-      [...(directory?.managers ?? []), ...(directory?.supervisors ?? [])]
+      (directory?.reportsTo ?? [])
         .map((person) => person.full_name?.trim())
         .filter((name): name is string => Boolean(name)),
     ),
@@ -127,9 +127,7 @@ export default async function HandbookDocPage({
     .filter((rule) => rule.kind === "department" && rule.value)
     .map((rule) => rule.value as string);
   const jdDepartmentManagers =
-    doc.kind === "jd" && !isOwnJd && jdDepartmentIds.length > 0
-      ? await getDepartmentManagerNames(jdDepartmentIds)
-      : [];
+    doc.kind === "jd" && !isOwnJd ? await getReportsToForRole(doc.jdDesignation, jdDepartmentIds) : [];
 
   const jdDetails =
     doc.kind === "jd"
@@ -144,7 +142,8 @@ export default async function HandbookDocPage({
             label: "Reports to",
             // Their own job description names everyone they answer to:
             // department managers, then supervisors. Anyone else's names the
-            // managers of the departments the role sits in.
+            // managers of the role's departments and the supervisors of the
+            // people who hold it.
             value: isOwnJd
               ? reportsTo.join(", ")
               : jdDepartmentManagers.join(", "),

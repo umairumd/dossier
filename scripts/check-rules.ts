@@ -12,6 +12,7 @@ import { emailEntry, errorEntry, linkEntry, sortEntries, type EmailLogRow } from
 import { extractOutline } from "../lib/handbook/format";
 import { isJoinDay, reportingStart } from "../lib/reports/join-day";
 import { memberReportStatus } from "../lib/reports/submission-status";
+import { formatKind, numberText, serialToText } from "../lib/storage/sheets";
 import {
   MAX_FILE_BYTES,
   KEPT_FROM_CLEANUP,
@@ -524,5 +525,19 @@ assert.ok(
   "signed links match AWS's published example",
 );
 assert.ok(signed.includes("X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20130524%2Fus-east-1%2Fs3%2Faws4_request"));
+
+// --- Spreadsheet viewer: numbers, dates and times read as people expect ----
+assert.equal(formatKind("h:mm"), "time");
+assert.equal(formatKind("h:mm AM/PM"), "time", "AM/PM is not a month");
+assert.equal(formatKind("[h]:mm:ss"), "time");
+assert.equal(formatKind("dd/mm/yyyy h:mm"), "datetime");
+assert.equal(formatKind("mmm-yy"), "date");
+assert.equal(formatKind("0.0"), null);
+assert.equal(serialToText(0.3930555, "time"), "9:26", "a time alone is not 1899-12-30");
+assert.equal(serialToText(0.3958333, "time"), "9:30");
+assert.equal(serialToText(46345, "date"), "2026-11-19");
+assert.equal(numberText("1.0"), "1", "whole numbers lose the .0");
+assert.equal(numberText("0.1000000000004"), "0.1");
+assert.equal(numberText("Total"), "Total");
 
 console.log("check-rules: ok");
