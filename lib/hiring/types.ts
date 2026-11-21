@@ -52,6 +52,8 @@ export interface ApplicationRow {
   rating: number | null;
   archived: boolean;
   starred: boolean;
+  /** Some admin has opened them. */
+  opened: boolean;
   mustFailures: number;
   aiScore: number | null;
   source: "form" | "import" | "n8n" | "manual";
@@ -72,6 +74,8 @@ export interface ApplicationsList {
   hasMustHaves: boolean;
   /** More (older) applications than this page holds. */
   hasMore: boolean;
+  /** The read failed (not the same as no applicants). */
+  failed: boolean;
 }
 
 export interface ActivityEntry {

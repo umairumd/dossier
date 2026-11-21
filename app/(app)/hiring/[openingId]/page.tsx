@@ -85,5 +85,5 @@ export default async function OpeningPage({ params }: { params: Promise<{ openin
 
 async function Applicants({ openingId }: { openingId: string }) {
   const list = await getApplications(openingId);
-  return <ApplicantsTable initial={{ rows: list.rows, hasMore: list.hasMore }} glanceQuestions={list.glanceQuestions} openingId={openingId} initialRange="all" />;
+  return <ApplicantsTable initial={{ rows: list.rows, hasMore: list.hasMore, failed: list.failed }} glanceQuestions={list.glanceQuestions} openingId={openingId} initialRange="all" />;
 }

@@ -5,7 +5,7 @@ import { HoverCard } from "radix-ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Archive, ArchiveRestore, ArrowDownUp, CalendarDays, Download, ExternalLink, Loader2, MoreHorizontal, PanelRightOpen, Star, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDownUp, CalendarDays, Download, ExternalLink, Columns3, Eye, Loader2, MoreHorizontal, PanelRightOpen, Rows3, SlidersHorizontal, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -23,8 +23,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
 import { Input } from "@/components/ui/input";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ApplicantAvatar } from "@/components/hiring/applicant-avatar";
+import { ApplicantsBoard } from "@/components/hiring/applicants-board";
+import { useStored } from "@/components/hiring/use-stored";
 import { ApplicantQuickView } from "@/components/hiring/applicant-quick-view";
 import { StageBadge } from "@/components/hiring/stage-badge";
 import { StageSelect } from "@/components/hiring/stage-select";
@@ -32,7 +42,7 @@ import { StarButton } from "@/components/hiring/star-button";
 import { appliedAgo } from "@/lib/hiring/format";
 import { SalaryValue } from "@/components/hiring/salary-value";
 import { cn } from "@/lib/utils";
-import { archiveApplications, deleteApplications, exportApplications, loadApplications, setStage, starApplications } from "@/lib/actions/admin/hiring";
+import { archiveApplications, deleteApplications, exportApplications, loadApplications, markOpened, setStage, starApplications } from "@/lib/actions/admin/hiring";
 import { POSITION_TYPES, STAGES, type PositionType, type Stage } from "@/lib/hiring/schema";
 import type { ApplicationRow } from "@/lib/hiring/types";
 
@@ -78,7 +88,7 @@ export function ApplicantsTable({
   initialRange,
 }: {
   /** The first page; older applications load in the background. */
-  initial: { rows: ApplicationRow[]; hasMore: boolean };
+  initial: { rows: ApplicationRow[]; hasMore: boolean; failed?: boolean };
   glanceQuestions: { id: string; label: string }[];
   /** Null on All applicants: a Role column and filter replace the glance columns. */
   openingId: string | null;
@@ -100,7 +110,13 @@ export function ApplicantsTable({
   const [sort, setSort] = useState<SortKey>("newest");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
-  const [quick, setQuick] = useState<string | null>(null);
+  const [quick, setQuickId] = useState<string | null>(null);
+  const [view, setView] = useStored("hiring:view", "table");
+  const [hiddenText, setHiddenText] = useStored(`hiring:columns:${openingId ?? "all"}`, "");
+  const hidden = useMemo(() => new Set(hiddenText.split(",").filter(Boolean)), [hiddenText]);
+  // What board cards show, chosen like table columns and kept per role.
+  const [cardText, setCardText] = useStored(`hiring:card:${openingId ?? "all"}`, openingId ? "applied,salary,rating" : "opening,applied,salary,rating");
+  const cardFields = useMemo(() => new Set(cardText.split(",").filter(Boolean)), [cardText]);
   const [pending, startTransition] = useTransition();
 
   // The applied-date window, as times. Custom dates are whole days in the viewer's time zone.
@@ -204,7 +220,7 @@ export function ApplicantsTable({
   const activeFilters = [opening !== "any", role !== "any", position !== "any", range !== initialRange, search.trim() !== ""].filter(Boolean).length;
 
   // Every column has a share of the width and a minimum, so spacing stays even at any width.
-  const columns: Column[] = [
+  const allColumns: Column[] = [
     { key: "star", label: "", weight: 0.35, min: 40 },
     { key: "applicant", label: "Applicant", weight: 2.2, min: 220 },
     ...(showOpening ? [{ key: "opening", label: "Role", weight: 1.5, min: 150 }] : []),
@@ -217,6 +233,60 @@ export function ApplicantsTable({
     { key: "stage", label: "Stage", weight: 1.1, min: 136 },
     { key: "applied", label: "Applied", weight: 0.9, min: 96 },
   ];
+  // The star and the name always show; the rest can be hidden from the Columns menu.
+  const columns = allColumns.filter((column) => column.key === "star" || column.key === "applicant" || !hidden.has(column.key));
+  const optional = allColumns.filter((column) => column.key !== "star" && column.key !== "applicant");
+
+  function toggleCardField(key: string, show: boolean) {
+    const next = new Set(cardFields);
+    if (show) next.add(key);
+    else next.delete(key);
+    setCardText([...next].join(",") || "none");
+  }
+
+  function markAllOpened() {
+    startTransition(async () => {
+      const result = await markOpened("all", openingId);
+      if (!result.ok) return void toast.error(result.error);
+      setRows((current) => current.map((row) => ({ ...row, opened: true })));
+      toast.success(result.changed ? `Marked ${result.changed} as opened.` : "Everyone is already opened.");
+    });
+  }
+
+  function markSelectedOpened() {
+    const list = [...selected];
+    startTransition(async () => {
+      const result = await markOpened(list);
+      if (!result.ok) return void toast.error(result.error);
+      patchRows(list, { opened: true });
+      setSelected(new Set());
+    });
+  }
+
+  function toggleColumn(key: string, show: boolean) {
+    const next = new Set(hidden);
+    if (show) next.delete(key);
+    else next.add(key);
+    setHiddenText([...next].join(","));
+  }
+
+  function setQuick(id: string | null) {
+    setQuickId(id);
+    // Opening them clears the "not opened" dot, here as on the server.
+    if (id) patchRows([id], { opened: true });
+  }
+
+  function moveOne(id: string, to: Stage) {
+    const before = rows.find((row) => row.id === id)?.stage;
+    patchRows([id], { stage: to });
+    startTransition(async () => {
+      const result = await setStage([id], to);
+      if (!result.ok) {
+        if (before) patchRows([id], { stage: before });
+        return void toast.error(result.error);
+      }
+    });
+  }
   // The checkbox and row-menu columns stay narrow; the rest share what's left by weight.
   const edgeShare = 3.5;
   const totalWeight = columns.reduce((sum, column) => sum + column.weight, 0);
@@ -303,6 +373,21 @@ export function ApplicantsTable({
     setSearch("");
   }
 
+  if (initial.failed && rows.length === 0) {
+    return (
+      <EmptyState
+        illustration="search"
+        title="Couldn't load applicants"
+        description="Something went wrong reading the list. If a new migration was added, run it in Supabase, then try again."
+        action={
+          <Button variant="outline" onClick={() => router.refresh()}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  }
+
   if (rows.length === 0 && !loading) {
     return (
       <EmptyState
@@ -320,16 +405,18 @@ export function ApplicantsTable({
     );
   }
 
+  const board = view === "board";
   const tabs = [
     { key: "all" as const, label: "All", count: counts.all },
     { key: "starred" as const, label: "Starred", count: counts.starred },
-    ...STAGES.map((item) => ({ key: item.key, label: item.label, count: counts[item.key] })),
+    // On the board, the stages are its columns.
+    ...(board ? [] : STAGES.map((item) => ({ key: item.key, label: item.label, count: counts[item.key] }))),
     ...(counts.archived > 0 || stage === "archived" ? [{ key: "archived" as const, label: "Archived", count: counts.archived }] : []),
   ];
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Stage" className="-mb-1 flex gap-1 overflow-x-auto border-b border-edge [scrollbar-width:none]">
+      <div role="tablist" aria-label="Stage" className="-mb-1 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-edge [scrollbar-width:none]">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -392,6 +479,58 @@ export function ApplicantsTable({
           </Button>
         )}
         <div className="ml-auto flex items-center gap-2">
+          <div role="radiogroup" aria-label="View" className="flex rounded-lg bg-fill-hover p-0.5 ring-1 ring-inset ring-edge">
+            {(["table", "board"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={view === option}
+                aria-label={option === "table" ? "Table" : "Board"}
+                title={option === "table" ? "Table" : "Board"}
+                onClick={() => {
+                  setView(option);
+                  if (option === "board" && stage !== "all" && stage !== "starred" && stage !== "archived") setStageFilter("all");
+                }}
+                className={cn("flex size-7 items-center justify-center rounded-md transition-colors", view === option ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+              >
+                {option === "table" ? <Rows3 className="size-4" /> : <Columns3 className="size-4" />}
+              </button>
+            ))}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label={board ? "What cards show" : "Columns"} title={board ? "What cards show" : "Columns"}>
+                <SlidersHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>{board ? "Cards show" : "Columns"}</DropdownMenuLabel>
+              {optional
+                .filter((column) => !board || column.key !== "stage")
+                .map((column) => {
+                  const on = board ? cardFields.has(column.key) : !hidden.has(column.key);
+                  return (
+                    <DropdownMenuCheckboxItem
+                      key={column.key}
+                      checked={on}
+                      onCheckedChange={(checked) => (board ? toggleCardField(column.key, checked === true) : toggleColumn(column.key, checked === true))}
+                      onSelect={(event) => event.preventDefault()}
+                    >
+                      <span className="truncate">{column.label}</span>
+                    </DropdownMenuCheckboxItem>
+                  );
+                })}
+              {!board && hidden.size > 0 && (
+                <DropdownMenuItem onSelect={() => setHiddenText("")}>Show all columns</DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={markAllOpened} disabled={!rows.some((row) => !row.opened)}>
+                <Eye />
+                Mark all as opened
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Select value={sort} onValueChange={(value) => setSort(value as SortKey)}>
             <SelectTrigger className="w-auto min-w-40" aria-label="Sort">
               <ArrowDownUp data-icon="inline-start" className="text-muted-foreground" />
@@ -427,6 +566,12 @@ export function ApplicantsTable({
                 ))}
               </SelectContent>
             </Select>
+            {[...selected].some((id) => !rows.find((row) => row.id === id)?.opened) && (
+              <Button size="sm" variant="ghost" className="text-primary-foreground hover:bg-white/10 hover:text-primary-foreground" onClick={markSelectedOpened} disabled={pending}>
+                <Eye data-icon="inline-start" />
+                Mark opened
+              </Button>
+            )}
             <Button size="sm" variant="ghost" className="text-primary-foreground hover:bg-white/10 hover:text-primary-foreground" onClick={() => star([...selected])} disabled={pending}>
               <Star data-icon="inline-start" />
               {[...selected].every((id) => rows.find((row) => row.id === id)?.starred) ? "Unstar" : "Star"}
@@ -446,6 +591,16 @@ export function ApplicantsTable({
         </div>
       )}
 
+      {board ? (
+        <ApplicantsBoard
+          rows={filtered.filter((row) => (stage === "archived" ? row.archived : !row.archived && (stage !== "starred" || row.starred)))}
+          onOpen={setQuick}
+          onMove={moveOne}
+          onStar={(id, starred) => patchRows([id], { starred })}
+          fields={cardFields}
+          glanceQuestions={glanceQuestions}
+        />
+      ) : (
       <div className="surface-card overflow-x-auto rounded-xl bg-card">
         <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth }}>
           <colgroup>
@@ -495,7 +650,8 @@ export function ApplicantsTable({
                           <td key={column.key} className={cell}>
                             <div className="flex min-w-0 items-center gap-2.5">
                               <ApplicantAvatar name={row.fullName} size={28} />
-                              <Link href={`/hiring/applicants/${row.id}`} className="truncate font-medium outline-none after:absolute after:inset-0 focus-visible:underline">
+                              {!row.opened && <span className="-ml-1 size-1.5 shrink-0 rounded-full bg-info" title="Nobody has opened this applicant yet" aria-label="Not opened yet" />}
+                              <Link href={`/hiring/applicants/${row.id}`} onClick={() => patchRows([row.id], { opened: true })} className="truncate font-medium outline-none after:absolute after:inset-0 focus-visible:underline">
                                 {row.fullName}
                               </Link>
                               {row.repeats > 0 && <RepeatBadge row={row} />}
@@ -591,6 +747,7 @@ export function ApplicantsTable({
         </table>
         {shown.length === 0 && <p className="px-4 py-10 text-center text-sm text-muted-foreground">{loading ? "Loading…" : "No applicants match these filters."}</p>}
       </div>
+      )}
       <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
         Showing {shown.length.toLocaleString("en-US")}
         {loading ? (
@@ -610,7 +767,7 @@ export function ApplicantsTable({
 
       <ApplicantQuickView
         id={quick}
-        ids={shown.map((row) => row.id)}
+        ids={(board ? filtered.filter((row) => !row.archived) : shown).map((row) => row.id)}
         onOpenChange={setQuick}
         onMove={setQuick}
         onStage={(id, next) => patchRows([id], { stage: next })}

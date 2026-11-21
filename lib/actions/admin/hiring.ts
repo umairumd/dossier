@@ -582,6 +582,27 @@ export async function starApplications(applicationIds: string[], starred: boolea
   return { ok: true, changed: data?.length ?? 0 };
 }
 
+/** Clears the "not opened yet" dot: for chosen applicants, or for everyone when ids is "all". */
+export async function markOpened(applicationIds: string[] | "all", openingId: string | null = null): Promise<Result<{ changed: number }>> {
+  const ctx = await context();
+  if (!ctx) return { ok: false, error: NOT_ALLOWED };
+  let query = ctx.admin
+    .from("hiring_applications")
+    .update({ opened_at: new Date().toISOString(), opened_by: ctx.userId })
+    .eq("organization_id", ctx.orgId)
+    .is("opened_at", null);
+  if (applicationIds === "all") {
+    if (openingId && UUID.test(openingId)) query = query.eq("opening_id", openingId);
+  } else {
+    const list = ids(applicationIds);
+    if (list.length === 0) return { ok: false, error: "Choose at least one applicant." };
+    query = query.in("id", list);
+  }
+  const { data, error } = await query.select("id");
+  if (error) return { ok: false, error: "Couldn't update. Try again." };
+  return { ok: true, changed: data?.length ?? 0 };
+}
+
 /** Archives applicants (or brings them back). Nothing is deleted. */
 export async function archiveApplications(applicationIds: string[], archived: boolean): Promise<Result<{ changed: number }>> {
   const ctx = await context();
@@ -790,6 +811,8 @@ export async function importApplications(
       answers,
       must_have_failures: mustHaveFailures(questions, answers),
       ...(submitted ? { submitted_at: submitted } : {}),
+      // History, not news: imported applicants don't get the "not opened yet" dot.
+      opened_at: new Date().toISOString(),
     });
     extras.set(ref, { note: typeof row.note === "string" ? row.note.slice(0, 4000) || null : null });
   }

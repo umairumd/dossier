@@ -198,12 +198,13 @@ type AppRow = {
   submitted_at: string;
   archived_at?: string | null;
   starred_at?: string | null;
+  opened_at?: string | null;
   salary_text?: unknown;
   [glance: string]: unknown;
 };
 
 const ROW_COLUMNS =
-  "id, opening_id, full_name, email, phone, city, channel, expected_salary, expected_salary_max, salary_text:answers->>expected_salary, start_when, position_type, applied_role, stage, rating, must_have_failures, ai_score, source, submitted_at, archived_at, starred_at";
+  "id, opening_id, full_name, email, phone, city, channel, expected_salary, expected_salary_max, salary_text:answers->>expected_salary, start_when, position_type, applied_role, stage, rating, must_have_failures, ai_score, source, submitted_at, archived_at, starred_at, opened_at";
 
 /** The first page a list shows; the rest loads in the background in bigger pages. */
 export const FIRST_PAGE = 100;
@@ -218,7 +219,7 @@ export async function getApplications(
   openingId: string | null,
   options: { before?: string | null; since?: string | null; sinceDays?: number; limit?: number } = {},
 ): Promise<ApplicationsList> {
-  const empty: ApplicationsList = { rows: [], glanceQuestions: [], hasMustHaves: false, hasMore: false };
+  const empty: ApplicationsList = { rows: [], glanceQuestions: [], hasMustHaves: false, hasMore: false, failed: false };
   if (openingId && !UUID.test(openingId)) return empty;
   const ctx = await context();
   if (!ctx) return empty;
@@ -260,7 +261,8 @@ export async function getApplications(
   if (before) query = query.lt("submitted_at", before);
   if (since) query = query.gte("submitted_at", since);
   const { data, error } = await query;
-  if (error) return empty;
+  // Said out loud, so a failed read never looks like "no applicants".
+  if (error) return { ...empty, failed: true };
   const list = ((data ?? []) as unknown as AppRow[]).slice(0, limit);
 
   // Repeat applicants: other applications with the same email or phone, anywhere in the organization.
@@ -316,6 +318,7 @@ export async function getApplications(
       submittedAt: row.submitted_at,
       archived: row.archived_at !== null && row.archived_at !== undefined,
       starred: !!row.starred_at,
+      opened: !!row.opened_at,
       glance,
       repeats: others.size,
       others: [...others.values()]
@@ -324,7 +327,7 @@ export async function getApplications(
         .map((app) => ({ id: app.id, openingTitle: titles.get(app.opening_id) ?? "", submittedAt: app.submitted_at, stage: isStage(app.stage) ? app.stage : "applied" })),
     };
   });
-  return { rows, glanceQuestions, hasMustHaves, hasMore: (data ?? []).length > limit };
+  return { rows, glanceQuestions, hasMustHaves, hasMore: (data ?? []).length > limit, failed: false };
 }
 
 function contactKeys(email: string | null, phone: string | null): string[] {
@@ -361,6 +364,11 @@ export async function getApplication(applicationId: string): Promise<Application
     opening: { title: string; work_type: string };
     version: { version: number; kind: string; questions: unknown; source_name: string | null } | null;
   };
+
+  // The first admin to open them clears the list's "new" dot.
+  if (!row.opened_at) {
+    await ctx.admin.from("hiring_applications").update({ opened_at: new Date().toISOString(), opened_by: ctx.userId }).eq("id", applicationId).is("opened_at", null);
+  }
 
   const keys = contactKeys(row.email, row.phone);
   const [files, activity, neighbours, others] = await Promise.all([

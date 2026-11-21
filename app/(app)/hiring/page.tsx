@@ -102,7 +102,7 @@ async function AllApplicants() {
   if (!overview.ready) return <NotReady />;
   // The last three months first; older applicants load when the range asks for them.
   const list = await getApplications(null, { sinceDays: 90 });
-  return <ApplicantsTable initial={{ rows: list.rows, hasMore: list.hasMore }} glanceQuestions={[]} openingId={null} initialRange="90" />;
+  return <ApplicantsTable initial={{ rows: list.rows, hasMore: list.hasMore, failed: list.failed }} glanceQuestions={[]} openingId={null} initialRange="90" />;
 }
 
 function NotReady() {
