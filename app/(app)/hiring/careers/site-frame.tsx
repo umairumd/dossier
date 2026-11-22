@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Monitor, Paintbrush, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { copyText, siteCssVars, siteFontsHref, siteImageSrc, type SiteSettings } from "@/lib/hiring/site";
 import { cn } from "@/lib/utils";
@@ -88,9 +89,6 @@ export function CareersFrame({
     <div className="flex flex-col gap-3">
       {/* Which page, how wide, and the way out. */}
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/hiring" className="mr-2 text-sm text-muted-foreground underline-offset-4 hover:underline">
-          ← Hiring
-        </Link>
         <Select value={current ?? HOME} onValueChange={(value) => router.push(value === HOME ? "/hiring/careers" : `/hiring/careers/${value}`)}>
           <SelectTrigger className="w-60" aria-label="Page">
             <SelectValue />
@@ -106,14 +104,14 @@ export function CareersFrame({
             ))}
           </SelectContent>
         </Select>
-        <div className="flex rounded-lg p-0.5 ring-1 ring-edge ring-inset" role="group" aria-label="Width">
-          <button type="button" onClick={() => setPhone(false)} aria-pressed={!phone} title="Desktop" className={cn("rounded-md p-1.5 text-muted-foreground", !phone && "bg-fill-active text-foreground")}>
-            <Monitor className="size-4" />
-          </button>
-          <button type="button" onClick={() => setPhone(true)} aria-pressed={phone} title="Phone" className={cn("rounded-md p-1.5 text-muted-foreground", phone && "bg-fill-active text-foreground")}>
-            <Smartphone className="size-4" />
-          </button>
-        </div>
+        <ToggleGroup type="single" variant="outline" size="sm" value={phone ? "phone" : "desktop"} onValueChange={(value) => value && setPhone(value === "phone")} aria-label="Width">
+          <ToggleGroupItem value="desktop" aria-label="Desktop" title="Desktop">
+            <Monitor />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="phone" aria-label="Phone" title="Phone">
+            <Smartphone />
+          </ToggleGroupItem>
+        </ToggleGroup>
         <span className="ml-auto flex items-center gap-2">
           <Button variant="ghost" size="sm" asChild>
             <Link href="/hiring/site">

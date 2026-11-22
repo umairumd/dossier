@@ -92,7 +92,7 @@ function CriterionRow({ name, score, note, weight, compact, full = false }: { na
   const tone = score >= 7 ? "bg-ok" : score >= 4.5 ? "bg-warn" : "bg-muted-foreground/60";
   const row = (
     <div className={cn("grid items-center gap-x-3 gap-y-1", full ? "grid-cols-[minmax(0,1fr)_5.5rem_2.5rem]" : "grid-cols-[minmax(0,10rem)_5.5rem_2.5rem_minmax(0,1fr)] max-sm:grid-cols-[minmax(0,1fr)_5.5rem_2.5rem]")}>
-      <span className={cn("text-[12.5px]", !full && "truncate")}>
+      <span className={cn("text-[13px]", !full && "truncate")}>
         {name}
         {full && <span className="ml-1.5 text-[11px] text-muted-foreground">counts {weight}%</span>}
       </span>
@@ -106,7 +106,7 @@ function CriterionRow({ name, score, note, weight, compact, full = false }: { na
         {score}/10
       </span>
       {full ? (
-        note && <span className="col-span-3 text-[12.5px] leading-snug text-muted-foreground">{note}</span>
+        note && <span className="col-span-3 text-[13px] leading-snug text-muted-foreground">{note}</span>
       ) : (
         !compact && <span className="truncate text-[12px] text-muted-foreground max-sm:hidden">{note}</span>
       )}
@@ -131,7 +131,10 @@ function CriterionRow({ name, score, note, weight, compact, full = false }: { na
 function Points({ title, tone, items, more = 0, onMore }: { title: string; tone: string; items: string[]; more?: number; onMore?: () => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <dt className={cn("text-[11px] font-medium tracking-wide uppercase", tone)}>{title}</dt>
+      <dt className="flex items-center gap-1.5 card-title">
+        <span className={cn("size-1.5 rounded-full bg-current", tone)} aria-hidden />
+        {title}
+      </dt>
       <dd>
         <ul className="flex flex-col gap-1.5">
           {items.map((item, index) => (
@@ -196,7 +199,7 @@ function FullReview({ open, onOpenChange, review, tone, recommendation }: { open
           )}
           {review.questions.length > 0 && (
             <section className="flex flex-col gap-2 border-t border-line pt-4">
-              <h3 className="text-[12.5px] font-medium">Questions to ask in the interview</h3>
+              <h3 className="text-[13px] font-medium">Questions to ask in the interview</h3>
               <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-[13px] leading-snug text-foreground/90">
                 {review.questions.map((question, index) => (
                   <li key={index}>{question}</li>
@@ -266,7 +269,7 @@ export function AiReviewPanel({
       <div className="flex items-center gap-3">
         <Title />
         {current && !pending && recommendation && (
-          <span className={cn("flex items-center gap-1.5 text-[12.5px] font-medium", tone!.text)}>
+          <span className={cn("flex items-center gap-1.5 text-[13px] font-medium", tone!.text)}>
             <span className={cn("size-1.5 rounded-full", tone!.fill)} />
             {RECOMMENDATION_LABEL[recommendation]}
           </span>
@@ -290,13 +293,13 @@ export function AiReviewPanel({
       {pending ? (
         <div className="flex flex-col gap-3">
           <Ticks score={null} fill="" thinking />
-          <span className="text-[12.5px] text-muted-foreground">{cvRead ? "Reading their answers and CV against the role…" : "Reading their answers against the role…"}</span>
+          <span className="text-[13px] text-muted-foreground">{cvRead ? "Reading their answers and CV against the role…" : "Reading their answers against the role…"}</span>
         </div>
       ) : !current ? (
         <div className="flex flex-col gap-3">
           <Ticks score={null} fill="" />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[12.5px] text-muted-foreground">
+            <span className="text-[13px] text-muted-foreground">
               A score and the reasons for and against, from their answers and CV{briefUpdatedAt ? ", judged against the role's brief" : ""}.
             </span>
             <Button variant="outline" size="sm" onClick={run}>

@@ -58,7 +58,7 @@ export function CvTextButton({ applicationId, cv, readerReady, className }: { ap
         <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
           <span className="flex min-w-0 flex-col">
             <span className="text-[13px] font-medium">Parsed CV</span>
-            <span className="text-[11.5px] leading-snug text-muted-foreground">
+            <span className="text-xs leading-snug text-muted-foreground">
               What the AI review sees{cv.readAt ? ` · parsed ${formatDistanceToNow(new Date(cv.readAt), { addSuffix: true })}` : ""}. Name, email, phone and links are hidden from the AI.
             </span>
           </span>

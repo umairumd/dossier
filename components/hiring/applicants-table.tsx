@@ -1,5 +1,6 @@
 "use client";
 
+import { PositionBadge } from "@/components/hiring/position-badge";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { HoverCard } from "radix-ui";
 import Link from "next/link";
@@ -430,11 +431,7 @@ export function ApplicantsTable({
             role="tab"
             aria-selected={stage === tab.key}
             onClick={() => setStageFilter(tab.key)}
-            className={cn(
-              "-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-[13px] whitespace-nowrap transition-colors",
-              tab.key === "archived" && "ml-auto",
-              stage === tab.key ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
+            className={cn("tab-underline", tab.key === "archived" && "ml-auto")}
           >
             {tab.label}
             <span className={cn("tabular-nums", tab.count === 0 && "opacity-50")}>{tab.count}</span>
@@ -691,7 +688,7 @@ export function ApplicantsTable({
                       case "position":
                         return (
                           <td key={column.key} className={cn(cell, "truncate text-muted-foreground")}>
-                            {row.positionType ? POSITION_TYPES[row.positionType] : <Empty />}
+                            {row.positionType ? <PositionBadge position={row.positionType} /> : <Empty />}
                           </td>
                         );
                       case "salary":

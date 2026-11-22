@@ -11,7 +11,7 @@ export function PageHeader({
   children,
   className,
 }: {
-  title: string;
+  title: ReactNode;
   count?: number;
   countLabel?: string;
   description?: ReactNode;
@@ -25,7 +25,7 @@ export function PageHeader({
     <div className={className}>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xl font-semibold tracking-tight">{title}</h1>
           {hasSubtitle && (
             <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
               {count !== undefined && (

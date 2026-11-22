@@ -11,7 +11,6 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getApplications, getHiringOverview } from "@/lib/supabase/queries/admin/hiring";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
-import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Hiring" };
 
@@ -63,14 +62,7 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
 
 function Tab({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "-mb-px border-b-2 px-3 py-2.5 text-sm transition-colors",
-        active ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-      )}
-    >
+    <Link href={href} aria-current={active ? "page" : undefined} className="tab-underline">
       {children}
     </Link>
   );

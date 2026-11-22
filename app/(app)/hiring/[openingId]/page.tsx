@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { BreadcrumbLabel } from "@/components/layout/breadcrumb-label";
+import { PageHeader } from "@/components/shared/page-header";
 import { notFound } from "next/navigation";
 import { ApplicantsTable } from "@/components/hiring/applicants-table";
 import { OpeningActions } from "@/components/hiring/opening-actions";
@@ -35,20 +36,16 @@ export default async function OpeningPage({ params }: { params: Promise<{ openin
 
   return (
     <div className="flex flex-col gap-6" data-page-wide="">
-      <Link href="/hiring" className="w-fit text-sm text-muted-foreground transition-colors hover:text-foreground">
-        ← Hiring
-      </Link>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight">{opening.title}</h1>
+      <BreadcrumbLabel label={opening.title} />
+      <PageHeader
+        title={
+          <>
+            {opening.title}
             <Badge variant={state.variant}>{state.label}</Badge>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {WORK_TYPES[opening.workType]} · {types} · {opening.total.toLocaleString("en-US")} {opening.total === 1 ? "applicant" : "applicants"}
-            {opening.closesOn ? ` · closes ${opening.closesOn}` : ""}
-          </p>
-        </div>
+          </>
+        }
+        description={`${WORK_TYPES[opening.workType]} · ${types} · ${opening.total.toLocaleString("en-US")} ${opening.total === 1 ? "applicant" : "applicants"}${opening.closesOn ? ` · closes ${opening.closesOn}` : ""}`}
+        action={
         <div className="flex items-center gap-2">
           <Suspense>
             <RoleBriefButton openingId={opening.id} title={opening.title} positionTypes={opening.positionTypes} brief={opening.aiBrief} updatedAt={opening.aiBriefUpdatedAt} docIds={opening.aiDocIds} />
@@ -63,7 +60,8 @@ export default async function OpeningPage({ params }: { params: Promise<{ openin
             lastImport={opening.lastImport}
           />
         </div>
-      </div>
+        }
+      />
       {opening.draftQuestions.length === 0 && opening.lastImport && opening.lastImport.questions > 0 && (
         <UseImportedBanner openingId={opening.id} versionId={opening.lastImport.versionId} count={opening.lastImport.questions} />
       )}

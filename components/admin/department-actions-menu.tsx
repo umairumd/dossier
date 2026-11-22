@@ -153,7 +153,7 @@ export function DepartmentActionsMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" className="size-8" aria-label="More">
             <MoreHorizontal className="size-4" />
             <span className="sr-only">Actions</span>
           </Button>

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteSettingsEditor } from "@/components/hiring/site-settings";
 import { careersBase } from "@/lib/hiring/links";
@@ -23,9 +22,6 @@ export default async function CareersSitePage() {
     }));
   return (
     <div className="flex flex-col gap-6" data-page-wide="">
-      <Link href="/hiring" className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
-        ← Hiring
-      </Link>
       <SiteSettingsEditor initial={site} careersUrl={careersBase()} roles={roles} orgId={profile.organization_id ?? ""} />
     </div>
   );

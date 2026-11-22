@@ -12,7 +12,7 @@ export function AnswerGroups({ groups, answers, compact = false }: { groups: Ans
       {groups.map((group, index) => (
         <section key={`${group.title}-${index}`} className={cn("flex flex-col", compact ? "gap-4" : "gap-5")}>
           {group.title && (
-            <h2 className="flex items-center gap-3 text-sm font-semibold">
+            <h2 className="card-title flex items-center gap-3">
               {group.title}
               <span className="h-px flex-1 bg-line" aria-hidden />
             </h2>
@@ -42,7 +42,7 @@ export function Answer({ question, value, compact = false }: { question: Questio
   const hasLink = /https?:\/\/|www\./i.test(text);
   return (
     <div className="flex flex-col gap-1.5">
-      <dt className="text-[13px] text-muted-foreground">{question.label}</dt>
+      <dt className="field-label">{question.label}</dt>
       <dd className={cn("leading-relaxed", compact ? "text-sm" : "text-[15px]")}>
         {!text ? (
           <span className="text-muted-foreground">No answer</span>

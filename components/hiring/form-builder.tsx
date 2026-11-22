@@ -397,7 +397,7 @@ export function QuestionEditor({
 
         {!section && (
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">How applicants see it</span>
+            <span className="label-eyebrow">How applicants see it</span>
             <div className="rounded-xl bg-background p-4 ring-1 ring-inset ring-edge">
               <ApplyField question={{ ...question, label: question.label || "Question" }} value={sample} onChange={setSample} fileName={typeof sample === "string" && sample ? sample : undefined} />
             </div>
@@ -457,7 +457,7 @@ function ToggleRow({ label, hint, checked, disabled, onChange }: { label: string
     <label className={cn("flex items-start justify-between gap-4", disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer")}>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm font-medium">{label}</span>
-        <span className="text-[12.5px] leading-snug text-muted-foreground">{hint}</span>
+        <span className="text-[13px] leading-snug text-muted-foreground">{hint}</span>
       </span>
       <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} className="mt-0.5" />
     </label>
@@ -485,7 +485,7 @@ function ConditionEditor({ question, earlier, onChange }: { question: Question; 
     return (
       <div className="flex flex-col gap-1 rounded-xl bg-fill-subtle px-3 py-2.5">
         <span className="text-sm font-medium">Always asked</span>
-        <span className="text-[12.5px] text-muted-foreground">To ask this only after a certain answer, add a choice or yes/no question before it.</span>
+        <span className="text-[13px] text-muted-foreground">To ask this only after a certain answer, add a choice or yes/no question before it.</span>
       </div>
     );
   }
@@ -557,7 +557,7 @@ function ConditionEditor({ question, earlier, onChange }: { question: Question; 
                   );
                 })}
               </div>
-              <p className="text-[12.5px] text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {values.length === 0
                   ? "Pick at least one answer."
                   : `Asked only when "${source.label}" is ${values.map((value) => `"${value}"`).join(" or ")}.`}
@@ -722,7 +722,7 @@ function SectionPreview({ title, questions, children }: { title: string; questio
                     {question.label}
                     {question.required && <span className="text-danger"> *</span>}
                   </span>
-                  <span className="text-[11.5px] text-muted-foreground">{QUESTION_TYPES[question.type]}</span>
+                  <span className="text-xs text-muted-foreground">{QUESTION_TYPES[question.type]}</span>
                 </li>
               ))}
             </ol>
@@ -861,7 +861,7 @@ function OpeningSettings({ opening }: { opening: OpeningDetail }) {
                 Cancel
               </Button>
               <Button onClick={save} disabled={pending || positions.length === 0}>
-                Save role
+                Save
               </Button>
             </div>
           </div>
@@ -946,7 +946,7 @@ function ShareLinks({ opening }: { opening: OpeningDetail }) {
             );
           })}
         </ul>
-        <p className="text-[11.5px] leading-snug text-muted-foreground">
+        <p className="text-xs leading-snug text-muted-foreground">
           {source === "none" ? "Pick where you're posting to record it with each application, and skip “How did you hear about us?”." : `Applicants from these links are recorded as coming from ${source[0].toUpperCase() + source.slice(1)}.`}
         </p>
       </PopoverContent>

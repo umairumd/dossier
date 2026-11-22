@@ -41,7 +41,7 @@ export function SalaryValue({ min, max, raw, prefix = false, className }: { min:
       </HoverCard.Trigger>
       <HoverCard.Portal>
         <HoverCard.Content align="start" sideOffset={6} className="z-50 flex w-72 flex-col gap-2 rounded-xl border border-edge bg-popover p-3 text-popover-foreground shadow-lg">
-          <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">As they wrote it</span>
+          <span className="label-eyebrow">As they wrote it</span>
           <span className="text-sm break-words whitespace-pre-wrap">{written}</span>
           {!shown.plain && <span className="border-t border-line pt-2 text-xs text-muted-foreground">Read as {label} a month.</span>}
           {shown.plain && <span className="border-t border-line pt-2 text-xs text-muted-foreground">No amount could be read from this, so it isn&apos;t used for sorting.</span>}

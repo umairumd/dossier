@@ -5,11 +5,13 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, Check, ExternalLink, Eye, ImageUp, ListChecks, Loader2, MoreHorizontal, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { attachSiteImage, saveSiteSettings } from "@/lib/actions/admin/hiring";
 import {
   DEFAULT_SITE,
@@ -102,13 +104,10 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
     <div className="flex flex-col gap-5">
       {/* One bar for the whole page: where you are, and saving. */}
       {/* The page's title and the few things done now and then. */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Careers site</h1>
-          <p className="text-sm text-muted-foreground">
-            The words, colours and logos on {careersUrl ? new URL(careersUrl).host : "the careers site"}. Saved changes show within a minute.
-          </p>
-        </div>
+      <PageHeader
+        title="Careers site"
+        description={`The words, colours and logos on ${careersUrl ? new URL(careersUrl).host : "the careers site"}. Saved changes show within a minute.`}
+        action={
         <div className="flex items-center gap-2">
           {careersUrl && (
             <Button variant="outline" asChild>
@@ -146,7 +145,8 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </div>
+        }
+      />
 
       {/* The parts of the site as tabs, with saving on the right; it stays in view while you scroll. */}
       <div className="sticky top-0 z-20 -mx-1 flex items-end gap-3 border-b border-line bg-background/95 px-1 pt-1 backdrop-blur">
@@ -158,10 +158,7 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
               role="tab"
               aria-selected={tab === item.key}
               onClick={() => setTab(item.key)}
-              className={cn(
-                "shrink-0 border-b-2 px-3 py-2 text-[13px] whitespace-nowrap transition-colors",
-                tab === item.key ? "border-foreground font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
+              className="tab-underline"
             >
               {item.label}
             </button>
@@ -175,13 +172,13 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
               </Button>
               <Button size="sm" onClick={save} disabled={pending}>
                 {pending && <Loader2 data-icon="inline-start" className="animate-spin" />}
-                Save changes
+                Save
               </Button>
             </>
           ) : (
             <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
               <Check className="size-3.5" aria-hidden />
-              All saved
+              Saved
             </span>
           )}
         </div>
@@ -268,18 +265,10 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
 
           {tab === "lists" && (
             <>
-              <div className="flex rounded-lg bg-fill-hover p-0.5 text-[13px] ring-1 ring-inset ring-edge">
-                {(["remote", "onsite"] as const).map((kind) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    onClick={() => setListKind(kind)}
-                    className={cn("flex-1 rounded-md px-3 py-1.5", listKind === kind ? "bg-card font-medium shadow-sm" : "text-muted-foreground")}
-                  >
-                    {kind === "remote" ? "/remote" : "/onsite"}
-                  </button>
-                ))}
-              </div>
+              <ToggleGroup type="single" variant="outline" size="sm" value={listKind} onValueChange={(value) => value && setListKind(value as "remote" | "onsite")} className="w-full" aria-label="Page">
+                <ToggleGroupItem value="remote">/remote</ToggleGroupItem>
+                <ToggleGroupItem value="onsite">/onsite</ToggleGroupItem>
+              </ToggleGroup>
               <Section title={listKind === "remote" ? "Remote page band" : "On-site page band"}>
                 <Field label="Small line" hint="Leave empty to hide it.">
                   <Input
@@ -373,7 +362,7 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="flex items-center gap-3 text-sm font-semibold">
+      <h2 className="card-title flex items-center gap-3">
         {title}
         <span className="h-px flex-1 bg-line" aria-hidden />
       </h2>

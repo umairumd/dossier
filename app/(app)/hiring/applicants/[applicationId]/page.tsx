@@ -9,14 +9,16 @@ import { AnswerGroups } from "@/components/hiring/applicant-answers";
 import { AiReviewPanel } from "@/components/hiring/ai-review";
 import { CvTextButton } from "@/components/hiring/cv-text";
 import { isCvReaderConfigured } from "@/lib/hiring/cv-reader";
+import { PositionBadge } from "@/components/hiring/position-badge";
 import { StageBadge } from "@/components/hiring/stage-badge";
+import { Badge } from "@/components/ui/badge";
 import { StarButton } from "@/components/hiring/star-button";
 import { StageSelect } from "@/components/hiring/stage-select";
 import { BreadcrumbLabel } from "@/components/layout/breadcrumb-label";
 import { Button } from "@/components/ui/button";
 import { cityName, whatsappLink } from "@/lib/hiring/format";
 import { SalaryValue } from "@/components/hiring/salary-value";
-import { POSITION_TYPES, answerText } from "@/lib/hiring/schema";
+import { answerText } from "@/lib/hiring/schema";
 import { answerGroups } from "@/lib/hiring/answer-groups";
 import { getApplication } from "@/lib/supabase/queries/admin/hiring";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -40,9 +42,6 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
   const salaryRaw = answerText(app.answers.expected_salary) || null;
   const hasSalary = app.expectedSalary !== null || app.expectedSalaryMax !== null || !!salaryRaw?.trim();
   const designation = app.appliedRole && app.appliedRole !== app.openingTitle ? app.appliedRole : app.openingTitle;
-  const pill = "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] whitespace-nowrap";
-  // Each position its own quiet colour, so it reads at a glance.
-  const positionTone = { full_time: "bg-violet-500/15 text-violet-300", internship: "bg-sky-500/15 text-sky-300", part_time: "bg-amber-500/15 text-amber-300" } as const;
   const facts = (
     [
       [Wallet, "Expected salary", hasSalary ? <SalaryValue key="salary" min={app.expectedSalary} max={app.expectedSalaryMax} raw={salaryRaw} prefix /> : null],
@@ -81,16 +80,16 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
               </div>
               {/* Designation, position and city as one row of pills. */}
               <div className="flex flex-wrap gap-1.5">
-                <span className={`${pill} max-w-full bg-fill-subtle text-muted-foreground`}>
-                  <Briefcase className="size-3.5 shrink-0" aria-hidden />
+                <Badge variant="neutral" className="max-w-full">
+                  <Briefcase data-icon="inline-start" aria-hidden />
                   <span className="truncate">{designation}</span>
-                </span>
-                {app.positionType && <span className={`${pill} ${positionTone[app.positionType]}`}>{POSITION_TYPES[app.positionType]}</span>}
+                </Badge>
+                {app.positionType && <PositionBadge position={app.positionType} />}
                 {city && (
-                  <span className={`${pill} bg-fill-subtle text-muted-foreground`}>
-                    <MapPin className="size-3.5 shrink-0" aria-hidden />
+                  <Badge variant="neutral">
+                    <MapPin data-icon="inline-start" aria-hidden />
                     {city}
-                  </span>
+                  </Badge>
                 )}
               </div>
             </div>
@@ -125,7 +124,7 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
             <dl className="grid gap-px overflow-hidden rounded-xl bg-edge ring-1 ring-edge max-sm:!grid-cols-2" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
               {facts.map(([Icon, label, value]) => (
                 <div key={label} className="flex min-w-0 flex-col gap-1 bg-card px-4 py-3">
-                  <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <dt className="field-label flex items-center gap-1.5">
                     <Icon className="size-3.5 shrink-0" aria-hidden />
                     {label}
                   </dt>
@@ -156,7 +155,7 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
         <ApplicantFiles applicationId={app.id} files={app.files} />
 
         <div className="surface-card flex flex-col gap-3 rounded-xl bg-card p-4">
-          <h2 className="text-sm font-semibold">Notes &amp; history</h2>
+          <h2 className="card-title">Notes &amp; history</h2>
           <NotesPad applicationId={app.id} notes={app.notes} />
           <HistoryList activity={app.activity} />
         </div>
@@ -164,7 +163,7 @@ export default async function ApplicantPage({ params }: { params: Promise<{ appl
         {app.others.length > 0 && (
           <div className="surface-card flex flex-col gap-2 rounded-xl bg-card p-4">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">Also applied</h2>
+              <h2 className="card-title">Also applied</h2>
               <Link
                 href={`/hiring/applicants/compare?ids=${[app.id, ...app.others.map((other) => other.id)].slice(0, 4).join(",")}`}
                 className="text-[13px] font-medium underline-offset-4 hover:underline"

@@ -175,7 +175,7 @@ export function RoleBriefButton({
               <AiStar />
               AI brief · {title}
             </SheetTitle>
-            <SheetDescription className="text-[12.5px]">
+            <SheetDescription className="text-[13px]">
               What reviews judge applicants against{updatedAt ? ` · saved ${formatDistanceToNow(new Date(updatedAt), { addSuffix: true })}` : ""}
             </SheetDescription>
           </SheetHeader>
@@ -184,9 +184,9 @@ export function RoleBriefButton({
             {/* Source: the role's documents, then one button. The list folds away once picked. */}
             <section className="flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[12.5px] text-muted-foreground">From the Handbook</span>
+                <span className="text-[13px] text-muted-foreground">From the Handbook</span>
                 {!showList && docs && (
-                  <button type="button" onClick={() => setChoosing(true)} className="text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                  <button type="button" onClick={() => setChoosing(true)} className="text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
                     Change
                   </button>
                 )}
@@ -216,7 +216,7 @@ export function RoleBriefButton({
               ) : (
                 <div className="flex flex-wrap gap-1.5">
                   {pickedDocs.map((doc) => (
-                    <span key={doc.id} className="rounded-md bg-fill-subtle px-2 py-1 text-[12.5px]">
+                    <span key={doc.id} className="rounded-md bg-fill-subtle px-2 py-1 text-[13px]">
                       {doc.title}
                     </span>
                   ))}
@@ -228,7 +228,7 @@ export function RoleBriefButton({
                   {generating ? "Writing…" : editing ? "Generate again" : "Generate brief"}
                 </Button>
                 {!editing && (
-                  <button type="button" onClick={() => setEditing(true)} className="text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                  <button type="button" onClick={() => setEditing(true)} className="text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
                     or write it yourself
                   </button>
                 )}
@@ -299,7 +299,7 @@ export function RoleBriefButton({
             </Button>
             <Button onClick={save} disabled={busy || !editing}>
               {saving && <Loader2 data-icon="inline-start" className="animate-spin" />}
-              Save brief
+              Save
             </Button>
           </div>
         </SheetContent>

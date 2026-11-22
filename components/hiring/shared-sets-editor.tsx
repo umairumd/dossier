@@ -61,10 +61,7 @@ export function SharedSetsEditor({ sets, usage }: { sets: SharedSet[]; usage: Re
             role="tab"
             aria-selected={item.key === active}
             onClick={() => setActive(item.key)}
-            className={cn(
-              "-mb-px border-b-2 px-3 py-2.5 text-sm transition-colors",
-              item.key === active ? "border-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
+            className="tab-underline"
           >
             {item.title} <span className="text-muted-foreground tabular-nums">{item.questions.length}</span>
           </button>

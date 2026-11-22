@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { BreadcrumbLabel } from "@/components/layout/breadcrumb-label";
+import { PageHeader } from "@/components/shared/page-header";
 import { notFound } from "next/navigation";
 import { ImportWizard } from "@/components/hiring/import-wizard";
 import { getOpening } from "@/lib/supabase/queries/admin/hiring";
@@ -14,13 +15,8 @@ export default async function ImportPage({ params }: { params: Promise<{ opening
   if (!opening) notFound();
   return (
     <div className="flex flex-col gap-6" data-page-wide="">
-      <Link href={`/hiring/${opening.id}`} className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
-        ← {opening.title}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Import applicants into {opening.title}</h1>
-        <p className="text-sm text-muted-foreground">Match each column once. Dossier has guessed the standard fields from the headers; check them before importing.</p>
-      </div>
+      <BreadcrumbLabel label={opening.title} />
+      <PageHeader title={`Import applicants into ${opening.title}`} description="Match each column once. Dossier has guessed the standard fields from the headers; check them before importing." />
       <ImportWizard openingId={opening.id} openingTitle={opening.title} />
     </div>
   );

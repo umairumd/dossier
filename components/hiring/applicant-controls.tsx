@@ -175,7 +175,7 @@ export function ApplicantFiles({ applicationId, files }: { applicationId: string
       className={cn("surface-card relative flex flex-col gap-3 rounded-xl bg-card p-4 transition-shadow", dragging && "ring-2 ring-foreground/40")}
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">
+        <h2 className="card-title">
           Files {files.length > 0 && <span className="font-normal text-muted-foreground tabular-nums">{files.length}</span>}
         </h2>
         <Button variant="ghost" size="icon" className="size-7" aria-label="Add files" title="Add files" disabled={!!uploading} onClick={() => input.current?.click()}>

@@ -87,7 +87,7 @@ export function TemplateActionsMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" disabled={isPending}>
+          <Button variant="ghost" size="icon" className="size-8" aria-label="More" disabled={isPending}>
             <MoreHorizontal className="size-4" />
             <span className="sr-only">Actions</span>
           </Button>

@@ -195,7 +195,7 @@ function QuickViewBody({ app, onStage, onStar }: { app: ApplicationDetail; onSta
           <dl className="grid gap-px overflow-hidden rounded-xl bg-edge ring-1 ring-edge" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
             {facts.map(([label, value]) => (
               <div key={label} className="flex min-w-0 flex-col gap-0.5 bg-card px-3 py-2.5">
-                <dt className="text-[11px] text-muted-foreground">{label}</dt>
+                <dt className="field-label">{label}</dt>
                 <dd className="flex min-w-0 truncate text-[13px] font-medium">{value}</dd>
               </div>
             ))}
@@ -216,7 +216,7 @@ function QuickViewBody({ app, onStage, onStar }: { app: ApplicationDetail; onSta
       <AnswerGroups groups={groups} answers={app.answers} compact />
 
       <section className="flex flex-col gap-2 border-t border-line pt-5">
-        <h2 className="text-sm font-semibold">Notes</h2>
+        <h2 className="card-title">Notes</h2>
         <NotesPad applicationId={app.id} notes={app.notes} />
       </section>
     </div>

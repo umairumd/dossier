@@ -65,9 +65,6 @@ export default async function CompareApplicationsPage({ searchParams }: { search
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/hiring/applicants/${apps[0].id}`} className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
-        ← {apps[0].fullName}
-      </Link>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-3">
           <ApplicantAvatar name={apps[0].fullName} size={44} />

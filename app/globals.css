@@ -411,6 +411,16 @@
     @apply text-[13px] leading-5 text-muted-foreground;
   }
 
+  /* Underline tabs for the parts of a page (Hiring's views, stages, the
+     careers editor). Selected: aria-selected or aria-current="page". */
+  .tab-underline {
+    @apply -mb-px flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground;
+  }
+  .tab-underline[aria-selected="true"],
+  .tab-underline[aria-current="page"] {
+    @apply border-foreground font-medium text-foreground;
+  }
+
   /* Small caps for navigation, menu and table headings only, never card titles. */
   .label-eyebrow {
     @apply text-[11px] font-medium uppercase tracking-wide text-muted-foreground;
