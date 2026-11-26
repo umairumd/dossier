@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Menu, PanelLeft } from "lucide-react";
+import { Menu, PanelLeft, Search } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { NavLinks } from "@/components/layout/nav-links";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { OPEN_PALETTE_EVENT } from "@/components/layout/command-palette";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { UserMenu } from "@/components/layout/user-menu";
 import type { NavSection } from "@/components/layout/nav-config";
@@ -104,8 +105,16 @@ export function TopNav({
       </div>
 
       <div className="ml-auto flex items-center gap-1">
-        <div className="hidden sm:block">
-        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-foreground/70"
+          aria-label="Search"
+          title="Search (⌘K)"
+          onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
+        >
+          <Search />
+        </Button>
         <ThemeToggle />
         <NotificationBell
           initialCount={notificationCount}

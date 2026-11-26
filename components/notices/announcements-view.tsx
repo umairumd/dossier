@@ -2,7 +2,7 @@
 
 import { firstName } from "@/lib/helpers/text";
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check, CircleCheckBig, Megaphone, MoreHorizontal, Pin, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
@@ -104,7 +104,16 @@ export function AnnouncementsView({
   progress?: Record<string, NoticeProgress>;
 }) {
   const router = useRouter();
-  const [composeOpen, setComposeOpen] = useState(false);
+  const params = useSearchParams();
+  // ?new=1 (from the command palette) opens the composer straight away.
+  const [composeOpen, setComposeOpen] = useState(() => Boolean(compose) && params.get("new") === "1");
+  useEffect(() => {
+    // ?new=1 did its job once the composer opened: a refresh should not reopen it.
+    if (params.get("new") !== "1") return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("new");
+    window.history.replaceState(null, "", url);
+  }, [params]);
   const [seenBy, setSeenBy] = useState<Notice | null>(null);
   const [editing, setEditing] = useState<Notice | null>(null);
   const [removing, setRemoving] = useState<Notice | null>(null);

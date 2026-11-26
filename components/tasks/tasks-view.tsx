@@ -158,7 +158,8 @@ export function TasksView({
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [creating, setCreating] = useState(false);
+  // ?new=1 (from the command palette) opens the new-task dialog straight away.
+  const [creating, setCreating] = useState(() => params.get("new") === "1");
   // Tabs, layout and grouping change on the spot: every list is already here.
   const [view, setView] = useState<TasksViewMode>(initialView);
   const [layout, setLayout] = useState<"list" | "board">(initialLayout);
@@ -182,6 +183,8 @@ export function TasksView({
     set("view", view === "mine" ? null : view);
     set("layout", layout === (view === "team" ? "board" : "list") ? null : layout);
     set("by", by === "status" ? null : by);
+    // ?new=1 did its job once the dialog opened: a refresh should not reopen it.
+    url.searchParams.delete("new");
     // Passing null (not the old state) lets Next take the new address into
     // its own router state; with the old state, the next refresh or server
     // action put the previous address back and ?task= disappeared.

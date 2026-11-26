@@ -1,4 +1,5 @@
 import { navSections } from "@/components/layout/nav-config";
+import { CommandPalette } from "@/components/layout/command-palette";
 import { BuddyDialogProvider } from "@/components/layout/buddy-dialog";
 import { SignedInBuddyProvider } from "@/components/layout/signed-in-buddy";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -88,6 +89,7 @@ export async function AppShell({
           data-app-panel
           className="relative flex min-h-0 flex-1 flex-col bg-background md:overflow-y-auto md:rounded-xl md:border md:border-edge md:shadow-(--panel-shadow)"
         >
+        <CommandPalette sections={tagged} role={profile.role} />
         <TopNav
           mainSections={mainSections}
           accountSections={accountSections}
