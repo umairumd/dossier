@@ -2,7 +2,7 @@ import type { UserRole } from "@/types/profile";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Assignable via invite/edit — owner is never granted through these forms.
-const VALID_ROLES: UserRole[] = ["member", "manager", "admin"];
+const VALID_ROLES: UserRole[] = ["member", "admin"];
 
 export interface InviteEmployeeInput {
   email: string;

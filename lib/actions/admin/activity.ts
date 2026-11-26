@@ -1,5 +1,6 @@
 "use server";
 
+import { managesTeam } from "@/lib/helpers/access";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireOwnerUser } from "@/lib/supabase/require-admin";
@@ -54,7 +55,7 @@ export async function loadActivityPage(input: {
   const profile = await getCurrentProfile();
   const isOwnerOrAdmin =
     profile?.role === "owner" || profile?.role === "admin";
-  const isManager = profile?.role === "manager";
+  const isManager = Boolean(profile && managesTeam(profile));
 
   const category = input.category ?? "all";
   const range = input.range ?? "all";

@@ -1,3 +1,4 @@
+import { hasTeam } from "@/lib/helpers/access";
 import { redirect } from "next/navigation";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -90,7 +91,7 @@ export async function requireManagerUser(): Promise<{
     redirect("/deactivated");
   }
 
-  if (!["owner", "admin", "manager"].includes(profile.role)) {
+  if (!hasTeam(profile)) {
     redirect("/");
   }
 

@@ -44,15 +44,17 @@ export const getAllDepartments = cache(
     const [
       { data: departments, error: departmentsError },
       { data: memberships, error: countsError },
+      { data: managerRows },
     ] = await Promise.all([
       supabase
         .from("departments")
-        .select(
-          "id, name, organization_id, manager_id, archived_at, created_at, template_id, manager:profiles!departments_manager_id_fkey(full_name, avatar)",
-        )
+        .select("id, name, organization_id, archived_at, created_at, template_id")
         .order("name", { ascending: true }),
       supabase
         .from("profile_departments")
+        .select("department_id, profiles(id, full_name, avatar, archived_at, is_active)"),
+      supabase
+        .from("department_managers")
         .select("department_id, profiles(id, full_name, avatar, archived_at, is_active)"),
     ]);
 
@@ -88,37 +90,46 @@ export const getAllDepartments = cache(
       membersByDepartment.set(row.department_id, list);
     }
 
+    const managersByDepartment = new Map<string, { id: string; full_name: string; avatar: unknown | null }[]>();
+    for (const row of managerRows ?? []) {
+      const embedded = row.profiles as unknown as MemberProfile | MemberProfile[] | null;
+      const profile = Array.isArray(embedded) ? embedded[0] : embedded;
+      if (!profile || profile.archived_at || !profile.is_active) continue;
+      const list = managersByDepartment.get(row.department_id) ?? [];
+      list.push({ id: profile.id, full_name: profile.full_name, avatar: profile.avatar });
+      managersByDepartment.set(row.department_id, list);
+    }
+
     interface DepartmentRow {
       id: string;
       name: string;
       organization_id: string | null;
-      manager_id: string | null;
       archived_at: string | null;
       created_at: string;
       template_id: string | null;
-      manager: { full_name: string; avatar: unknown | null } | null;
     }
 
     return (
       (departments as unknown as DepartmentRow[]) ?? []
-    ).map((department) => ({
+    ).map((department) => {
+      const managers = (managersByDepartment.get(department.id) ?? []).sort((a, b) => a.full_name.localeCompare(b.full_name));
+      return {
       id: department.id,
       name: department.name,
       organization_id: department.organization_id,
-      manager_id: department.manager_id,
-      manager_name: department.manager?.full_name ?? null,
-      manager_avatar: department.manager?.avatar ?? null,
+      managers,
+      manager_name: managers.length ? managers.map((m) => m.full_name).join(", ") : null,
       employee_count: countByDepartment.get(department.id) ?? 0,
       members: (membersByDepartment.get(department.id) ?? []).sort((a, b) => a.name.localeCompare(b.name)),
       archived_at: department.archived_at,
       created_at: department.created_at,
       template_id: department.template_id,
-    }));
+      };
+    });
   },
 );
 
-// Owner, admin, and manager roles can be assigned as department managers.
-// Archived profiles shouldn't be assignable going forward.
+// Anyone active can manage a department; being a manager is the assignment itself.
 export const getManagerCandidates = cache(
   async (): Promise<ManagerCandidate[]> => {
     await requireAdminUser();
@@ -128,7 +139,7 @@ export const getManagerCandidates = cache(
     const { data, error } = await supabase
       .from("profiles")
       .select("id, full_name")
-      .in("role", ["owner", "admin", "manager"])
+      .eq("is_active", true)
       .is("archived_at", null)
       .order("full_name", { ascending: true });
 
@@ -171,12 +182,11 @@ export const countActiveDepartmentMembers = async (
 export interface DepartmentDetailData {
   id: string;
   name: string;
-  manager_id: string | null;
   archived_at: string | null;
   organization_id: string | null;
   created_at: string;
   template_id: string | null;
-  manager: DepartmentManager | null;
+  managers: DepartmentManager[];
   members: DepartmentMember[];
   submittedAtByMemberId: Record<string, string>;
   onLeaveMemberIds: string[];
@@ -191,9 +201,7 @@ export const getDepartmentDetail = cache(
 
     const { data: department, error: departmentError } = await supabase
       .from("departments")
-      .select(
-        "id, name, organization_id, manager_id, archived_at, created_at, template_id, manager:profiles!departments_manager_id_fkey(id, full_name, designation, avatar)",
-      )
+      .select("id, name, organization_id, archived_at, created_at, template_id")
       .eq("id", departmentId)
       .maybeSingle();
 
@@ -331,23 +339,27 @@ export const getDepartmentDetail = cache(
       });
     }
 
-    const managerEmbed = department.manager as unknown as
-      | DepartmentManager
-      | DepartmentManager[]
-      | null;
-    const manager = Array.isArray(managerEmbed)
-      ? (managerEmbed[0] ?? null)
-      : managerEmbed;
+    const { data: managerRows } = await supabase
+      .from("department_managers")
+      .select("profiles(id, full_name, designation, avatar, archived_at, is_active)")
+      .eq("department_id", departmentId);
+    const managers = (managerRows ?? [])
+      .map((row) => {
+        const embedded = row.profiles as unknown as (DepartmentManager & { archived_at: string | null; is_active: boolean }) | (DepartmentManager & { archived_at: string | null; is_active: boolean })[] | null;
+        return Array.isArray(embedded) ? embedded[0] : embedded;
+      })
+      .filter((m): m is DepartmentManager & { archived_at: string | null; is_active: boolean } => Boolean(m) && !m!.archived_at && m!.is_active)
+      .map(({ id, full_name, designation, avatar }) => ({ id, full_name, designation, avatar }))
+      .sort((a, b) => a.full_name.localeCompare(b.full_name));
 
     return {
       id: department.id,
       name: department.name,
-      manager_id: department.manager_id,
       archived_at: department.archived_at,
       organization_id: department.organization_id,
       created_at: department.created_at,
       template_id: department.template_id,
-      manager,
+      managers,
       members,
       submittedAtByMemberId,
       onLeaveMemberIds,

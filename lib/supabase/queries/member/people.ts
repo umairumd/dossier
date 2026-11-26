@@ -116,18 +116,17 @@ async function loadPeopleDirectory(
       .is("archived_at", null)
       .order("full_name", { ascending: true }),
     departmentIds.length === 0
-      ? Promise.resolve({ data: [] as { manager_id: string | null }[] })
+      ? Promise.resolve({ data: [] as { profile_id: string }[] })
       : supabase
-          .from("departments")
-          .select("manager_id")
-          .in("id", departmentIds)
-          .not("manager_id", "is", null),
+          .from("department_managers")
+          .select("profile_id")
+          .in("department_id", departmentIds),
   ]);
 
   const managerIdSet = new Set(
     (managerRows ?? [])
-      .map((row) => row.manager_id as string | null)
-      .filter((id): id is string => Boolean(id) && id !== userId),
+      .map((row) => row.profile_id as string)
+      .filter((id) => id !== userId),
   );
 
   const supervisorIdSet = new Set(supervisorIds.filter((id) => id !== userId));

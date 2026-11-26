@@ -182,6 +182,7 @@ export function EmployeeList({
                   addon={
                     <>
                       <PersonTags
+                        manager={employee.managed_department_ids.length > 0}
                         remote={employee.is_remote}
                         partTime={employee.employment_type === "part_time"}
                       />
@@ -222,7 +223,7 @@ export function EmployeeList({
           })}
         </DataList>
       )}
-      {filtered.length > 0 ? <PersonTagLegend tags={["remote", "part_time"]} className="px-1" /> : null}
+      {filtered.length > 0 ? <PersonTagLegend tags={["manager", "remote", "part_time"]} className="px-1" /> : null}
     </div>
   );
 }

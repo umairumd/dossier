@@ -7,13 +7,18 @@ async function loadDepartmentAndSupervisorIds(
   profileId: string,
 ): Promise<{
   department_ids: string[];
+  managed_department_ids: string[];
   supervisor_ids: string[];
   is_supervisor: boolean;
 }> {
-  const [{ data: memberships }, { data: supervisors }, { count: supervisedCount }] =
+  const [{ data: memberships }, { data: managed }, { data: supervisors }, { count: supervisedCount }] =
     await Promise.all([
       supabase
         .from("profile_departments")
+        .select("department_id")
+        .eq("profile_id", profileId),
+      supabase
+        .from("department_managers")
         .select("department_id")
         .eq("profile_id", profileId),
       supabase
@@ -28,6 +33,7 @@ async function loadDepartmentAndSupervisorIds(
 
   return {
     department_ids: (memberships ?? []).map((row) => row.department_id),
+    managed_department_ids: (managed ?? []).map((row) => row.department_id),
     supervisor_ids: (supervisors ?? []).map((row) => row.supervisor_id),
     is_supervisor: (supervisedCount ?? 0) > 0,
   };
@@ -80,15 +86,16 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
     return null;
   }
 
-  const { department_ids, supervisor_ids, is_supervisor } =
+  const { department_ids, managed_department_ids, supervisor_ids, is_supervisor } =
     await loadDepartmentAndSupervisorIds(supabase, user.id);
 
   return {
     ...(profile as Omit<
       Profile,
-      "department_ids" | "supervisor_ids" | "is_supervisor"
+      "department_ids" | "managed_department_ids" | "supervisor_ids" | "is_supervisor"
     >),
     department_ids,
+    managed_department_ids,
     supervisor_ids,
     is_supervisor,
   };
@@ -96,6 +103,8 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
 
 export interface ProfileWithDepartment extends Profile {
   department_names: string[];
+  /** Names of the departments this person manages. */
+  managed_department_names: string[];
 }
 
 export const getCurrentProfileWithDepartment = cache(
@@ -107,12 +116,12 @@ export const getCurrentProfileWithDepartment = cache(
     }
 
     const supabase = await createClient();
-    const department_names = await loadDepartmentNames(
-      supabase,
-      profile.department_ids,
-    );
+    const [department_names, managed_department_names] = await Promise.all([
+      loadDepartmentNames(supabase, profile.department_ids),
+      loadDepartmentNames(supabase, profile.managed_department_ids),
+    ]);
 
-    return { ...profile, department_names };
+    return { ...profile, department_names, managed_department_names };
   },
 );
 

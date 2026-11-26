@@ -35,10 +35,10 @@ export const getOrganizationSummary = cache(
     const { data: eligibleProfiles, error: eligibleError } = eligible;
 
     const staff = employees.filter((employee) => employee.role === "member");
-    const managers = employees.filter(
-      (employee) =>
-        employee.role === "manager" && employee.status !== "archived",
-    );
+    // Managers are people who manage a department, not a role.
+    const { data: managerRows } = await supabase.from("department_managers").select("profile_id");
+    const activeIds = new Set(employees.filter((employee) => employee.status !== "archived").map((employee) => employee.id));
+    const managers = [...new Set((managerRows ?? []).map((row) => row.profile_id))].filter((id) => activeIds.has(id));
 
     if (eligibleError) {
       throw new Error("Failed to load today's completion roster.");

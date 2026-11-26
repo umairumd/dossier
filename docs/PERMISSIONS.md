@@ -2,14 +2,20 @@
 
 ## Role Overview
 
-Dossier has four roles, stored in `profiles.role`:
+Dossier has three roles, stored in `profiles.role`:
 
 | Role | Purpose | Count per Org |
 |------|---------|---------------|
 | **Owner** | Full organization control, including settings | At least one (protected) |
-| **HR Admin** | People and department operations | Many |
-| **Manager** | Reviews their team's reports | Many |
-| **Member** | Submits daily reports | Many |
+| **Admin** | People and department operations | Many |
+| **Member** | Everyone else; what they can do beyond their own work is granted, not a role | Many |
+
+"Manager" is **not a role** (since Nov 2026). A manager is a member with a
+row in `department_managers (department_id, profile_id)`; a department can
+have any number, and a person can manage several. Supervising is the same
+idea (`member_supervisors`). The helpers in `lib/helpers/access.ts`
+(`managesTeam`, `hasTeam`, `isLeader`) and the SQL function
+`current_managed_department_ids()` are the only places that decide it.
 
 ---
 
@@ -136,34 +142,30 @@ create policy daily_reports_insert_own on daily_reports for insert
 
 ### RLS Enforcement
 
-```sql
--- Managers can read profiles in their department
-create policy profiles_select_department_as_manager on profiles for select
-  using (
-    current_profile_role() = 'manager'
-    and department_id = current_profile_department_id()
-  );
+Every "as manager" policy has the same shape: the row belongs to someone in
+a department the signed-in person manages. No role check.
 
--- Managers can read reports from their department
+```sql
 create policy daily_reports_select_department_as_manager on daily_reports for select
   using (
-    current_profile_role() = 'manager'
-    and exists (
-      select 1 from profiles author
-      where author.id = daily_reports.author_id
-        and author.department_id = current_profile_department_id()
+    author_id in (
+      select pd.profile_id from profile_departments pd
+      where pd.department_id = any(current_managed_department_ids())
     )
   );
 ```
 
+The same pattern covers profiles, profile_departments, attendance_records,
+leave_requests, leave_balances, leave_accruals, shift_assignments and
+activity_log (migration `20261128000014`). Tasks, notices and the member
+directory read `department_managers` directly in their functions.
+
 ### Manager Visibility Logic
 
-A manager sees employees where:
-1. `profiles.role = 'member'`
-2. `profiles.department_id = manager's department_id`
-3. `profiles.archived_at IS NULL`
-
-This is derived from the manager's own `profiles.department_id`, synced by a trigger when `departments.manager_id` is set.
+A manager sees people who are in a department they manage (`department_managers`
+→ `profile_departments`), active and not archived. Making someone a manager of
+a department also makes them a member of it, so their team is always one they
+belong to.
 
 ---
 

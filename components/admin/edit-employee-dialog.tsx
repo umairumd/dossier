@@ -164,7 +164,6 @@ export function EditEmployeeDialog({
                       <SelectItem value="owner">Owner</SelectItem>
                     )}
                     <SelectItem value="member">Member</SelectItem>
-                    <SelectItem value="manager">Manager</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
                   </SelectContent>
                 </Select>

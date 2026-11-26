@@ -1,3 +1,4 @@
+import { managesTeam } from "@/lib/helpers/access";
 import { Suspense } from "react";
 import {
   getActivityLog,
@@ -20,7 +21,7 @@ export default async function ActivityPage() {
   const profile = await getCurrentProfile();
   const isOwnerOrAdmin =
     profile?.role === "owner" || profile?.role === "admin";
-  const isManager = profile?.role === "manager";
+  const isManager = Boolean(profile && managesTeam(profile));
 
   const description = isOwnerOrAdmin
     ? "Complete audit trail of all actions in Dossier."
@@ -43,7 +44,7 @@ export default async function ActivityPage() {
 async function ActivityFeedSection({ profile }: { profile: Profile | null }) {
   const isOwnerOrAdmin =
     profile?.role === "owner" || profile?.role === "admin";
-  const isManager = profile?.role === "manager";
+  const isManager = Boolean(profile && managesTeam(profile));
 
   const [activity, settings] = await Promise.all([
     isOwnerOrAdmin

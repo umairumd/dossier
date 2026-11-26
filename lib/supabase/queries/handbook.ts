@@ -156,14 +156,12 @@ export async function getDepartmentManagerNames(departmentIds: string[]): Promis
   const user = await getAuthUser();
   if (!user || departmentIds.length === 0) return [];
   const admin = createAdminClient();
-  const { data: departments } = await admin
-    .from("departments")
-    .select("manager_id")
-    .in("id", departmentIds)
-    .is("archived_at", null);
-  const managerIds = [
-    ...new Set((departments ?? []).map((row) => row.manager_id as string | null).filter((id): id is string => Boolean(id))),
-  ];
+  const { data: rows } = await admin
+    .from("department_managers")
+    .select("profile_id, departments!inner(archived_at)")
+    .in("department_id", departmentIds)
+    .is("departments.archived_at", null);
+  const managerIds = [...new Set((rows ?? []).map((row) => row.profile_id as string))];
   if (managerIds.length === 0) return [];
   const { data: people } = await admin
     .from("profiles")

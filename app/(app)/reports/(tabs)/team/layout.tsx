@@ -1,3 +1,4 @@
+import { hasTeam } from "@/lib/helpers/access";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 
@@ -11,11 +12,7 @@ export default async function TeamLayout({
   // query, not from client-side or cookie-only role claims.
   const profile = await getCurrentProfile();
 
-  const canAccessTeamPages =
-    profile?.role === "owner" ||
-    profile?.role === "admin" ||
-    profile?.role === "manager" ||
-    profile?.is_supervisor;
+  const canAccessTeamPages = profile ? hasTeam(profile) : false;
 
   if (!canAccessTeamPages) {
     redirect("/");

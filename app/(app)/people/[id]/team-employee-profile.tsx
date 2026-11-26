@@ -35,11 +35,11 @@ export async function TeamEmployeeProfile({
   viewer: Profile;
   reportPage: number;
 }) {
-  // profile_departments RLS only returns rows for departments the manager
-  // shares with this person, so a non-empty list means same department.
+  // profile_departments RLS only returns rows for departments the viewer
+  // manages, so a non-empty list means this person is in one of them.
   // Supervision-only viewers can't read department, shift, or leave rows.
   const inDepartment =
-    viewer.role === "manager" && overview.department_ids.length > 0;
+    overview.department_ids.some((id) => viewer.managed_department_ids.includes(id));
 
   const [settings, resolution, currentShift, leaveBalance, leaveAdjustments, phone] =
     await Promise.all([

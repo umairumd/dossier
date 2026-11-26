@@ -1,3 +1,4 @@
+import { hasTeam, isLeader, managesTeam } from "@/lib/helpers/access";
 import { navSections } from "@/components/layout/nav-config";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { BuddyDialogProvider } from "@/components/layout/buddy-dialog";
@@ -33,15 +34,10 @@ export async function AppShell({
         if (item.requiresReporting && !profile.is_reporting) {
           return false;
         }
-        const hasTeam =
-          profile.role === "owner" ||
-          profile.role === "admin" ||
-          profile.role === "manager" ||
-          profile.is_supervisor;
-        if (item.requiresTeam && !hasTeam) {
+        if (item.requiresTeam && !hasTeam(profile)) {
           return false;
         }
-        if (item.requiresReportingOrTeam && !profile.is_reporting && !hasTeam) {
+        if (item.requiresReportingOrTeam && !profile.is_reporting && !hasTeam(profile)) {
           return false;
         }
         return true;
@@ -76,7 +72,7 @@ export async function AppShell({
           data-app-panel
           className="relative flex min-h-0 flex-1 flex-col bg-background md:overflow-y-auto md:rounded-xl md:border md:border-edge md:shadow-(--panel-shadow)"
         >
-        <CommandPalette sections={sections} role={profile.role} />
+        <CommandPalette sections={sections} canPost={isLeader(profile.role) || managesTeam(profile)} />
         <TopNav
           mainSections={mainSections}
           accountSections={accountSections}

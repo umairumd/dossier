@@ -866,12 +866,12 @@ export async function assignMemberDepartments(
     }
 
     // Same as removeEmployeeFromDepartment: a removed member can't remain
-    // the manager of that department.
+    // a manager of that department.
     const { error: clearManagerError } = await supabase
-      .from("departments")
-      .update({ manager_id: null })
-      .in("id", toRemove)
-      .eq("manager_id", memberId);
+      .from("department_managers")
+      .delete()
+      .in("department_id", toRemove)
+      .eq("profile_id", memberId);
 
     if (clearManagerError) {
       console.error(
@@ -925,6 +925,87 @@ export async function assignMemberDepartments(
     revalidatePath(`/organization/departments/${departmentId}`);
   }
 
+  return { success: true };
+}
+
+/**
+ * Sets which departments a person manages (any number). Managing a
+ * department makes them a member of it too, so the team they manage is
+ * one they belong to. Nothing else about the person changes.
+ */
+export async function setManagedDepartments(
+  memberId: string,
+  departmentIds: string[],
+): Promise<{ success: boolean; error?: string }> {
+  const admin = await requireAdminUser();
+  const supabase = await createClient();
+  const wanted = [...new Set(departmentIds)];
+
+  const [{ data: current, error: currentError }, { data: memberships }] = await Promise.all([
+    supabase.from("department_managers").select("department_id").eq("profile_id", memberId),
+    supabase.from("profile_departments").select("department_id").eq("profile_id", memberId),
+  ]);
+  if (currentError) return { success: false, error: "Failed to load what they manage." };
+
+  const have = new Set((current ?? []).map((row) => row.department_id));
+  const belongs = new Set((memberships ?? []).map((row) => row.department_id));
+  const toAdd = wanted.filter((id) => !have.has(id));
+  const toRemove = [...have].filter((id) => !wanted.includes(id));
+
+  if (toAdd.length > 0) {
+    const newMemberships = toAdd.filter((id) => !belongs.has(id));
+    if (newMemberships.length > 0) {
+      const { error } = await supabase
+        .from("profile_departments")
+        .insert(newMemberships.map((department_id) => ({ profile_id: memberId, department_id })));
+      if (error) return { success: false, error: "Failed to add them to the department." };
+    }
+    const { error } = await supabase
+      .from("department_managers")
+      .insert(toAdd.map((department_id) => ({ profile_id: memberId, department_id })));
+    if (error) return { success: false, error: "Failed to update what they manage." };
+  }
+  if (toRemove.length > 0) {
+    const { error } = await supabase
+      .from("department_managers")
+      .delete()
+      .eq("profile_id", memberId)
+      .in("department_id", toRemove);
+    if (error) return { success: false, error: "Failed to update what they manage." };
+  }
+
+  try {
+    const { orgId, actorName } = await getActorLogContext(admin.id);
+    const adminClient = createAdminClient();
+    const [{ data: target }, { data: depts }] = await Promise.all([
+      adminClient.from("profiles").select("full_name").eq("id", memberId).maybeSingle(),
+      wanted.length > 0
+        ? adminClient.from("departments").select("name").in("id", wanted)
+        : Promise.resolve({ data: [] as { name: string }[] }),
+    ]);
+    if (orgId) {
+      void logActivity({
+        orgId,
+        eventType: "department_edited",
+        actorId: admin.id,
+        actorName: actorName ?? undefined,
+        targetId: memberId,
+        targetName: target?.full_name ?? undefined,
+        entityType: "department",
+        entityName: (depts ?? []).map((d) => d.name).join(", ") || "none",
+        metadata: { action: "managers_changed", managerId: memberId, departmentIds: wanted, added: toAdd, removed: toRemove },
+      });
+    }
+  } catch (logError) {
+    console.error("[activity-log] Failed to log managed departments:", logError);
+  }
+
+  revalidateEmployeePaths(memberId);
+  revalidatePath("/organization/departments");
+  revalidatePath("/people");
+  for (const departmentId of new Set([...toAdd, ...toRemove])) {
+    revalidatePath(`/organization/departments/${departmentId}`);
+  }
   return { success: true };
 }
 

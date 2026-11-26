@@ -248,7 +248,7 @@ export function OrgDailyReports({
         return {
           id: department.id,
           name: department.name,
-          managerId: department.managerId ?? undefined,
+          managerIds: department.managerIds,
           total,
           submitted,
           completionPct,
@@ -274,7 +274,7 @@ export function OrgDailyReports({
       departmentSections.push({
         id: UNASSIGNED_ID,
         name: "No department assigned",
-        managerId: undefined,
+        managerIds: [],
         total,
         submitted,
         completionPct,
@@ -366,7 +366,7 @@ export function OrgDailyReports({
             return {
               key: section.id,
               title: section.name,
-              managerId: section.managerId,
+              managerIds: section.managerIds,
               members: section.visible,
               emptyMessage: "No employees in this department.",
               aside: (

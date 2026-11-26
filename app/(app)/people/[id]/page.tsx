@@ -1,3 +1,4 @@
+import { managesTeam } from "@/lib/helpers/access";
 import { notFound, redirect } from "next/navigation";
 import { getTeamMemberOverview } from "@/lib/supabase/queries/manager/employee-overview";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -35,7 +36,7 @@ export default async function EmployeeDetailPage({
     );
   }
 
-  if (!profile || (profile.role !== "manager" && !profile.is_supervisor)) {
+  if (!profile || (!managesTeam(profile) && !profile.is_supervisor)) {
     redirect("/");
   }
 

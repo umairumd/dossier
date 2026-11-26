@@ -116,6 +116,7 @@ function toEmployeeListItem(
     role: profile.role,
     department_ids: [],
     department_names: [],
+    managed_department_ids: [],
     organization_id: profile.organization_id,
     supervisor_ids: [],
     is_active: profile.is_active,
@@ -146,6 +147,7 @@ function toEmployeeListItem(
 
 type MembershipLookups = {
   departmentIdsByProfile: Map<string, string[]>;
+  managedIdsByProfile: Map<string, string[]>;
   supervisorIdsByMember: Map<string, string[]>;
   nameByDepartmentId: Map<string, string>;
 };
@@ -163,15 +165,20 @@ async function loadMembershipLookups(
   const supervisorsQuery = supabase
     .from("member_supervisors")
     .select("member_id, supervisor_id");
+  const managersQuery = supabase
+    .from("department_managers")
+    .select("profile_id, department_id");
 
   const [
     { data: memberships, error: membershipError },
     { data: supervisors, error: supervisorError },
     { data: departments, error: departmentError },
+    { data: managed },
   ] = await Promise.all([
     ids ? membershipsQuery.in("profile_id", ids) : membershipsQuery,
     ids ? supervisorsQuery.in("member_id", ids) : supervisorsQuery,
     supabase.from("departments").select("id, name"),
+    ids ? managersQuery.in("profile_id", ids) : managersQuery,
   ]);
 
   if (membershipError || supervisorError || departmentError) {
@@ -196,7 +203,14 @@ async function loadMembershipLookups(
     supervisorIdsByMember.set(row.member_id, list);
   }
 
-  return { departmentIdsByProfile, supervisorIdsByMember, nameByDepartmentId };
+  const managedIdsByProfile = new Map<string, string[]>();
+  for (const row of managed ?? []) {
+    const list = managedIdsByProfile.get(row.profile_id) ?? [];
+    list.push(row.department_id);
+    managedIdsByProfile.set(row.profile_id, list);
+  }
+
+  return { departmentIdsByProfile, managedIdsByProfile, supervisorIdsByMember, nameByDepartmentId };
 }
 
 function withMemberships(
@@ -212,6 +226,7 @@ function withMemberships(
         .map((id) => lookups.nameByDepartmentId.get(id))
         .filter((name): name is string => Boolean(name)),
       supervisor_ids: lookups.supervisorIdsByMember.get(item.id) ?? [],
+      managed_department_ids: lookups.managedIdsByProfile.get(item.id) ?? [],
     };
   });
 }

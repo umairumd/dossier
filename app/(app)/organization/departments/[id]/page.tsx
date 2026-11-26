@@ -71,9 +71,8 @@ export default async function DepartmentDetailPage({
     id: detail.id,
     name: detail.name,
     organization_id: detail.organization_id,
-    manager_id: detail.manager_id,
-    manager_name: detail.manager?.full_name ?? null,
-    manager_avatar: detail.manager?.avatar ?? null,
+    managers: detail.managers.map(({ id, full_name, avatar }) => ({ id, full_name, avatar })),
+    manager_name: detail.managers.length ? detail.managers.map((m) => m.full_name).join(", ") : null,
     employee_count: detail.members.length,
     archived_at: detail.archived_at,
     created_at: detail.created_at,
@@ -174,19 +173,20 @@ export default async function DepartmentDetailPage({
             <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {detail.archived_at && <Badge variant="neutral">Archived</Badge>}
               <span>{detail.members.length} {detail.members.length === 1 ? "person" : "people"}</span>
-              {detail.manager ? (
-                <Link
-                  href={`/people/${detail.manager.id}`}
-                  className="inline-flex items-center gap-1.5 hover:text-foreground"
-                >
-                  <MemberAvatar
-                    userId={detail.manager.id}
-                    name={detail.manager.full_name}
-                    avatar={detail.manager.avatar}
-                    size="xs"
-                  />
-                  Managed by {detail.manager.full_name}
-                </Link>
+              {detail.managers.length > 0 ? (
+                <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span>Managed by</span>
+                  {detail.managers.map((manager) => (
+                    <Link
+                      key={manager.id}
+                      href={`/people/${manager.id}`}
+                      className="inline-flex items-center gap-1.5 hover:text-foreground"
+                    >
+                      <MemberAvatar userId={manager.id} name={manager.full_name} avatar={manager.avatar} size="xs" />
+                      {manager.full_name}
+                    </Link>
+                  ))}
+                </span>
               ) : (
                 <span>No manager yet</span>
               )}
@@ -328,7 +328,7 @@ export default async function DepartmentDetailPage({
                     detail={member.designation ?? undefined}
                     addon={
                       <PersonTags
-                        manager={member.id === detail.manager_id}
+                        manager={detail.managers.some((m) => m.id === member.id)}
                         remote={member.is_remote}
                         partTime={member.employment_type === "part_time"}
                         invited={!member.has_onboarded}

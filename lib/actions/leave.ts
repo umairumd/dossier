@@ -78,11 +78,22 @@ export async function submitLeaveRequestAction(input: {
 
   try {
     const adminClient = createAdminClient();
-    const { data: recipients } = await adminClient
-      .from("profiles")
-      .select("id")
-      .eq("organization_id", profile.organization_id)
-      .in("role", ["owner", "admin", "manager"]);
+    // Owners, admins and the managers of the requester's departments.
+    const [{ data: leaders }, { data: myDepartments }] = await Promise.all([
+      adminClient
+        .from("profiles")
+        .select("id")
+        .eq("organization_id", profile.organization_id)
+        .in("role", ["owner", "admin"]),
+      adminClient.from("profile_departments").select("department_id").eq("profile_id", user.id),
+    ]);
+    const departmentIds = (myDepartments ?? []).map((row) => row.department_id as string);
+    const { data: managerRows } = departmentIds.length
+      ? await adminClient.from("department_managers").select("profile_id").in("department_id", departmentIds)
+      : { data: [] as { profile_id: string }[] };
+    const recipients = [
+      ...new Set([...(leaders ?? []).map((row) => row.id), ...(managerRows ?? []).map((row) => row.profile_id)]),
+    ].map((id) => ({ id }));
 
     await Promise.all(
       (recipients ?? [])

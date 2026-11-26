@@ -22,10 +22,10 @@ export async function getTaskRights(me: Profile): Promise<TaskRights> {
   const all = me.role === "owner" || me.role === "admin";
   const admin = createAdminClient();
   const [{ data: managed }, { data: supervised }] = await Promise.all([
-    admin.from("departments").select("id").eq("manager_id", me.id).is("archived_at", null),
+    admin.from("department_managers").select("department_id, departments!inner(archived_at)").eq("profile_id", me.id).is("departments.archived_at", null),
     admin.from("member_supervisors").select("member_id").eq("supervisor_id", me.id),
   ]);
-  const managedDepartmentIds = new Set((managed ?? []).map((row) => row.id as string));
+  const managedDepartmentIds = new Set((managed ?? []).map((row) => row.department_id as string));
   const { data: members } = managedDepartmentIds.size
     ? await admin
         .from("profile_departments")

@@ -1,5 +1,6 @@
 "use server";
 
+import { hasTeam } from "@/lib/helpers/access";
 import { HANDBOOK_KIND_LABELS } from "@/lib/handbook/format";
 import { STAGES } from "@/lib/hiring/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -59,7 +60,7 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
   const supabase = await createClient();
   const pattern = `%${escapeIlikePattern(query)}%`;
   const isAdmin = profile.role === "owner" || profile.role === "admin";
-  const canOpenProfiles = isAdmin || profile.role === "manager" || profile.is_supervisor;
+  const canOpenProfiles = hasTeam(profile);
 
   const [people, tasks, docs, applicants] = await Promise.all([
     canOpenProfiles

@@ -33,11 +33,32 @@ function onlyMyself(rows: { id: string }[] | null, userId: string): boolean {
   return (rows ?? []).length === 1 && rows?.[0]?.id === userId;
 }
 
-// Deliberately does not filter by department in the query itself — RLS
-// (profiles_select_department_as_manager) already scopes this read to the
-// requesting manager's own department. Extracted so every manager query
-// that needs "who's on my team" (today's status, insights, the plain
-// team list) shares one definition instead of repeating this select.
+/**
+ * Ids of everyone in a department the signed-in person manages. RLS
+ * already limits a manager's reads to these people, but an owner or admin
+ * who also manages a department can read everyone, so the team is filtered
+ * here as well. Null when they manage nothing.
+ */
+async function managedMemberIds(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+): Promise<string[] | null> {
+  const { data: managed } = await supabase
+    .from("department_managers")
+    .select("department_id")
+    .eq("profile_id", userId);
+  const departmentIds = (managed ?? []).map((row) => row.department_id);
+  if (departmentIds.length === 0) return null;
+  const { data: members } = await supabase
+    .from("profile_departments")
+    .select("profile_id")
+    .in("department_id", departmentIds);
+  return [...new Set((members ?? []).map((row) => row.profile_id))];
+}
+
+// Everyone in the departments the signed-in person manages. Extracted so
+// every manager query that needs "who's on my team" (today's status,
+// insights, the plain team list) shares one definition.
 export const getTeamRoster = cache(
   async (): Promise<TeamRosterMember[]> => {
     const supabase = await createClient();
@@ -48,12 +69,16 @@ export const getTeamRoster = cache(
       return [];
     }
 
+    const ids = await managedMemberIds(supabase, user.id);
+    if (!ids || ids.length === 0) return [];
+
     const [{ data: employees, error }, remainingByProfile] = await Promise.all([
       supabase
         .from("profiles")
         .select(
           "id, full_name, designation, is_remote, employment_type, avatar_url, avatar, template_id, created_at, onboarded_at",
         )
+        .in("id", ids)
         .eq("is_active", true)
         .is("archived_at", null)
         .order("full_name", { ascending: true }),
@@ -83,6 +108,9 @@ export const getTeamReportingRoster = cache(
       return [];
     }
 
+    const ids = await managedMemberIds(supabase, user.id);
+    if (!ids || ids.length === 0) return [];
+
     // Archived employees are excluded — "not appear in active employee
     // lists" — their historical reports stay intact and remain visible
     // via report-history queries; only the live roster excludes them.
@@ -92,6 +120,7 @@ export const getTeamReportingRoster = cache(
         .select(
           "id, full_name, designation, is_remote, employment_type, avatar_url, avatar, template_id, created_at, onboarded_at, date_of_birth",
         )
+        .in("id", ids)
         .match(REPORTING_MATCH)
         .is("archived_at", null)
         .order("full_name", { ascending: true }),

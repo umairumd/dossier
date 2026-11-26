@@ -23,6 +23,8 @@ export interface EmployeeListItem {
   role: UserRole;
   department_ids: string[];
   department_names: string[];
+  /** Departments this person manages. */
+  managed_department_ids: string[];
   organization_id: string | null;
   supervisor_ids: string[];
   is_active: boolean;

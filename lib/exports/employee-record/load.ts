@@ -14,10 +14,11 @@ import type { DailyReport } from "@/types/report";
 const REPORT_SELECT =
   "id, author_id, report_date, content, blockers, additional_notes, submitted_at, created_at, template_id, field_responses, field_snapshot";
 
+type ManagerEmbed = { profile_id: string; profiles: { full_name: string } | { full_name: string }[] | null };
 type DepartmentEmbed = {
   departments:
-    | { name: string; manager_id: string | null; manager: { full_name: string } | { full_name: string }[] | null }
-    | { name: string; manager_id: string | null; manager: { full_name: string } | { full_name: string }[] | null }[]
+    | { name: string; department_managers: ManagerEmbed[] | null }
+    | { name: string; department_managers: ManagerEmbed[] | null }[]
     | null;
 };
 
@@ -57,7 +58,7 @@ export async function loadEmployeeRecordRaw(
     supabase
       .from("profile_departments")
       .select(
-        "departments(name, manager_id, manager:profiles!departments_manager_id_fkey(full_name))",
+        "departments(name, department_managers(profile_id, profiles(full_name)))",
       )
       .eq("profile_id", employeeId),
     getOrganizationSettings(),
@@ -121,9 +122,11 @@ export async function loadEmployeeRecordRaw(
     const dept = one(row.departments);
     if (!dept) continue;
     departments.push(dept.name);
-    const manager = one(dept.manager);
-    if (manager?.full_name && dept.manager_id !== employeeId && !managers.includes(manager.full_name)) {
-      managers.push(manager.full_name);
+    for (const row of dept.department_managers ?? []) {
+      const manager = one(row.profiles);
+      if (manager?.full_name && row.profile_id !== employeeId && !managers.includes(manager.full_name)) {
+        managers.push(manager.full_name);
+      }
     }
   }
 

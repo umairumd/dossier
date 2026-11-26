@@ -72,6 +72,7 @@ const person = (over: Partial<AudiencePerson> = {}): AudiencePerson => ({
   is_remote: false,
   department_ids: ["marketing"],
   is_supervisor: false,
+  is_manager: false,
   ...over,
 });
 const policy = (audiences: { kind: string; value: string | null }[]) =>
@@ -110,6 +111,17 @@ assert.equal(
   ),
   false,
   "different kinds narrow: managers in Marketing only",
+);
+assert.equal(
+  matchesHandbookAudience(
+    person({ is_manager: true }),
+    policy([
+      { kind: "department", value: "marketing" },
+      { kind: "role", value: "manager" },
+    ]),
+  ),
+  true,
+  "a manager is someone who manages a department, not a role",
 );
 assert.equal(
   matchesHandbookAudience(

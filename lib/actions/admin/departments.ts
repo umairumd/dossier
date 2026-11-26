@@ -129,53 +129,51 @@ export async function updateDepartmentName(
   return { success: true };
 }
 
-// managerId = null unassigns the department's manager.
-// If the assignee is not already a member, they are added to
-// profile_departments so they can manage a team they belong to.
-export async function assignDepartmentManager(
+// Sets the full list of a department's managers (any number). A manager who
+// is not yet a member is added to profile_departments too, so they belong to
+// the team they manage. An empty list leaves the department without one.
+export async function setDepartmentManagers(
   departmentId: string,
-  managerId: string | null,
+  managerIds: string[],
 ): Promise<DepartmentActionResult> {
   const admin = await requireAdminUser();
 
   const supabase = await createClient();
+  const wanted = [...new Set(managerIds)];
 
-  if (managerId) {
-    const { data: membership, error: membershipError } = await supabase
-      .from("profile_departments")
-      .select("profile_id")
-      .eq("department_id", departmentId)
-      .eq("profile_id", managerId)
-      .maybeSingle();
+  const [{ data: dept, error: deptError }, { data: current, error: currentError }, { data: memberships }] = await Promise.all([
+    supabase.from("departments").select("id, name").eq("id", departmentId).maybeSingle(),
+    supabase.from("department_managers").select("profile_id").eq("department_id", departmentId),
+    supabase.from("profile_departments").select("profile_id").eq("department_id", departmentId),
+  ]);
+  if (deptError || !dept) return { success: false, error: "Department not found." };
+  if (currentError) return { success: false, error: "Failed to load the department's managers." };
 
-    if (membershipError) {
-      return { success: false, error: "Failed to assign manager." };
-    }
+  const have = new Set((current ?? []).map((row) => row.profile_id));
+  const members = new Set((memberships ?? []).map((row) => row.profile_id));
+  const toAdd = wanted.filter((id) => !have.has(id));
+  const toRemove = [...have].filter((id) => !wanted.includes(id));
 
-    if (!membership) {
-      const { error: insertError } = await supabase
+  if (toAdd.length > 0) {
+    const newMembers = toAdd.filter((id) => !members.has(id));
+    if (newMembers.length > 0) {
+      const { error: memberError } = await supabase
         .from("profile_departments")
-        .insert({ profile_id: managerId, department_id: departmentId });
-
-      if (insertError) {
-        return { success: false, error: "Failed to add manager to this department." };
-      }
+        .insert(newMembers.map((profile_id) => ({ profile_id, department_id: departmentId })));
+      if (memberError) return { success: false, error: "Failed to add a manager to this department." };
     }
+    const { error: addError } = await supabase
+      .from("department_managers")
+      .insert(toAdd.map((profile_id) => ({ profile_id, department_id: departmentId })));
+    if (addError) return { success: false, error: "Failed to assign managers. Please try again." };
   }
-
-  const { data: dept, error } = await supabase
-    .from("departments")
-    .update({ manager_id: managerId })
-    .eq("id", departmentId)
-    .select("id, name")
-    .single();
-
-  if (error) {
-    return {
-      success: false,
-      error:
-        "Failed to assign department manager. Please try again.",
-    };
+  if (toRemove.length > 0) {
+    const { error: removeError } = await supabase
+      .from("department_managers")
+      .delete()
+      .eq("department_id", departmentId)
+      .in("profile_id", toRemove);
+    if (removeError) return { success: false, error: "Failed to remove a manager. Please try again." };
   }
 
   try {
@@ -190,8 +188,10 @@ export async function assignDepartmentManager(
         entityId: dept.id,
         entityName: dept.name,
         metadata: {
-          action: managerId ? "manager_assigned" : "manager_unassigned",
-          managerId,
+          action: "managers_changed",
+          managerIds: wanted,
+          added: toAdd,
+          removed: toRemove,
         },
       });
     }
@@ -287,7 +287,7 @@ export async function removeEmployeeFromDepartment(
 
   const { data: department, error: departmentError } = await supabase
     .from("departments")
-    .select("manager_id, name")
+    .select("name")
     .eq("id", departmentId)
     .maybeSingle();
 
@@ -295,15 +295,14 @@ export async function removeEmployeeFromDepartment(
     return { success: false, error: "Department not found." };
   }
 
-  if (department.manager_id === employeeId) {
-    const { error: clearError } = await supabase
-      .from("departments")
-      .update({ manager_id: null })
-      .eq("id", departmentId);
-
-    if (clearError) {
-      return { success: false, error: "Failed to remove member." };
-    }
+  // Someone taken out of a department stops managing it too.
+  const { error: clearError } = await supabase
+    .from("department_managers")
+    .delete()
+    .eq("department_id", departmentId)
+    .eq("profile_id", employeeId);
+  if (clearError) {
+    return { success: false, error: "Failed to remove member." };
   }
 
   const { error } = await supabase

@@ -14,7 +14,7 @@ import {
 import type { ReactNode } from "react";
 import type { UserRole } from "@/types/profile";
 
-const ALL_ROLES: UserRole[] = ["owner", "admin", "manager", "member"];
+const ALL_ROLES: UserRole[] = ["owner", "admin", "member"];
 
 export interface NavItem {
   label: string;
@@ -115,7 +115,7 @@ export const navSections: NavSection[] = [
         label: "Attendance",
         href: "/attendance",
         icon: <CalendarCheck className="size-4" />,
-        roles: ["owner", "admin", "manager", "member"],
+        roles: ALL_ROLES,
       },
       {
         label: "Hiring",

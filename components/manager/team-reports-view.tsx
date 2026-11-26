@@ -27,7 +27,7 @@ export interface TeamReportsGroup {
   key: string;
   title: string;
   members: TeamMemberReport[];
-  managerId?: string;
+  managerIds?: string[];
 }
 
 // Team Reports: search and a status filter over one list. When there is more
@@ -90,7 +90,7 @@ export function TeamReportsView({
         key: group.key,
         title: groups.length > 1 ? group.title : undefined,
         members: sortTeamMembersBySubmission(members),
-        managerId: group.managerId,
+        managerIds: group.managerIds,
         emptyMessage: "No one matches.",
       };
     });

@@ -106,6 +106,7 @@ export function ProfileNoticesCard({
                 is_remote: false,
                 department_ids: [],
                 is_supervisor: false,
+                is_manager: false,
               },
             ],
             designations: [],

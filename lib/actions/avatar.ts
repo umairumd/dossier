@@ -8,6 +8,7 @@
  * - getRewardStats stays private. Callers use getMyRewardStats / syncMyUnlocks, which
  *   always load the signed-in profile.
  */
+import { managesTeam } from "@/lib/helpers/access";
 import { reportingStart, type JoinDates } from "@/lib/reports/join-day";
 import { cache } from "react";
 import { revalidatePath } from "next/cache";
@@ -234,7 +235,7 @@ async function getRewardStats(profileId: string): Promise<RewardStats> {
   ]);
 
   let team: Parameters<typeof computeRewardStats>[0]["team"] = null;
-  if (profile.role === "manager") {
+  if (managesTeam(profile)) {
     try {
       const roster = await getTeamReportingRoster();
       const ids = roster.map((member) => member.id);

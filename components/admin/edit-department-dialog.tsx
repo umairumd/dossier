@@ -12,17 +12,12 @@ import {
   DialogBody,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Field } from "@/components/shared/form-field";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  assignDepartmentManager,
+  setDepartmentManagers,
   updateDepartmentName,
 } from "@/lib/actions/admin/departments";
 import {
@@ -30,8 +25,6 @@ import {
   type DepartmentFieldErrors,
 } from "@/lib/validations/department";
 import type { DepartmentListItem, ManagerCandidate } from "@/types/department";
-
-const UNASSIGNED = "unassigned";
 
 interface EditDepartmentDialogProps {
   department: DepartmentListItem;
@@ -49,9 +42,8 @@ export function EditDepartmentDialog({
   onOpenChange,
 }: EditDepartmentDialogProps) {
   const [name, setName] = useState(department.name);
-  const [managerId, setManagerId] = useState(
-    department.manager_id ?? UNASSIGNED
-  );
+  const initialManagerIds = department.managers.map((manager) => manager.id);
+  const [managerIds, setManagerIds] = useState<string[]>(initialManagerIds);
   const [fieldErrors, setFieldErrors] = useState<DepartmentFieldErrors>({});
   const [isPending, startTransition] = useTransition();
 
@@ -59,7 +51,7 @@ export function EditDepartmentDialog({
     onOpenChange(next);
     if (next) {
       setName(department.name);
-      setManagerId(department.manager_id ?? UNASSIGNED);
+      setManagerIds(department.managers.map((manager) => manager.id));
       setFieldErrors({});
     }
   };
@@ -82,14 +74,13 @@ export function EditDepartmentDialog({
         return;
       }
 
-      const nextManagerId = managerId === UNASSIGNED ? null : managerId;
-      if (nextManagerId !== department.manager_id) {
-        const managerResult = await assignDepartmentManager(
-          department.id,
-          nextManagerId
-        );
+      const changed =
+        managerIds.length !== initialManagerIds.length ||
+        managerIds.some((id) => !initialManagerIds.includes(id));
+      if (changed) {
+        const managerResult = await setDepartmentManagers(department.id, managerIds);
         if (!managerResult.success) {
-          toast.error(managerResult.error ?? "Couldn't assign manager.");
+          toast.error(managerResult.error ?? "Couldn't update managers.");
           return;
         }
       }
@@ -105,7 +96,7 @@ export function EditDepartmentDialog({
         <DialogHeader>
           <DialogTitle>Edit department</DialogTitle>
           <DialogDescription>
-            Update the name or reassign its manager.
+            Update the name or change who manages it.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
@@ -120,28 +111,34 @@ export function EditDepartmentDialog({
             </Field>
 
             <Field
-              label="Manager"
-              htmlFor={`department-manager-${department.id}`}
-              hint={
-                managerNote ||
-                (managerCandidates.length === 0
-                  ? "No one has the Manager role yet. Give someone that role on the Employees page first."
-                  : undefined)
-              }
+              label="Managers"
+              hint={managerNote || "Any number. Managers see the department's reports, attendance and tasks, and approve its leave."}
             >
-              <Select value={managerId} onValueChange={setManagerId}>
-                <SelectTrigger id={`department-manager-${department.id}`} className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
-                  {managerCandidates.map((manager) => (
-                    <SelectItem key={manager.id} value={manager.id}>
-                      {manager.full_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {managerCandidates.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No one to choose from yet.</p>
+              ) : (
+                <div className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                  {managerCandidates.map((candidate) => {
+                    const checkboxId = `dept-manager-${department.id}-${candidate.id}`;
+                    return (
+                      <div key={candidate.id} className="flex items-center gap-2">
+                        <Checkbox
+                          id={checkboxId}
+                          checked={managerIds.includes(candidate.id)}
+                          onCheckedChange={(checked) =>
+                            setManagerIds((current) =>
+                              checked === true
+                                ? [...current, candidate.id]
+                                : current.filter((id) => id !== candidate.id),
+                            )
+                          }
+                        />
+                        <Label htmlFor={checkboxId}>{candidate.full_name}</Label>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </Field>
           </DialogBody>
           <DialogFooter>

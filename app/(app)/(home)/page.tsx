@@ -1,3 +1,4 @@
+import { managesTeam } from "@/lib/helpers/access";
 import { getCurrentProfileWithDepartment } from "@/lib/supabase/queries/profile";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard";
@@ -21,7 +22,7 @@ export default async function DashboardPage({
     return null;
   }
 
-  if (profile.role === "manager") {
+  if (managesTeam(profile)) {
     return <ManagerDashboard profile={profile} initialPanel={initialPanel} />;
   }
 

@@ -32,6 +32,8 @@ export async function loadAudiencePool(orgId: string): Promise<PoolPerson[]> {
     departmentsBy.set(row.profile_id, list);
   }
   const supervisorIds = new Set((supervisors ?? []).map((row) => row.supervisor_id as string));
+  const { data: managerRows } = await admin.from("department_managers").select("profile_id");
+  const managerIds = new Set((managerRows ?? []).map((row) => row.profile_id as string));
   return (profiles ?? []).map((row) => ({
     id: row.id,
     full_name: row.full_name,
@@ -42,6 +44,7 @@ export async function loadAudiencePool(orgId: string): Promise<PoolPerson[]> {
     avatar: row.avatar,
     department_ids: departmentsBy.get(row.id) ?? [],
     is_supervisor: supervisorIds.has(row.id),
+    is_manager: managerIds.has(row.id),
   }));
 }
 
@@ -61,13 +64,10 @@ export async function getPostingRights(me: Profile): Promise<PostingRights> {
   }
   const admin = createAdminClient();
   const [{ data: managed }, { data: supervised }] = await Promise.all([
-    admin
-      .from("departments")
-      .select("id")
-      .eq("manager_id", me.id),
+    admin.from("department_managers").select("department_id").eq("profile_id", me.id),
     admin.from("member_supervisors").select("member_id").eq("supervisor_id", me.id),
   ]);
-  const departmentIds = (managed ?? []).map((row) => row.id as string);
+  const departmentIds = (managed ?? []).map((row) => row.department_id as string);
   const { data: members } = departmentIds.length
     ? await admin.from("profile_departments").select("profile_id").in("department_id", departmentIds)
     : { data: [] as { profile_id: string }[] };

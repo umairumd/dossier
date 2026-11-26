@@ -1,3 +1,4 @@
+import { managesTeam } from "@/lib/helpers/access";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import {
@@ -47,9 +48,9 @@ export default async function AttendancePage({
   ]);
 
   const isOwnerOrAdmin = profile?.role === "owner" || profile?.role === "admin";
-  const isManager = profile?.role === "manager";
+  const isManager = Boolean(profile && managesTeam(profile));
   const isSupervisor = Boolean(profile?.is_supervisor);
-  const isMember = profile?.role === "member" && !isSupervisor;
+  const isMember = profile?.role === "member" && !isManager && !isSupervisor;
 
   if (
     !profile ||

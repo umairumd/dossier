@@ -1,3 +1,4 @@
+import { managesTeam } from "@/lib/helpers/access";
 import { getCurrentProfileWithDepartment } from "@/lib/supabase/queries/profile";
 import {
   getTeamRoster,
@@ -62,7 +63,7 @@ export default async function TeamMembersPage() {
   const profile = await getCurrentProfileWithDepartment();
 
   const [deptMembers, supervisedMembers, insights, settings] = await Promise.all([
-    profile?.role === "manager" ? getTeamRoster() : Promise.resolve([]),
+    profile && managesTeam(profile) ? getTeamRoster() : Promise.resolve([]),
     profile?.is_supervisor ? getSupervisedMembers() : Promise.resolve([]),
     getTeamInsights().catch(() => null),
     getOrganizationSettings(),
@@ -81,24 +82,19 @@ export default async function TeamMembersPage() {
     ]),
   );
 
+  // Managers of the departments shown, so their cards carry the M tag.
   const managerIds = new Set<string>();
-
-  if (profile && profile.department_ids.length > 0) {
+  if (profile && profile.managed_department_ids.length > 0) {
     const supabase = await createClient();
-    const { data: departments } = await supabase
-      .from("departments")
-      .select("id, manager_id")
-      .in("id", profile.department_ids);
-
-    for (const department of departments ?? []) {
-      if (department.manager_id) {
-        managerIds.add(department.manager_id);
-      }
-    }
+    const { data: managers } = await supabase
+      .from("department_managers")
+      .select("profile_id")
+      .in("department_id", profile.managed_department_ids);
+    for (const row of managers ?? []) managerIds.add(row.profile_id);
   }
 
   const isDeptManager =
-    profile?.role === "manager" && deptMembers.length > 0;
+    Boolean(profile && managesTeam(profile)) && deptMembers.length > 0;
   const deptMemberIds = new Set(deptMembers.map((member) => member.id));
   const exclusiveSupervisees = supervisedMembers.filter(
     (member) => !deptMemberIds.has(member.id),
@@ -109,7 +105,7 @@ export default async function TeamMembersPage() {
   ]).size;
 
   const section1Label = isDeptManager
-    ? profile?.department_names.join(", ") || "Your team"
+    ? profile?.managed_department_names.join(", ") || "Your team"
     : "Reporting to you";
   const section1Members = isDeptManager ? deptMembers : supervisedMembers;
 

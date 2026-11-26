@@ -12,6 +12,7 @@ export function pickerPeople(people: HandbookPoolPerson[]): PickerPerson[] {
     is_remote: person.is_remote,
     department_ids: person.department_ids,
     is_supervisor: person.is_supervisor,
+    is_manager: person.is_manager,
   }));
 }
 

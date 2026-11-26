@@ -22,14 +22,14 @@ export async function loadPeople() {
     .map((department) => ({
       id: department.id,
       name: department.name,
-      manager_id: department.manager_id,
+      manager_ids: department.managers.map((m) => m.id),
       manager_name: department.manager_name,
       template_id: department.template_id,
     }));
 
   const { roots, unsupervised } = buildOrgTree(
     employees,
-    allDepartments.map((d) => ({ id: d.id, manager_id: d.manager_id ?? null })),
+    allDepartments.map((d) => ({ id: d.id, manager_ids: d.managers.map((m) => m.id) })),
   );
 
   const current = employees.filter((employee) => employee.status !== "archived").length;

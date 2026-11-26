@@ -1,4 +1,5 @@
 import { PageTabs, type PageTab } from "@/components/shared/page-tabs";
+import { hasTeam, isLeader } from "@/lib/helpers/access";
 import { PageHeader } from "@/components/shared/page-header";
 import { hasOwnReports } from "@/lib/supabase/queries/reports";
 import type { Profile } from "@/types/profile";
@@ -8,18 +9,7 @@ import type { Profile } from "@/types/profile";
  * shows one entry per section; the section's layout draws the title and
  * these tabs once, and each tab fills in below.
  */
-export function hasTeam(profile: Profile): boolean {
-  return (
-    profile.role === "owner" ||
-    profile.role === "admin" ||
-    profile.role === "manager" ||
-    Boolean(profile.is_supervisor)
-  );
-}
-
-export function isAdmin(profile: Profile): boolean {
-  return profile.role === "owner" || profile.role === "admin";
-}
+const isAdmin = (profile: Profile) => isLeader(profile.role);
 
 export async function reportsTabs(profile: Profile): Promise<PageTab[]> {
   const tabs: PageTab[] = [];

@@ -40,6 +40,7 @@ export default async function AnnouncementsPage() {
         is_remote: person.is_remote,
         department_ids: person.department_ids,
         is_supervisor: person.is_supervisor,
+        is_manager: person.is_manager,
       }));
     const designations = [
       ...new Map(

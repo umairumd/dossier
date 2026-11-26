@@ -102,6 +102,7 @@ function audienceSelf(me: Profile) {
     is_remote: me.is_remote,
     department_ids: me.department_ids,
     is_supervisor: me.is_supervisor,
+    is_manager: me.managed_department_ids.length > 0,
   };
 }
 

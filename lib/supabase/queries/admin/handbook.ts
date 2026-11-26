@@ -60,6 +60,8 @@ export const getHandbookPeoplePool = cache(
       departmentsByProfile.set(row.profile_id, list);
     }
     const supervisorIds = new Set((supervisors ?? []).map((row) => row.supervisor_id));
+    const { data: managerRows } = await supabase.from("department_managers").select("profile_id");
+    const managerIds = new Set((managerRows ?? []).map((row) => row.profile_id));
 
     return (profiles ?? []).map((row) => ({
       id: row.id,
@@ -71,6 +73,7 @@ export const getHandbookPeoplePool = cache(
       avatar: row.avatar,
       department_ids: departmentsByProfile.get(row.id) ?? [],
       is_supervisor: supervisorIds.has(row.id),
+      is_manager: managerIds.has(row.id),
     }));
   },
 );

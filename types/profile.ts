@@ -1,4 +1,9 @@
-export type UserRole = "owner" | "admin" | "manager" | "member";
+/**
+ * Three roles. "Manager" is not one: it is a member who manages a
+ * department (department_managers) — see managesTeam / hasTeam in
+ * lib/helpers/access.ts.
+ */
+export type UserRole = "owner" | "admin" | "member";
 
 export interface Profile {
   id: string;
@@ -6,6 +11,8 @@ export interface Profile {
   role: UserRole;
   organization_id: string | null;
   department_ids: string[];
+  /** Departments this person manages (department_managers). */
+  managed_department_ids: string[];
   supervisor_ids: string[];
   is_supervisor: boolean;
   is_active: boolean;

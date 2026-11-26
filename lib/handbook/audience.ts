@@ -18,6 +18,8 @@ export interface AudiencePerson {
   is_remote: boolean;
   department_ids: string[];
   is_supervisor: boolean;
+  /** Manages at least one department ("Managers" audience). */
+  is_manager: boolean;
 }
 
 export function normaliseDesignation(value: string | null | undefined): string {
@@ -62,7 +64,11 @@ export function matchesHandbookAudience(
 function ruleMatches(person: AudiencePerson, rule: HandbookAudience, designation: string): boolean {
   switch (rule.kind) {
     case "role":
-      return rule.value === person.role || (rule.value === "supervisor" && person.is_supervisor);
+      return (
+        rule.value === person.role ||
+        (rule.value === "manager" && person.is_manager) ||
+        (rule.value === "supervisor" && person.is_supervisor)
+      );
     case "department":
       return rule.value != null && person.department_ids.includes(rule.value);
     case "designation":

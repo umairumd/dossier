@@ -20,7 +20,8 @@ export interface OrgMemberReport extends TeamMemberReport {
 export interface OrgDepartment {
   id: string;
   name: string;
-  managerId: string | null;
+  /** Who manages it: their rows carry the M tag. */
+  managerIds: string[];
 }
 
 export const getOrgRosterSize = cache(async (): Promise<number> => {
@@ -67,7 +68,7 @@ export const getOrgReportsForDate = cache(
         .eq("report_date", date),
       adminClient
         .from("departments")
-        .select("id, name, manager_id")
+        .select("id, name, department_managers(profile_id)")
         .is("archived_at", null)
         .order("name", { ascending: true }),
       adminClient
@@ -99,7 +100,7 @@ export const getOrgReportsForDate = cache(
       (department) => ({
         id: department.id,
         name: department.name,
-        managerId: department.manager_id,
+        managerIds: ((department.department_managers ?? []) as { profile_id: string }[]).map((row) => row.profile_id),
       }),
     );
     const activeDepartmentIds = new Set(activeDepartments.map((department) => department.id));

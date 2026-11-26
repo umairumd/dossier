@@ -2,9 +2,10 @@ export interface DepartmentListItem {
   id: string;
   name: string;
   organization_id: string | null;
-  manager_id: string | null;
+  /** Who manages it: any number, by name. */
+  managers: { id: string; full_name: string; avatar: unknown | null }[];
+  /** The managers' names joined with ", " (search, hints). Null when nobody does. */
   manager_name: string | null;
-  manager_avatar: unknown | null;
   employee_count: number;
   /** Active members, by name, for the faces on the department card. */
   members?: { id: string; name: string; avatar: unknown | null }[];
@@ -21,7 +22,7 @@ export interface ManagerCandidate {
 export interface DepartmentOption {
   id: string;
   name: string;
-  manager_id?: string | null;
+  manager_ids?: string[];
   manager_name?: string | null;
   template_id?: string | null;
 }

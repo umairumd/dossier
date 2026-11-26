@@ -23,7 +23,7 @@ const NO_RESULTS: SearchResults = { people: [], applicants: [], tasks: [], handb
 
 type QuickAction = { label: string; href: string; icon: ReactNode };
 
-function actionsFor(sections: NavSection[], role: string): QuickAction[] {
+function actionsFor(sections: NavSection[], canPost: boolean): QuickAction[] {
   const hrefs = new Set(sections.flatMap((section) => section.items.map((item) => item.href)));
   const actions: QuickAction[] = [];
   if (hrefs.has("/reports")) {
@@ -32,7 +32,7 @@ function actionsFor(sections: NavSection[], role: string): QuickAction[] {
   if (hrefs.has("/tasks")) {
     actions.push({ label: "New task", href: "/tasks?new=1", icon: <Plus className="size-4" /> });
   }
-  if (hrefs.has("/announcements") && (role === "owner" || role === "admin" || role === "manager")) {
+  if (hrefs.has("/announcements") && canPost) {
     actions.push({ label: "New announcement", href: "/announcements?new=1", icon: <Megaphone className="size-4" /> });
   }
   return actions;
@@ -47,7 +47,8 @@ function matches(label: string, query: string): boolean {
  * Pages and quick actions are filtered here; everything else comes from
  * the server after a short pause in typing, already role-checked.
  */
-export function CommandPalette({ sections, role }: { sections: NavSection[]; role: string }) {
+/** canPost: may write announcements (owners, admins, department managers). */
+export function CommandPalette({ sections, canPost }: { sections: NavSection[]; canPost: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -118,7 +119,7 @@ export function CommandPalette({ sections, role }: { sections: NavSection[]; rol
 
   const trimmed = query.trim();
   const pages = sections.flatMap((section) => section.items).filter((item) => !trimmed || matches(item.label, trimmed));
-  const actions = actionsFor(sections, role).filter((action) => !trimmed || matches(action.label, trimmed));
+  const actions = actionsFor(sections, canPost).filter((action) => !trimmed || matches(action.label, trimmed));
   const hits = results.people.length + results.applicants.length + results.tasks.length + results.handbook.length;
   const nothing = !searching && pages.length === 0 && actions.length === 0 && hits === 0;
 

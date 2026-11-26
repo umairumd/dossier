@@ -103,7 +103,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
     await Promise.all([
       admin.from("notice_rules").select("rule, enabled, threshold").eq("organization_id", orgId),
       admin.from("notice_rule_dismissals").select("key").eq("profile_id", me.id),
-      admin.from("departments").select("id").eq("manager_id", me.id),
+      admin.from("department_managers").select("department_id").eq("profile_id", me.id),
       admin.from("member_supervisors").select("member_id").eq("supervisor_id", me.id),
     ]);
   const rules = resolveNoticeRules(ruleRows ?? []);
@@ -113,7 +113,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
 
   // The team a manager or supervisor looks after (not owners and admins:
   // they get organisation-wide summaries instead).
-  const managedIds = (managed ?? []).map((row) => row.id as string);
+  const managedIds = (managed ?? []).map((row) => row.department_id as string);
   const { data: managedMembers } = managedIds.length
     ? await admin.from("profile_departments").select("profile_id").in("department_id", managedIds)
     : { data: [] as { profile_id: string }[] };
@@ -405,6 +405,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
         is_remote: me.is_remote,
         department_ids: me.department_ids,
         is_supervisor: me.is_supervisor,
+        is_manager: me.managed_department_ids.length > 0,
       };
       for (const doc of docs) {
         if ((acked.get(doc.id) ?? 0) >= doc.version) continue;

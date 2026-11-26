@@ -80,7 +80,7 @@ export interface RosterSection {
   title?: ReactNode;
   aside?: ReactNode;
   members: TeamMemberReport[];
-  managerId?: string;
+  managerIds?: string[];
   emptyMessage?: string;
 }
 
@@ -173,7 +173,7 @@ export function ReportRoster({
                     addon={
                       <>
                         <PersonTags
-                          manager={section.managerId === member.employeeId}
+                          manager={section.managerIds?.includes(member.employeeId) ?? false}
                           remote={member.isRemote}
                           partTime={member.employment_type === "part_time"}
                         />

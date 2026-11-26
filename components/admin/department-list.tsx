@@ -184,16 +184,22 @@ export function DepartmentList({
                 </div>
 
                 <div className="mt-auto flex items-center gap-2 border-t border-line pt-3 text-[13px]">
-                  {department.manager_name ? (
+                  {department.managers.length > 0 ? (
                     <>
-                      <MemberAvatar
-                        userId={department.manager_id ?? undefined}
-                        name={department.manager_name}
-                        avatar={department.manager_avatar}
-                        size="xs"
-                      />
+                      <span className="flex shrink-0">
+                        {department.managers.map((manager) => (
+                          <MemberAvatar
+                            key={manager.id}
+                            userId={manager.id}
+                            name={manager.full_name}
+                            avatar={manager.avatar}
+                            size="xs"
+                            className="-ml-1 first:ml-0"
+                          />
+                        ))}
+                      </span>
                       <span className="truncate">{department.manager_name}</span>
-                      <span className="text-muted-foreground">· Manager</span>
+                      <span className="shrink-0 text-muted-foreground">· {department.managers.length === 1 ? "Manager" : "Managers"}</span>
                     </>
                   ) : (
                     <span className="text-muted-foreground">No manager</span>

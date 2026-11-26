@@ -14,7 +14,7 @@ export interface OrgNode {
 
 export interface DepartmentInfo {
   id: string;
-  manager_id: string | null;
+  manager_ids: string[];
 }
 
 export function buildOrgTree(
@@ -27,11 +27,9 @@ export function buildOrgTree(
   const active = employees.filter((e) => e.status === "active");
   const activeIds = new Set(active.map((e) => e.id));
 
-  const deptManagerMap = new Map<string, string>();
+  const deptManagerMap = new Map<string, string[]>();
   for (const dept of departments ?? []) {
-    if (dept.manager_id) {
-      deptManagerMap.set(dept.id, dept.manager_id);
-    }
+    if (dept.manager_ids.length) deptManagerMap.set(dept.id, dept.manager_ids);
   }
 
   // map each supervisor to their direct reports
@@ -68,9 +66,11 @@ export function buildOrgTree(
   for (const emp of active) {
     if (hasSupervisor.has(emp.id)) continue;
 
+    // Under the department's first (alphabetically first-assigned) manager
+    // who is active and isn't themselves.
     for (const deptId of emp.department_ids) {
-      const managerId = deptManagerMap.get(deptId);
-      if (managerId && activeIds.has(managerId) && managerId !== emp.id) {
+      const managerId = (deptManagerMap.get(deptId) ?? []).find((id) => activeIds.has(id) && id !== emp.id);
+      if (managerId) {
         addReport(managerId, emp.id);
         hasSupervisor.add(emp.id);
         break;

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Clock, FileStack, Pencil, UserCheck } from "lucide-react";
+import { Building2, Clock, FileStack, Pencil, ShieldCheck, UserCheck } from "lucide-react";
 import { AssignDepartmentsDialog } from "@/components/admin/assign-departments-dialog";
+import { AssignManagedDepartmentsDialog } from "@/components/admin/assign-managed-departments-dialog";
 import { AssignShiftDialog } from "@/components/admin/assign-shift-dialog";
 import { AssignSupervisorsDialog } from "@/components/admin/assign-supervisors-dialog";
 import { AssignTemplateDialog } from "@/components/admin/assign-template-dialog";
@@ -71,8 +72,15 @@ export function AssignmentsCard(
 
   const [assignDeptOpen, setAssignDeptOpen] = useState(false);
   const [assignSupervisorsOpen, setAssignSupervisorsOpen] = useState(false);
+  const [assignManagedOpen, setAssignManagedOpen] = useState(false);
   const [assignTemplateOpen, setAssignTemplateOpen] = useState(false);
   const [assignShiftOpen, setAssignShiftOpen] = useState(false);
+
+  const managedNames = editable
+    ? editable.departments
+        .filter((department) => editable.employee.managed_department_ids.includes(department.id))
+        .map((department) => department.name)
+    : [];
 
   const supervisorNames = editable
     ? editable.candidates
@@ -121,6 +129,33 @@ export function AssignmentsCard(
             </div>
             {editable && <EditButton onClick={() => setAssignDeptOpen(true)} />}
           </div>
+
+          {editable && editable.employee.role === "member" && (
+            <>
+              <Separator />
+
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <p className="field-label flex items-center gap-1.5">
+                    <ShieldCheck className="size-3.5" />
+                    Manages
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {managedNames.length > 0 ? (
+                      managedNames.map((name) => (
+                        <span key={name} className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+                          {name}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-sm text-muted-foreground">Not a manager</span>
+                    )}
+                  </div>
+                </div>
+                <EditButton onClick={() => setAssignManagedOpen(true)} />
+              </div>
+            </>
+          )}
 
           {editable && (
             <>
@@ -213,6 +248,12 @@ export function AssignmentsCard(
             departments={editable.departments}
             open={assignDeptOpen}
             onOpenChange={setAssignDeptOpen}
+          />
+          <AssignManagedDepartmentsDialog
+            employee={editable.employee}
+            departments={editable.departments}
+            open={assignManagedOpen}
+            onOpenChange={setAssignManagedOpen}
           />
           <AssignSupervisorsDialog
             employee={editable.employee}

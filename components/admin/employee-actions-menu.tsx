@@ -105,7 +105,7 @@ export function EmployeeActionsMenu({
   const showAssignments =
     !hideAssignments &&
     !isArchived &&
-    ["manager", "member", "admin"].includes(employee.role);
+    employee.role !== "owner";
 
   const dialogConfigs: Record<DialogAction, DialogConfig> = {
     delete: {

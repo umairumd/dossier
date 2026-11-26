@@ -104,18 +104,19 @@ function Branch({
 
 function DepartmentBranch({
   name,
-  manager,
+  managers,
   members,
 }: {
   name: string;
-  manager: EmployeeListItem | null;
+  managers: EmployeeListItem[];
   members: EmployeeListItem[];
 }) {
-  // Nest people under a supervisor who is in the same branch (and isn't the
+  // Nest people under a supervisor who is in the same branch (and isn't a
   // manager, who already heads it).
   const inBranch = new Set(members.map((member) => member.id));
+  const managerIds = new Set(managers.map((manager) => manager.id));
   const parentOf = (member: EmployeeListItem) =>
-    member.supervisor_ids.find((id) => inBranch.has(id) && id !== member.id && id !== manager?.id) ?? null;
+    member.supervisor_ids.find((id) => inBranch.has(id) && id !== member.id && !managerIds.has(id)) ?? null;
   const childrenOf = new Map<string, EmployeeListItem[]>();
   const top: EmployeeListItem[] = [];
   for (const member of [...members].sort(byName)) {
@@ -134,12 +135,14 @@ function DepartmentBranch({
       <span className="self-center rounded-full bg-fill-subtle px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground ring-1 ring-inset ring-edge">
         {name}
       </span>
-      {manager ? (
-        // The manager heads the branch: first, with a brighter outline and
+      {managers.length > 0 ? (
+        // The managers head the branch: first, with a brighter outline and
         // "Manager" read out to screen readers.
-        <div aria-label={`Manager: ${manager.full_name}`}>
-          <PersonCard person={manager} tone="manager" />
-        </div>
+        managers.map((manager) => (
+          <div key={manager.id} aria-label={`Manager: ${manager.full_name}`}>
+            <PersonCard person={manager} tone="manager" />
+          </div>
+        ))
       ) : (
         <div className="rounded-xl px-3 py-2 text-[13px] text-muted-foreground ring-1 ring-edge ring-inset [border-style:dashed]">
           No manager yet
@@ -176,18 +179,19 @@ export function OrgChart({
 
   const branches = departments
     .map((dept) => {
-      const manager = dept.manager_id ? (byId.get(dept.manager_id) ?? null) : null;
+      const managers = (dept.manager_ids ?? []).map((id) => byId.get(id)).filter((e): e is EmployeeListItem => Boolean(e)).sort(byName);
+      const managerIds = new Set(managers.map((m) => m.id));
       // Leadership sits on top, so leaders only appear in a branch as its
-      // manager.
+      // managers.
       const members = active.filter(
-        (e) => e.department_ids.includes(dept.id) && !leadershipIds.has(e.id) && e.id !== manager?.id,
+        (e) => e.department_ids.includes(dept.id) && !leadershipIds.has(e.id) && !managerIds.has(e.id),
       );
-      return { id: dept.id, name: dept.name, manager, members };
+      return { id: dept.id, name: dept.name, managers, members };
     })
-    .filter((branch) => branch.members.length > 0 || branch.manager)
+    .filter((branch) => branch.members.length > 0 || branch.managers.length > 0)
     .sort((a, b) => b.members.length - a.members.length || a.name.localeCompare(b.name));
 
-  const placed = new Set(branches.flatMap((b) => [...b.members.map((m) => m.id), b.manager?.id ?? ""]));
+  const placed = new Set(branches.flatMap((b) => [...b.members.map((m) => m.id), ...b.managers.map((m) => m.id)]));
   const unassigned = active
     .filter((e) => !leadershipIds.has(e.id) && !placed.has(e.id) && e.department_ids.length === 0)
     .sort(byName);
@@ -227,7 +231,7 @@ export function OrgChart({
                     "lg:after:absolute lg:after:top-0 lg:after:left-1/2 lg:after:h-6 lg:after:w-px lg:after:bg-line",
                   )}
                 >
-                  <DepartmentBranch name={branch.name} manager={branch.manager} members={branch.members} />
+                  <DepartmentBranch name={branch.name} managers={branch.managers} members={branch.members} />
                 </div>
               ))}
             </div>

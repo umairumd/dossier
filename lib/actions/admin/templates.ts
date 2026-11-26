@@ -1,5 +1,6 @@
 "use server";
 
+import { isLeader, managesTeam } from "@/lib/helpers/access";
 import { revalidatePath } from "next/cache";
 import { requireAdminUser } from "@/lib/supabase/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -85,11 +86,11 @@ export async function createTemplate(input: {
     return { success: false, error: "Profile not found." };
   }
 
-  if (!["owner", "admin", "manager"].includes(profile.role)) {
+  if (!isLeader(profile.role) && !managesTeam(profile)) {
     return { success: false, error: "Insufficient permissions." };
   }
 
-  if (input.isDefault && profile.role === "manager") {
+  if (input.isDefault && !isLeader(profile.role)) {
     return {
       success: false,
       error: "Only owners can set the default template.",
@@ -490,19 +491,12 @@ export async function assignDepartmentTemplate(input: {
     return { success: false, error: "Profile not found." };
   }
 
-  if (!["owner", "admin"].includes(profile.role)) {
-    if (profile.role === "manager") {
-      const adminClient = createAdminClient();
-      const { data: dept } = await adminClient
-        .from("departments")
-        .select("manager_id")
-        .eq("id", input.departmentId)
-        .single();
-
-      if (dept?.manager_id !== user.id) {
+  if (!isLeader(profile.role)) {
+    if (managesTeam(profile)) {
+      if (!profile.managed_department_ids.includes(input.departmentId)) {
         return {
           success: false,
-          error: "You can only assign templates to your own department.",
+          error: "You can only assign templates to a department you manage.",
         };
       }
     } else {
@@ -579,15 +573,9 @@ export async function assignProfileTemplate(input: {
     return { success: false, error: "Profile not found." };
   }
 
-  if (!["owner", "admin"].includes(profile.role)) {
-    if (profile.role === "manager") {
-      const departmentIds = profile.department_ids ?? [];
-      if (departmentIds.length === 0) {
-        return {
-          success: false,
-          error: "You can only assign templates to members of your department.",
-        };
-      }
+  if (!isLeader(profile.role)) {
+    if (managesTeam(profile)) {
+      const departmentIds = profile.managed_department_ids;
 
       const { data: membership } = await supabase
         .from("profile_departments")

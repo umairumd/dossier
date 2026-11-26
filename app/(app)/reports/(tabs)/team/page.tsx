@@ -1,3 +1,4 @@
+import { managesTeam } from "@/lib/helpers/access";
 import { getCurrentProfileWithDepartment } from "@/lib/supabase/queries/profile";
 import {
   getTeamReportsForDate,
@@ -69,7 +70,7 @@ export default async function TeamReportsPage({
   const date = isValidDateString(dateParam) ? dateParam : today;
 
   const deptP: Promise<TeamMemberReport[]> =
-    profile?.role === "manager"
+    profile && managesTeam(profile)
       ? getTeamReportsForDate(date)
       : Promise.resolve([]);
   const supervisedP = profile?.is_supervisor
@@ -107,14 +108,14 @@ export default async function TeamReportsPage({
     (settings.workingDays.length > 0 &&
       !isWorkingDay(date, settings.workingDays));
 
-  const isDeptManager = profile?.role === "manager" && deptMembers.length > 0;
+  const isDeptManager = Boolean(profile && managesTeam(profile)) && deptMembers.length > 0;
   const deptMemberIds = new Set(deptMembers.map((member) => member.employeeId));
   const exclusiveSupervisees = superviseeReports.filter(
     (member) => !deptMemberIds.has(member.employeeId),
   );
 
   const section1Label = isDeptManager
-    ? profile?.department_names.join(", ") || "Your team"
+    ? profile?.managed_department_names.join(", ") || "Your team"
     : "Reporting to you";
   const section1Members = isDeptManager ? deptMembers : superviseeReports;
   const groups = [
