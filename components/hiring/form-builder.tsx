@@ -1,7 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/shared/empty-state";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HoverCard } from "radix-ui";
@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { publishForm, saveDraftForm, updateOpening } from "@/lib/actions/admin/hiring";
@@ -58,6 +59,21 @@ export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; s
   const router = useRouter();
   const [questions, setQuestions] = useState<Question[]>(opening.draftQuestions);
   const [selectedId, setSelectedId] = useState<string | null>(opening.draftQuestions[0]?.id ?? null);
+  // Below lg the editor has no column of its own: it opens as a sheet from
+  // the bottom when a question is tapped.
+  const [phone, setPhone] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const apply = () => setPhone(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+  const pick = (id: string) => {
+    setSelectedId(id);
+    setEditorOpen(true);
+  };
   const [dirty, setDirty] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -107,12 +123,12 @@ export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; s
     const id = questionIdFor(`${label} ${questions.length + 1}`, [...sharedIds, ...questions.map((question) => question.id)]);
     const question: Question = { id, label, type, required: false, role: "detail", ...(hasOptions(type) ? { options: ["Option 1", "Option 2"] } : {}) };
     update([...questions, question]);
-    setSelectedId(id);
+    pick(id);
   }
 
   function addStandard(id: StandardField) {
     update([...questions, standardQuestion(id)]);
-    setSelectedId(id);
+    pick(id);
   }
 
   function duplicate(question: Question) {
@@ -120,7 +136,7 @@ export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; s
     const copy: Question = { ...question, id, role: question.role === "standard" ? "detail" : question.role, label: `${question.label} (copy)` };
     const index = questions.findIndex((item) => item.id === question.id);
     update([...questions.slice(0, index + 1), copy, ...questions.slice(index + 1)]);
-    setSelectedId(id);
+    pick(id);
   }
 
   function remove(id: string) {
@@ -129,6 +145,7 @@ export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; s
     const next = questions.filter((question) => question.id !== id).map((question) => (question.showIf?.questionId === id ? { ...question, showIf: undefined } : question));
     update(next);
     setSelectedId(next[Math.min(index, next.length - 1)]?.id ?? null);
+    setEditorOpen(false);
   }
 
   function save(then?: () => void) {
@@ -153,6 +170,17 @@ export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; s
       router.refresh();
     });
   }
+
+  const editor = selected ? (
+    <QuestionEditor
+      key={selected.id}
+      question={selected}
+      earlier={[...before, ...questions.slice(0, questions.findIndex((question) => question.id === selected.id))]}
+      onChange={(change) => patch(selected.id, change)}
+      onRemove={REQUIRED_STANDARD.includes(selected.id as StandardField) ? null : () => remove(selected.id)}
+      onDuplicate={isStandardField(selected.id) ? null : () => duplicate(selected)}
+    />
+  ) : null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -212,7 +240,7 @@ export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; s
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedId(question.id)}
+                        onClick={() => pick(question.id)}
                         className={cn("flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left outline-none focus-visible:underline", question.hidden && "opacity-50")}
                       >
                         <span className={cn("w-full truncate text-sm", section ? "font-semibold" : "font-medium")}>
@@ -289,22 +317,27 @@ export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; s
             </div>
           </div>
 
-          <aside className="flex min-w-0 flex-col lg:sticky lg:top-4 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin] [&>*]:shrink-0">
-            {selected ? (
-              <QuestionEditor
-                key={selected.id}
-                question={selected}
-                earlier={[...before, ...questions.slice(0, questions.findIndex((question) => question.id === selected.id))]}
-                onChange={(change) => patch(selected.id, change)}
-                onRemove={REQUIRED_STANDARD.includes(selected.id as StandardField) ? null : () => remove(selected.id)}
-                onDuplicate={isStandardField(selected.id) ? null : () => duplicate(selected)}
-              />
-            ) : (
-              <Card>
-                <CardContent className="py-8 text-center text-sm text-muted-foreground">Choose a question to edit it.</CardContent>
-              </Card>
-            )}
-          </aside>
+          {phone ? (
+            <Sheet open={editorOpen && selected !== null} onOpenChange={setEditorOpen}>
+              <SheetContent side="bottom" className="max-h-[85svh] overflow-y-auto rounded-t-2xl p-4 pt-3">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Edit question</SheetTitle>
+                  <SheetDescription>Wording, type, options and visibility of the chosen question.</SheetDescription>
+                </SheetHeader>
+                {selected ? editor : null}
+              </SheetContent>
+            </Sheet>
+          ) : (
+            <aside className="flex min-w-0 flex-col lg:sticky lg:top-4 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:thin] [&>*]:shrink-0">
+              {selected ? (
+                editor
+              ) : (
+                <Card>
+                  <CardContent className="py-8 text-center text-sm text-muted-foreground">Choose a question to edit it.</CardContent>
+                </Card>
+              )}
+            </aside>
+          )}
         </div>
       </div>
     </div>

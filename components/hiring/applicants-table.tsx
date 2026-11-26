@@ -607,7 +607,46 @@ export function ApplicantsTable({
           glanceQuestions={glanceQuestions}
         />
       ) : (
-      <div className="surface-card overflow-x-auto rounded-xl bg-card">
+      <>
+      {/* Phone: one card per applicant (name, role, stage, when), the table's
+          columns are for wide screens. The same selection, star, stage and
+          menu as the table. */}
+      <ul className="surface-card divide-y divide-line rounded-xl bg-card md:hidden">
+        {shown.map((row) => (
+          <li key={row.id} className={cn("group relative flex items-start gap-3 px-3 py-3", selected.has(row.id) && "bg-fill-subtle", row.archived && "text-muted-foreground")}>
+            <Checkbox className="relative z-10 mt-1" checked={selected.has(row.id)} onCheckedChange={(checked) => toggle(row.id, checked === true)} aria-label={`Select ${row.fullName}`} />
+            <ApplicantAvatar name={row.fullName} size={32} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="flex min-w-0 items-center gap-1.5">
+                {!row.opened && <span className="size-1.5 shrink-0 rounded-full bg-info" aria-label="Not opened yet" />}
+                <Link href={`/hiring/applicants/${row.id}`} onClick={() => patchRows([row.id], { opened: true })} className="truncate font-medium outline-none after:absolute after:inset-0 focus-visible:underline">
+                  {row.fullName}
+                </Link>
+                {row.repeats > 0 && <RepeatBadge row={row} />}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {[row.appliedRole ?? row.openingTitle, row.city].filter(Boolean).join(" · ")}
+              </span>
+              <span className="relative z-10 flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-muted-foreground">
+                <StageSelect
+                  applicationId={row.id}
+                  stage={row.stage}
+                  onChanged={(next) => patchRows([row.id], { stage: next })}
+                  className="-ml-2 h-7 w-auto max-w-full min-w-0 gap-1.5 border-transparent bg-transparent px-2 hover:bg-fill-hover dark:bg-transparent"
+                />
+                <span title={format(new Date(row.submittedAt), "d MMM yyyy, HH:mm")}>{appliedAgo(row.submittedAt)}</span>
+                {row.aiScore !== null && <span>AI <AiScore score={row.aiScore} /></span>}
+              </span>
+            </div>
+            <span className="relative z-10 -mr-1 flex shrink-0 items-center">
+              <StarButton key={`${row.id}-${row.starred}-m`} applicationId={row.id} starred={row.starred} onChange={(starred) => patchRows([row.id], { starred })} />
+              <RowMenu row={row} onQuick={() => setQuick(row.id)} onArchive={() => archive([row.id], !row.archived)} onDelete={() => setConfirmDelete([row.id])} disabled={pending} />
+            </span>
+          </li>
+        ))}
+        {shown.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted-foreground">{loading ? "Loading…" : "No applicants match these filters."}</li>}
+      </ul>
+      <div className="surface-card overflow-x-auto rounded-xl bg-card max-md:hidden">
         <table className="w-full table-fixed border-collapse text-sm" style={{ minWidth }}>
           <colgroup>
             <col style={{ width: `${edgeShare}%` }} />
@@ -759,6 +798,7 @@ export function ApplicantsTable({
         </table>
         {shown.length === 0 && <p className="px-4 py-10 text-center text-sm text-muted-foreground">{loading ? "Loading…" : "No applicants match these filters."}</p>}
       </div>
+      </>
       )}
       <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
         Showing {shown.length.toLocaleString("en-US")}

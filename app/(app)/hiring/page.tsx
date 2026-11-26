@@ -28,7 +28,8 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
         title="Hiring"
         description="Only owners and admins can see this."
         action={
-          <div className="flex gap-2">
+          // Phone: the two links share a row and the primary button gets its own.
+          <div className="flex gap-2 max-sm:flex-wrap max-sm:*:flex-1 max-sm:[&>*:last-child]:basis-full">
             <Button variant="outline" asChild>
               <Link href="/hiring/shared">
                 <ListChecks data-icon="inline-start" />

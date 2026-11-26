@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
 import { DueLabel, PersonChip, PriorityMark, StepsBar } from "@/components/tasks/task-bits";
 import { prefetchTask } from "@/components/tasks/task-cache";
+import { SegmentedFilter } from "@/components/shared/segmented-filter";
 import { moveTask } from "@/lib/actions/tasks";
 import { cn } from "@/lib/utils";
 import { TASK_STATUSES, TASK_STATUS_LABELS, type TaskStatus, type TaskSummary } from "@/types/task";
@@ -100,6 +101,9 @@ export function TaskBoard({
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [over, setOver] = useState<string | null>(null);
+  // On a phone the four columns would stack into one long page, so one
+  // status shows at a time, chosen from a switcher with counts.
+  const [phoneStatus, setPhoneStatus] = useState<TaskStatus>("in_progress");
   // Optimistic moves: the card jumps at once and saves behind.
   const [moved, setMoved] = useState<Record<string, { status: TaskStatus; position: number }>>({});
   const live = tasks.map((task) => (moved[task.id] ? { ...task, ...moved[task.id] } : task));
@@ -143,14 +147,16 @@ export function TaskBoard({
       onDragLeave={() => setOver((current) => (current === key ? null : current))}
       onDrop={(event) => drop(status, event)}
       className={cn(
-        // Empty columns stay short on a phone, where columns stack.
         "flex flex-col gap-2 rounded-xl p-2 transition-colors md:min-h-24",
+        // On a phone only the chosen status is on screen.
+        status !== phoneStatus && "max-md:hidden",
         !compact && "bg-fill-subtle ring-1 ring-inset ring-edge",
         over === key && "bg-fill-hover ring-1 ring-inset ring-foreground/20",
       )}
     >
       {!compact ? (
-        <div className="flex items-center justify-between px-1.5 pt-1 pb-0.5 text-[13px] font-semibold">
+        // The switcher names the column on a phone.
+        <div className="flex items-center justify-between px-1.5 pt-1 pb-0.5 text-[13px] font-semibold max-md:hidden">
           <span>
             {TASK_STATUS_LABELS[status]}{" "}
             <span className="font-normal text-muted-foreground tabular-nums">{list.length}</span>
@@ -172,12 +178,29 @@ export function TaskBoard({
     </div>
   );
 
+  const phoneSwitcher = (
+    <SegmentedFilter
+      label="Status"
+      value={phoneStatus}
+      onChange={setPhoneStatus}
+      className="md:hidden"
+      options={TASK_STATUSES.map((status) => ({
+        value: status,
+        label: TASK_STATUS_LABELS[status],
+        count: live.filter((task) => task.status === status).length,
+      }))}
+    />
+  );
+
   if (!byPerson) {
     return (
-      <div className="grid gap-3 overflow-x-auto md:grid-cols-4">
-        {TASK_STATUSES.map((status) =>
-          column(status, live.filter((task) => task.status === status), status),
-        )}
+      <div className="flex flex-col gap-3">
+        {phoneSwitcher}
+        <div className="grid gap-3 md:grid-cols-4">
+          {TASK_STATUSES.map((status) =>
+            column(status, live.filter((task) => task.status === status), status),
+          )}
+        </div>
       </div>
     );
   }
@@ -216,27 +239,40 @@ export function TaskBoard({
     );
   }
 
+  // Desktop: one row per person, a column per status. Phone: the chosen
+  // status only, one block per person who has a task in it.
   return (
-    <div className="surface-card overflow-x-auto rounded-xl bg-card">
-      <div className="grid min-w-[880px] grid-cols-[180px_repeat(4,minmax(0,1fr))] gap-2 border-b border-line px-3 py-2.5 text-xs font-semibold text-muted-foreground">
-        <span />
-        {TASK_STATUSES.map((status) => (
-          <span key={status} className="px-2">
-            {TASK_STATUS_LABELS[status]}
-          </span>
-        ))}
-      </div>
-      {rows.map((row) => (
-        <div
-          key={row.key}
-          className="grid min-w-[880px] grid-cols-[180px_repeat(4,minmax(0,1fr))] gap-2 border-b border-line px-3 py-2 last:border-b-0"
-        >
-          <div className="pt-2 text-[13px]">{row.label}</div>
-          {TASK_STATUSES.map((status) =>
-            column(status, row.tasks.filter((task) => task.status === status), `${row.key}:${status}`, true),
-          )}
+    <div className="flex flex-col gap-3">
+      {phoneSwitcher}
+      <div className="surface-card rounded-xl bg-card md:overflow-x-auto">
+        <div className="grid min-w-[880px] grid-cols-[180px_repeat(4,minmax(0,1fr))] gap-2 border-b border-line px-3 py-2.5 text-xs font-semibold text-muted-foreground max-md:hidden">
+          <span />
+          {TASK_STATUSES.map((status) => (
+            <span key={status} className="px-2">
+              {TASK_STATUS_LABELS[status]}
+            </span>
+          ))}
         </div>
-      ))}
+        {rows.map((row) => (
+          <div
+            key={row.key}
+            className={cn(
+              "border-b border-line px-3 py-2 last:border-b-0 md:grid md:min-w-[880px] md:grid-cols-[180px_repeat(4,minmax(0,1fr))] md:gap-2",
+              !row.tasks.some((task) => task.status === phoneStatus) && "max-md:hidden",
+            )}
+          >
+            <div className="pt-2 text-[13px]">{row.label}</div>
+            {TASK_STATUSES.map((status) =>
+              column(status, row.tasks.filter((task) => task.status === status), `${row.key}:${status}`, true),
+            )}
+          </div>
+        ))}
+        {rows.every((row) => !row.tasks.some((task) => task.status === phoneStatus)) ? (
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground md:hidden">
+            Nothing in {TASK_STATUS_LABELS[phoneStatus]}.
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
