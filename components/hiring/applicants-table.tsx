@@ -24,6 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
+import { ListToolbar } from "@/components/shared/list-toolbar";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -450,7 +451,7 @@ export function ApplicantsTable({
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <ListToolbar active={activeFilters} className="flex flex-wrap items-center gap-2">
         <div className="w-full min-w-0 sm:w-60">
           <FilterSearchInput value={search} onChange={setSearch} placeholder="Search applicants" />
         </div>
@@ -565,7 +566,7 @@ export function ApplicantsTable({
             <Download />
           </Button>
         </div>
-      </div>
+      </ListToolbar>
 
       {selected.size > 0 && (
         <div className="sticky top-16 z-20 flex flex-wrap items-center gap-2 rounded-xl bg-primary py-2 pr-2 pl-4 text-primary-foreground shadow-(--panel-shadow)">

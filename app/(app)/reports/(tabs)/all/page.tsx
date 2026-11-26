@@ -98,20 +98,18 @@ export default async function TrackReportsPage({
     .filter(Boolean)
     .join(", ")}`;
 
-  return (
-    <TabPage
-      description={description}
-      action={
-        <DateNav
-          date={date}
-          baseHref="/reports/all"
-          label={formatDate(date)}
-          timezone={settings.timezone}
-          isOffDay={isOrgOffDay}
-        />
-      }
-    >
+  const dateNav = (
+    <DateNav
+      date={date}
+      baseHref="/reports/all"
+      label={formatDate(date)}
+      timezone={settings.timezone}
+      isOffDay={isOrgOffDay}
+    />
+  );
 
+  return (
+    <TabPage description={description} action={dateNav} phoneAction={false}>
       {isOrgOffDay && (
         <p className="rounded-xl bg-fill-subtle px-4 py-3 text-sm text-muted-foreground ring-1 ring-inset ring-edge">
           {holiday
@@ -121,6 +119,7 @@ export default async function TrackReportsPage({
       )}
 
       <OrgDailyReports
+        dateNav={dateNav}
         members={members}
         departments={departments}
         deadline={getDeadlineContext(settings)}

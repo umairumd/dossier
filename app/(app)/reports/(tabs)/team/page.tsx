@@ -151,20 +151,18 @@ export default async function TeamReportsPage({
   const description =
     groups.length === 1 ? `${section1Label} · ${counts}` : counts;
 
-  return (
-    <TabPage
-      description={description}
-      action={
-        <DateNav
-          date={date}
-          baseHref="/reports/team"
-          label={formatDate(date)}
-          timezone={settings.timezone}
-          isOffDay={isOrgOffDay}
-        />
-      }
-    >
+  const dateNav = (
+    <DateNav
+      date={date}
+      baseHref="/reports/team"
+      label={formatDate(date)}
+      timezone={settings.timezone}
+      isOffDay={isOrgOffDay}
+    />
+  );
 
+  return (
+    <TabPage description={description} action={dateNav} phoneAction={false}>
       {isOrgOffDay && (
         <p className="rounded-xl bg-fill-subtle px-4 py-3 text-sm text-muted-foreground ring-1 ring-inset ring-edge">
           {holiday
@@ -174,6 +172,7 @@ export default async function TeamReportsPage({
       )}
 
       <TeamReportsView
+        dateNav={dateNav}
         groups={groups}
         deadline={deadline}
         emptyMessage={

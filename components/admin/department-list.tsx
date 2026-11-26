@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
+import { ListToolbar } from "@/components/shared/list-toolbar";
 import { SegmentedFilter, type SegmentedOption } from "@/components/shared/segmented-filter";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { DepartmentActionsMenu } from "@/components/admin/department-actions-menu";
@@ -65,7 +66,10 @@ export function DepartmentList({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ListToolbar
+        active={(query.trim() ? 1 : 0) + (statusFilter !== "active" ? 1 : 0)}
+        className="flex flex-col gap-2 sm:flex-row sm:items-center"
+      >
         <div className="min-w-0 flex-1">
           <FilterSearchInput
             value={query}
@@ -79,7 +83,7 @@ export function DepartmentList({
           onChange={setStatusFilter}
           options={options}
         />
-      </div>
+      </ListToolbar>
 
       {filtered.length === 0 ? (
         <EmptyState

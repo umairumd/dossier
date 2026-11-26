@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { PickerPopover } from "@/components/shared/picker";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
+import { ListToolbar } from "@/components/shared/list-toolbar";
 import { NewTaskDialog, type TaskComposeData } from "@/components/tasks/new-task-dialog";
 import { DueLabel, PersonChip, PriorityMark, StatusPill } from "@/components/tasks/task-bits";
 import { TaskBoard } from "@/components/tasks/task-board";
@@ -209,6 +210,9 @@ export function TasksView({
   const open = (task: TaskSummary) => setOpenTask({ id: task.id, preview: task });
   const filtering = Boolean(query.trim()) || due !== "any" || (view === "team" && personId !== "everyone");
   // People with a task on the current board, for the person filter.
+  // Named in the phone toolbar; the board picker itself is in the sheet.
+  const boardName =
+    boardId === "all" ? "All boards" : boardId === "none" ? "No board" : (boards.find((board) => board.id === boardId)?.name ?? boards[0]?.name ?? "");
   const boardPeople = [
     ...new Map(
       boardTasks.filter((task) => task.owner).map((task) => [task.owner!.id, task.owner!.name] as const),
@@ -275,6 +279,12 @@ export function TasksView({
 
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedFilter label="Whose tasks" value={view} onChange={switchView} options={scopeOptions} />
+        {/* Phone: one sticky row (board, Filters · n) and a sheet with the rest. */}
+        <ListToolbar
+          inline
+          lead={view === "team" && boards[0] ? <span className="truncate text-sm text-muted-foreground">{boardName}</span> : undefined}
+          active={(query.trim() ? 1 : 0) + (due !== "any" ? 1 : 0) + (personId !== "everyone" ? 1 : 0)}
+        >
         {view === "team" && (boards.length > 1 || leaderBoards) ? (
           <Select
             value={boardId ?? undefined}
@@ -401,6 +411,7 @@ export function TasksView({
             </PopoverContent>
           </Popover>
         </div>
+        </ListToolbar>
       </div>
 
       {view === "mine" && openForMe.length > 0 ? (

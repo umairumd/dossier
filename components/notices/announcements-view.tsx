@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { FileChips } from "@/components/shared/file-chips";
 import { RichText } from "@/components/shared/rich-text";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
+import { ListToolbar } from "@/components/shared/list-toolbar";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
 import {
   AlertDialog,
@@ -365,7 +366,10 @@ export function AnnouncementsView({
 
       {/* The same bar as every other list: search, then the segments, the count on the right. */}
       {notices.length >= FILTER_FROM || filter !== "all" || query ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <ListToolbar
+          active={(query.trim() ? 1 : 0) + (filter !== "all" ? 1 : 0)}
+          className="flex flex-wrap items-center gap-2"
+        >
           <div className="w-full sm:w-56">
             <FilterSearchInput value={query} onChange={setQuery} placeholder="Search announcements" />
           </div>
@@ -373,7 +377,7 @@ export function AnnouncementsView({
           <span className="ml-auto text-xs text-muted-foreground">
             {newIds.size > 0 ? `${newIds.size} new since your last visit` : `${filtered.length} ${filtered.length === 1 ? "post" : "posts"}`}
           </span>
-        </div>
+        </ListToolbar>
       ) : null}
 
       {notices.length === 0 ? (

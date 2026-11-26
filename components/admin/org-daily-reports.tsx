@@ -5,6 +5,7 @@ import type { ReportComment } from "@/types/report";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
+import { ListToolbar } from "@/components/shared/list-toolbar";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
 import {
   ReportRoster,
@@ -147,7 +148,10 @@ export function OrgDailyReports({
   holiday = false,
   focusDepartmentId,
   openReportId,
+  dateNav,
 }: {
+  /** The date stepper, shown in the phone toolbar (the page shows it in its intro on desktop). */
+  dateNav?: React.ReactNode;
   members: OrgMemberReport[];
   departments: OrgDepartment[];
   deadline: DeadlineContext;
@@ -323,7 +327,11 @@ export function OrgDailyReports({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ListToolbar
+        lead={dateNav}
+        active={(hasQuery ? 1 : 0) + (statusFilter !== "all" ? 1 : 0)}
+        className="flex flex-col gap-2 sm:flex-row sm:items-center"
+      >
         <div className="min-w-0 flex-1">
           <FilterSearchInput
             value={query}
@@ -337,7 +345,7 @@ export function OrgDailyReports({
           onChange={setStatusFilter}
           options={options}
         />
-      </div>
+      </ListToolbar>
 
       {members.length === 0 ? (
         <EmptyState title="No employees in the organization yet." />

@@ -582,7 +582,7 @@ Type "DELETE" to confirm:
 
 ### Lists and filters
 
-Every list page uses the same bar: `FilterSearchInput` (full width on phones, about 220px from `sm`), then one `SegmentedFilter`, then up to two `Select`s, with the count on the right. No results shows `EmptyState` with a "Clear filters" action. Inside cards, `EmptyState size="sm"` replaces any hand-written "No … yet" line.
+Every list page uses the same bar: `FilterSearchInput` (about 220px from `sm`), then one `SegmentedFilter`, then up to two `Select`s, with the count on the right. The bar is wrapped in `ListToolbar` (`components/shared/list-toolbar.tsx`): on desktop it renders the controls as they are; on phones it becomes one compact row that sticks under the top bar (an optional `lead` such as the date stepper, and a "Filters · n" button that opens the controls in a bottom sheet, `n` being the filters set away from their defaults). Pages with a date stepper pass it as `lead` and hide it from the intro row on phones (`TabPage phoneAction={false}`). No results shows `EmptyState` with a "Clear filters" action. Inside cards, `EmptyState size="sm"` replaces any hand-written "No … yet" line.
 
 ### Icons
 

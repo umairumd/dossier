@@ -17,10 +17,10 @@ import {
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   FilterSearchInput,
-  FilterToolbar,
   filterSelectTriggerClassName,
 } from "@/components/shared/filter-toolbar";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
+import { ListToolbar } from "@/components/shared/list-toolbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -223,38 +223,32 @@ export function HandbookAdminList({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
-        <div className="min-w-0 flex-1">
-          <FilterToolbar
-            search={
-              <FilterSearchInput
-                value={query}
-                onChange={setQuery}
-                placeholder="Search by title, summary or who can see it…"
-              />
-            }
-            filters={[
-              <Select
-                key="kind"
-                value={kind}
-                onValueChange={(value) => setKind(value as KindFilter)}
-              >
-                <SelectTrigger
-                  className={filterSelectTriggerClassName}
-                  aria-label="Document type"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {KIND_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>,
-            ]}
-          />
+      <ListToolbar
+        active={(query.trim() ? 1 : 0) + (kind !== "all" ? 1 : 0) + (state !== "all" ? 1 : 0)}
+        className="flex flex-col gap-2 lg:flex-row lg:items-center"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <FilterSearchInput
+              value={query}
+              onChange={setQuery}
+              placeholder="Search by title, summary or who can see it…"
+            />
+          </div>
+          <div className="w-36 shrink-0 sm:w-44">
+            <Select value={kind} onValueChange={(value) => setKind(value as KindFilter)}>
+              <SelectTrigger className={filterSelectTriggerClassName} aria-label="Document type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {KIND_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <SegmentedFilter
           label="Status"
@@ -274,7 +268,7 @@ export function HandbookAdminList({
             },
           ]}
         />
-      </div>
+      </ListToolbar>
 
       {selected.size > 0 ? (
         <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-xl bg-card px-3 py-2 shadow-(--card-shadow) ring-1 ring-edge">

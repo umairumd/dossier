@@ -178,6 +178,7 @@ export function ActivityPageClient({
   return (
     <div className="flex flex-col gap-4">
       <FilterToolbar
+        active={(category !== "all" ? 1 : 0) + (query.trim() ? 1 : 0) + (range !== "all" ? 1 : 0)}
         search={
           <FilterSearchInput
             value={query}

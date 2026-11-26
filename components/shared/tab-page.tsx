@@ -12,23 +12,26 @@ import { LoadingNote, SkeletonLine } from "@/components/shared/skeletons";
 export function TabPage({
   description,
   action,
+  phoneAction = true,
   children,
   className,
 }: {
   description?: ReactNode;
   action?: ReactNode;
+  /** false: the control is not shown on phones (a ListToolbar below carries it instead). */
+  phoneAction?: boolean;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={cn("flex flex-col gap-5", className)}>
-      {description || action ? <TabIntro description={description} action={action} /> : null}
+      {description || action ? <TabIntro description={description} action={action} phoneAction={phoneAction} /> : null}
       {children}
     </div>
   );
 }
 
-function TabIntro({ description, action }: { description?: ReactNode; action?: ReactNode }) {
+function TabIntro({ description, action, phoneAction }: { description?: ReactNode; action?: ReactNode; phoneAction: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 text-sm text-muted-foreground">
@@ -36,7 +39,10 @@ function TabIntro({ description, action }: { description?: ReactNode; action?: R
       </div>
       {/* Same phone rule as PageHeader: the control takes its own row. */}
       {action ? (
-        <div data-page-actions className="shrink-0 max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-2">
+        <div
+          data-page-actions
+          className={cn("shrink-0 max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-2", !phoneAction && "max-sm:hidden")}
+        >
           {action}
         </div>
       ) : null}

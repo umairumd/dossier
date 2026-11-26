@@ -8,6 +8,7 @@ import {
   illustrationForTeamEmpty,
 } from "@/components/shared/empty-state";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
+import { ListToolbar } from "@/components/shared/list-toolbar";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
 import {
   ReportRoster,
@@ -43,7 +44,10 @@ export function TeamReportsView({
   currentUserId,
   comments,
   isOffDay,
+  dateNav,
 }: {
+  /** The date stepper, shown in the phone toolbar (the page shows it in its intro on desktop). */
+  dateNav?: React.ReactNode;
   groups: TeamReportsGroup[];
   deadline: DeadlineContext;
   adminView?: boolean;
@@ -107,7 +111,11 @@ export function TeamReportsView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <ListToolbar
+        lead={dateNav}
+        active={(query.trim() ? 1 : 0) + (filter !== "all" ? 1 : 0)}
+        className="flex flex-col gap-2 sm:flex-row sm:items-center"
+      >
         <div className="min-w-0 flex-1">
           <FilterSearchInput
             value={query}
@@ -121,7 +129,7 @@ export function TeamReportsView({
           onChange={setFilter}
           options={options}
         />
-      </div>
+      </ListToolbar>
 
       {nothingMatches ? (
         <EmptyState size="sm" title="No one matches your filters." />

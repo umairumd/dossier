@@ -164,6 +164,9 @@ export function TaskBoard({
           {status === "done" ? <span className="text-xs font-normal text-muted-foreground">this week</span> : null}
         </div>
       ) : null}
+      {list.length === 0 && !compact ? (
+        <p className="py-5 text-center text-xs text-muted-foreground">Nothing in {TASK_STATUS_LABELS[status].toLowerCase()}.</p>
+      ) : null}
       {sortColumn(list).map((task) => (
         <TaskCard
           key={task.id}

@@ -24,6 +24,7 @@ import {
   filterSelectTriggerClassName,
 } from "@/components/shared/filter-toolbar";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
+import { ListToolbar } from "@/components/shared/list-toolbar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -617,7 +618,10 @@ export function FileManagerView({
         onDone={() => setSelected(new Set())}
       />
 
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+      <ListToolbar
+        active={(query.trim() ? 1 : 0) + (sort !== "largest" ? 1 : 0) + (filter !== "all" ? 1 : 0)}
+        className="flex flex-col gap-2 lg:flex-row lg:items-center"
+      >
         <div className="min-w-0 flex-1">
           <FilterSearchInput
             value={query}
@@ -659,7 +663,7 @@ export function FileManagerView({
             { value: "loose", label: "Not attached", count: counts.loose },
           ]}
         />
-      </div>
+      </ListToolbar>
 
       <Card>
         <CardTitleHeader
