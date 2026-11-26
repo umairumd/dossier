@@ -117,15 +117,12 @@ export function HandbookEditor({
   departments,
   people,
   designations,
-  launched,
   aside,
 }: {
   doc?: HandbookDoc;
   departments: { id: string; name: string }[];
   people: PickerPerson[];
   designations: string[];
-  /** Before launch only owners and admins can read it, so nobody is notified. */
-  launched: boolean;
   /** Read progress, rendered on the server. */
   aside?: ReactNode;
 }) {
@@ -252,8 +249,6 @@ export function HandbookEditor({
       toast.success(
         smallFix && version > 0
           ? "Fix published. Nobody was notified."
-          : result.launched === false
-          ? `Published v${result.version}. People will be told when you launch the handbook.`
           : `Published v${result.version}. ${result.notified ?? 0} ${result.notified === 1 ? "person was" : "people were"} notified.`,
       );
       if (!doc && result.id) {
@@ -624,9 +619,7 @@ export function HandbookEditor({
           <DialogHeader>
             <DialogTitle>Publish version {version + 1}</DialogTitle>
             <DialogDescription>
-              {!launched
-                ? "Only owners and admins can see the handbook until it launches, so nobody is notified now."
-                : smallFix && version > 0
+              {smallFix && version > 0
                   ? "Updates the text people see. No new version, no notifications, and nobody is asked to confirm again."
                   : `${count} ${count === 1 ? "person" : "people"} will be notified.${
                       draft.requiresAck ? " They'll be asked to confirm they've read it." : ""

@@ -4,7 +4,7 @@ export function resolveNotificationUrl(
   entityType: string | null,
   entityId: string | null,
 ): string | null {
-  if (entityType === "employee" && entityId) return `/employees/${entityId}`;
+  if (entityType === "employee" && entityId) return `/people/${entityId}`;
   if (entityType === "leave_request" && entityId) return `/attendance`;
   if (entityType === "report" && entityId) return `/reports?view=${entityId}`;
   if (entityType === "handbook_doc" && entityId) return `/handbook/${entityId}`;
@@ -13,7 +13,7 @@ export function resolveNotificationUrl(
   if (entityType === "handbook") return "/handbook";
   if (type === "item_awarded" && entityId) return `/settings?buddy=open&wear=${entityId}`;
   if (entityType === "team_report" && entityId) {
-    return `/track-reports?report=${entityId}`;
+    return `/reports/all?report=${entityId}`;
   }
 
   switch (type) {
@@ -30,7 +30,7 @@ export function resolveNotificationUrl(
     case "employee_onboarded":
     case "employee_deactivated":
     case "employee_archived":
-      return entityId ? `/employees/${entityId}` : "/employees";
+      return entityId ? `/people/${entityId}` : "/people";
     case "attendance_fine":
       return "/attendance";
     case "shift_assigned":
@@ -38,7 +38,7 @@ export function resolveNotificationUrl(
     case "supervisor_assigned":
       return "/attendance";
     case "birthday":
-      return "/birthdays";
+      return "/people/birthdays";
     default:
       return null;
   }

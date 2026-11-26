@@ -20,8 +20,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // The PDF renderer runs as a plain Node package on the server.
   serverExternalPackages: ["@react-pdf/renderer"],
-  // Old addresses from before the routes lost their role prefixes (Oct 2026).
-  // Kept so bookmarks and old links still land on the right page.
+  // Old addresses: the role prefixes went in Oct 2026, and in Nov 2026 the
+  // separate pages became tabs of Reports, People and Organization. Kept so
+  // bookmarks, notification links and old emails still land on the page.
   async redirects() {
     const old = (from: string, to: string) => ({ source: from, destination: to, permanent: true });
     return [
@@ -29,20 +30,32 @@ const nextConfig: NextConfig = {
       old("/admin/analytics", "/"),
       old("/admin/settings", "/organization"),
       old("/admin/activity", "/activity"),
-      old("/admin/track-reports", "/track-reports"),
-      old("/admin/org-reports", "/track-reports"),
-      old("/admin/org-missing", "/track-reports"),
-      old("/admin/departments", "/departments"),
-      old("/admin/employees", "/employees"),
-      old("/admin/employees/:id", "/employees/:id"),
-      old("/admin/invitations", "/invitations"),
+      old("/admin/track-reports", "/reports/all"),
+      old("/admin/org-reports", "/reports/all"),
+      old("/admin/org-missing", "/reports/all"),
+      old("/admin/departments", "/organization/departments"),
+      old("/admin/employees", "/people"),
+      old("/admin/employees/:id", "/people/:id"),
+      old("/admin/invitations", "/people/invitations"),
       old("/manager", "/"),
-      old("/manager/team", "/team"),
-      old("/manager/team-reports", "/team-reports"),
-      old("/manager/missing-reports", "/team-reports"),
-      old("/manager/employees/:id", "/employees/:id"),
+      old("/manager/team", "/people/team"),
+      old("/manager/team-reports", "/reports/team"),
+      old("/manager/missing-reports", "/reports/team"),
+      old("/manager/employees/:id", "/people/:id"),
       old("/supervisor", "/"),
-      old("/supervisor/team", "/team-reports"),
+      old("/supervisor/team", "/reports/team"),
+      old("/track-reports", "/reports/all"),
+      old("/team-reports", "/reports/team"),
+      old("/team", "/people/team"),
+      old("/employees", "/people"),
+      old("/employees/:id", "/people/:id"),
+      old("/birthdays", "/people/birthdays"),
+      old("/invitations", "/people/invitations"),
+      old("/departments", "/organization/departments"),
+      old("/departments/:id", "/organization/departments/:id"),
+      old("/files", "/organization/files"),
+      old("/activity/system", "/organization/system-log"),
+      old("/activity/files", "/organization/files"),
     ];
   },
   async headers() {

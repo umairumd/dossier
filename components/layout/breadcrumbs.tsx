@@ -7,27 +7,28 @@ import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 const ROUTE_LABELS: Record<string, string> = {
-  employees: "Employees",
-  departments: "Departments",
+  reports: "Reports",
+  all: "Everyone",
+  team: "Team",
+  history: "History",
+  people: "People",
+  "org-chart": "Org chart",
+  birthdays: "Birthdays",
   invitations: "Invitations",
+  organization: "Organization",
+  departments: "Departments",
+  files: "Files",
+  "system-log": "System log",
+  templates: "Templates",
+  handbook: "Handbook",
   activity: "Activity",
   tasks: "Tasks",
   announcements: "Announcements",
-  organization: "Organization",
-  templates: "Report templates",
-  handbook: "Handbook",
-  reports: "My Reports",
   settings: "Settings",
   profile: "Profile",
   account: "Account",
-  "track-reports": "Track Reports",
   attendance: "Attendance",
-  birthdays: "Birthdays",
-  "team-reports": "Team Reports",
-  team: "Team Members",
-  "missing-reports": "Missing reports",
   new: "New",
-  files: "Files",
   hiring: "Hiring",
   applicants: "Applicants",
   form: "Form",
@@ -43,7 +44,7 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function labelForDynamicSegment(parent: string | undefined): string | null {
-  if (parent === "employees") {
+  if (parent === "people") {
     return "Employee";
   }
   if (parent === "departments") {

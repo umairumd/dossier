@@ -23,7 +23,7 @@ export function TeamMemberCard({
   return (
     <PersonCard
       compact
-      href={`/employees/${member.id}`}
+      href={`/people/${member.id}`}
       avatar={
         <MemberAvatar
           userId={member.id}

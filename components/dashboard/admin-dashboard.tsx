@@ -246,7 +246,7 @@ async function AdminHero({ initialPanel }: { initialPanel: HeroPanelId | null })
             leaveUntil: leaveUntil[member.employeeId] ?? null,
           })),
           commentCounts,
-          teamPageHref: "/track-reports",
+          teamPageHref: "/reports/all",
           orgOffDay: isOffDay,
           templates: orgTemplates,
           deadline: getDeadlineContext(settings),

@@ -53,9 +53,9 @@ export interface EmployeeActionResult {
 const DEACTIVATION_BAN_DURATION = "8760h";
 
 function revalidateEmployeePaths(employeeId: string) {
-  revalidatePath("/employees");
-  revalidatePath(`/employees/${employeeId}`);
-  revalidatePath("/invitations");
+  revalidatePath("/people");
+  revalidatePath(`/people/${employeeId}`);
+  revalidatePath("/people/invitations");
 }
 
 export async function inviteEmployee(
@@ -261,8 +261,8 @@ export async function inviteEmployee(
     deliver: true,
   });
 
-  revalidatePath("/employees");
-  revalidatePath("/invitations");
+  revalidatePath("/people");
+  revalidatePath("/people/invitations");
 
   return { success: true, emailSent: invitation.emailSent, inviteLink: invitation.link };
 }
@@ -343,7 +343,7 @@ export async function cancelInvitationLinks(employeeId: string): Promise<Employe
     return { success: false, error: "Invitation not found." };
   }
   await revokeInvitationsFor(adminClient, employeeId);
-  revalidatePath("/invitations");
+  revalidatePath("/people/invitations");
   return { success: true };
 }
 
@@ -667,8 +667,8 @@ export async function archiveEmployee(
   }
 
   revalidateEmployeePaths(employeeId);
-  revalidatePath("/departments");
-  revalidatePath("/departments");
+  revalidatePath("/organization/departments");
+  revalidatePath("/organization/departments");
 
   return { success: true };
 }
@@ -724,8 +724,8 @@ export async function restoreEmployee(
   }
 
   revalidateEmployeePaths(employeeId);
-  revalidatePath("/departments");
-  revalidatePath("/departments");
+  revalidatePath("/organization/departments");
+  revalidatePath("/organization/departments");
 
   return { success: true };
 }
@@ -808,9 +808,9 @@ export async function permanentlyDeleteEmployee(
   // Their staff documents (contracts, IDs) go with them.
   await deleteFilesFor(adminClient, "staff_document", [employeeId]);
 
-  revalidatePath("/employees");
-  revalidatePath("/departments");
-  revalidatePath("/departments");
+  revalidatePath("/people");
+  revalidatePath("/organization/departments");
+  revalidatePath("/organization/departments");
 
   return { success: true };
 }
@@ -919,10 +919,10 @@ export async function assignMemberDepartments(
   }
 
   revalidateEmployeePaths(memberId);
-  revalidatePath("/departments");
-  revalidatePath("/departments");
+  revalidatePath("/organization/departments");
+  revalidatePath("/organization/departments");
   for (const departmentId of new Set([...toAdd, ...toRemove])) {
-    revalidatePath(`/departments/${departmentId}`);
+    revalidatePath(`/organization/departments/${departmentId}`);
   }
 
   return { success: true };

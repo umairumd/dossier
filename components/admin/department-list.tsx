@@ -108,7 +108,7 @@ export function DepartmentList({
                 )}
               >
                 <Link
-                  href={`/departments/${department.id}`}
+                  href={`/organization/departments/${department.id}`}
                   aria-label={`Open ${department.name}`}
                   className="absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                 />

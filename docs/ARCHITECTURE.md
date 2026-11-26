@@ -50,23 +50,15 @@ inoma-hub/
 │   ├── (app)/                    # Authenticated routes (AppShell layout)
 │   │   ├── layout.tsx            # Profile + active check → AppShell
 │   │   ├── page.tsx              # Role-routed dashboards
-│   │   ├── admin/                # Admin-only routes
-│   │   │   ├── layout.tsx        # Role gate (UI only)
-│   │   │   ├── employees/        # Employee management
-│   │   │   ├── departments/      # Department management
-│   │   │   ├── analytics/        # Org-wide trends
-│   │   │   ├── invitations/      # Invitation tracking
-│   │   │   ├── activity/         # Activity feed
-│   │   │   └── settings/         # Org settings
-│   │   ├── (team)/               # Team routes (no URL segment)
-│   │   │   ├── layout.tsx        # Role gate: owner, admin, manager, or supervisor
-│   │   │   ├── team-reports/     # /team-reports: date-filterable reports
-│   │   │   └── team/             # /team: team roster
-│   │   ├── employees/[id]/       # One profile for all roles, branched by viewer
-│   │   ├── manager/              # Legacy redirects to /team, /team-reports, /employees/[id]
-│   │   ├── reports/              # Employee report submission
-│   │   │   ├── page.tsx          # Submit today's report
-│   │   │   └── history/          # Personal history
+│   │   ├── reports/              # Reports section; history/ outside the tabs
+│   │   │   └── (tabs)/           # layout.tsx = title + tab row; Mine (page.tsx) · team/ · all/
+│   │   ├── people/               # layout.tsx = role gate (owner, admin, manager, supervisor)
+│   │   │   ├── (tabs)/           # Everyone (page.tsx) · team/ · org-chart/ · birthdays/ · invitations/
+│   │   │   └── [id]/             # One profile for all roles, branched by viewer
+│   │   ├── organization/         # layout.tsx = role gate (owner, admin)
+│   │   │   ├── (tabs)/           # Settings (page.tsx) · departments/ · templates/ · handbook/ · files/ · system-log/
+│   │   │   └── departments/[id]/, templates/new|[id]/, handbook/new|[id]/   # editors, no tab row
+│   │   ├── activity/ tasks/ announcements/ handbook/ attendance/ hiring/
 │   │   └── settings/             # User settings (all roles)
 │   │       ├── profile/          # Edit name
 │   │       └── account/          # Change password
@@ -125,13 +117,13 @@ sequenceDiagram
     participant Query as lib/supabase/queries/*
     participant Postgres as Postgres (RLS)
     
-    Browser->>Proxy: GET /team-reports
+    Browser->>Proxy: GET /reports/team
     Proxy->>Proxy: getUser() → refresh session
     Proxy->>Layout: (app)/layout.tsx
     Layout->>Query: getCurrentProfile()
     Query->>Postgres: SELECT profiles WHERE id = auth.uid()
     Postgres-->>Query: profile
-    Layout->>Page: (team)/team-reports/page.tsx
+    Layout->>Page: reports/team/page.tsx
     Page->>Query: getTeamReportsForDate()
     Query->>Postgres: SELECT daily_reports (RLS filters by department)
     Postgres-->>Query: reports
@@ -204,7 +196,7 @@ Route layouts redirect non-matching roles:
 - `(app)/layout.tsx`: Requires profile + `is_active` + `has_onboarded`
 - `admin/layout.tsx`: Redirects non-admins to `/`
 - `(team)/layout.tsx`: Redirects anyone who is not owner, admin, manager, or a supervisor to `/`
-- `employees/layout.tsx`: Same gate as `(team)`. The `/employees` list redirects non-admins to `/team`, and `/employees/[id]` renders the admin profile for owner/admin and the RLS-scoped team profile for managers and supervisors
+- `people/layout.tsx`: Same gate as `reports/team`. The `/people` list redirects non-admins to `/people/team`, and `/people/[id]` renders the admin profile for owner/admin and the RLS-scoped team profile for managers and supervisors
 - `manager/layout.tsx`: Same gate; only wraps legacy redirect pages
 
 ### Level 3: RLS + requireAdminUser (True Boundary)

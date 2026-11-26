@@ -97,8 +97,8 @@ export function ReportDetailSheet({
   const templateForReport = current?.report.template_id
     ? templates?.find((template) => template.id === current.report.template_id)
     : null;
+  // Whoever can open a report can comment on it, its author included.
   const showComments = adminView || showProfileLink || isOwnReport;
-  const commentsReadOnly = Boolean(isOwnReport && viewerRole === "member");
   const canModerateComments =
     viewerRole === "owner" || viewerRole === "admin";
   const canEditOwnToday = Boolean(
@@ -181,7 +181,7 @@ export function ReportDetailSheet({
   }, [index, members, showComments, initialComments, commentCounts]);
 
   async function handleSendComment() {
-    if (!current?.report?.id || !commentBody.trim() || commentsReadOnly) return;
+    if (!current?.report?.id || !commentBody.trim()) return;
     setIsSending(true);
     const result = await addReportComment(current.report.id, commentBody);
     if (result.success) {
@@ -221,7 +221,7 @@ export function ReportDetailSheet({
   }, [open, index, members.length, onIndexChange]);
 
   function canDeleteComment(comment: ReportComment): boolean {
-    if (commentsReadOnly || !currentUserId) return false;
+    if (!currentUserId) return false;
     if (!comment.profiles) return canModerateComments;
     return comment.profiles.id === currentUserId || canModerateComments;
   }
@@ -250,7 +250,7 @@ export function ReportDetailSheet({
                     <h2 className="truncate text-base font-semibold">
                       {showProfileLink ? (
                         <Link
-                          href={`/employees/${current.employeeId}`}
+                          href={`/people/${current.employeeId}`}
                           className="underline-offset-4 hover:underline"
                         >
                           {current.fullName}
@@ -420,7 +420,7 @@ export function ReportDetailSheet({
               )}
             </div>
 
-            {showComments && !commentsReadOnly && (
+            {showComments && (
               <div className="shrink-0 border-t border-edge bg-fill-subtle px-4 py-3">
                 <div className="flex items-end gap-2 rounded-xl bg-fill-hover p-1.5 pl-3 ring-1 ring-inset ring-edge focus-within:ring-ring/60">
                   <Textarea

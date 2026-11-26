@@ -4,7 +4,6 @@ import { HANDBOOK_KIND_LABELS } from "@/lib/handbook/format";
 import { STAGES } from "@/lib/hiring/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import type { HandbookKind } from "@/types/handbook";
 
@@ -62,9 +61,6 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
   const isAdmin = profile.role === "owner" || profile.role === "admin";
   const canOpenProfiles = isAdmin || profile.role === "manager" || profile.is_supervisor;
 
-  const settings = await getOrganizationSettings();
-  const handbookOpen = isAdmin || Boolean(settings.handbookLaunchedAt);
-
   const [people, tasks, docs, applicants] = await Promise.all([
     canOpenProfiles
       ? supabase
@@ -82,16 +78,14 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
       .ilike("title", pattern)
       .order("updated_at", { ascending: false })
       .limit(LIMIT),
-    handbookOpen
-      ? supabase
-          .from("handbook_docs")
-          .select("id, slug, title, kind")
-          .gt("version", 0)
-          .is("archived_at", null)
-          .ilike("title", pattern)
-          .order("title")
-          .limit(LIMIT)
-      : Promise.resolve({ data: [] as { id: string; slug: string; title: string; kind: string | null }[] }),
+    supabase
+      .from("handbook_docs")
+      .select("id, slug, title, kind")
+      .gt("version", 0)
+      .is("archived_at", null)
+      .ilike("title", pattern)
+      .order("title")
+      .limit(LIMIT),
     isAdmin && profile.organization_id
       ? createAdminClient()
           .from("hiring_applications")
@@ -109,7 +103,7 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
       id: row.id,
       title: row.full_name,
       detail: row.designation,
-      href: `/employees/${row.id}`,
+      href: `/people/${row.id}`,
     })),
     tasks: (tasks.data ?? []).map((row) => ({
       id: row.id,

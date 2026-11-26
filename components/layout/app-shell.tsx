@@ -9,7 +9,6 @@ import {
   getUnreadNotificationCount,
 } from "@/lib/supabase/queries/notifications";
 import { getOrganizationName } from "@/lib/supabase/queries/organization";
-import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import type { Profile } from "@/types/profile";
 
 export async function AppShell({
@@ -34,42 +33,30 @@ export async function AppShell({
         if (item.requiresReporting && !profile.is_reporting) {
           return false;
         }
-        if (item.requiresTeam) {
-          const hasTeam =
-            profile.role === "owner" ||
-            profile.role === "admin" ||
-            profile.role === "manager" ||
-            profile.is_supervisor;
-          if (!hasTeam) {
-            return false;
-          }
+        const hasTeam =
+          profile.role === "owner" ||
+          profile.role === "admin" ||
+          profile.role === "manager" ||
+          profile.is_supervisor;
+        if (item.requiresTeam && !hasTeam) {
+          return false;
+        }
+        if (item.requiresReportingOrTeam && !profile.is_reporting && !hasTeam) {
+          return false;
         }
         return true;
       }),
     }))
     .filter((section) => section.items.length > 0);
 
-  const [orgName, unreadCount, notifications, settings] = await Promise.all([
+  const [orgName, unreadCount, notifications] = await Promise.all([
     getOrganizationName(),
     getUnreadNotificationCount(),
     getMyNotifications(),
-    getOrganizationSettings(),
   ]);
 
-  // Before launch, the handbook is "Soon" for everyone but owners and admins.
-  const handbookSoon =
-    !settings.handbookLaunchedAt && profile.role !== "owner" && profile.role !== "admin";
-  const tagged = handbookSoon
-    ? sections.map((section) => ({
-        ...section,
-        items: section.items.map((item) =>
-          item.href === "/handbook" ? { ...item, tag: "Soon" } : item,
-        ),
-      }))
-    : sections;
-
-  const mainSections = tagged.filter((section) => !section.pinToBottom);
-  const accountSections = tagged.filter((section) => section.pinToBottom);
+  const mainSections = sections.filter((section) => !section.pinToBottom);
+  const accountSections = sections.filter((section) => section.pinToBottom);
 
   return (
     // Desktop: the sidebar sits on the app frame and the page sits on a
@@ -89,7 +76,7 @@ export async function AppShell({
           data-app-panel
           className="relative flex min-h-0 flex-1 flex-col bg-background md:overflow-y-auto md:rounded-xl md:border md:border-edge md:shadow-(--panel-shadow)"
         >
-        <CommandPalette sections={tagged} role={profile.role} />
+        <CommandPalette sections={sections} role={profile.role} />
         <TopNav
           mainSections={mainSections}
           accountSections={accountSections}

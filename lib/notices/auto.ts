@@ -244,7 +244,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
           group: "warning",
           title: `${nameOf(person)} hasn't sent a report for ${plural(missed.length, "working day")}`,
           meta: `${daysLabel(missed)} · not on leave`,
-          href: `/employees/${person.id}`,
+          href: `/people/${person.id}`,
           actionLabel: "Their reports",
           personId: person.id,
           dismissible: true,
@@ -260,7 +260,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
           .slice(0, 4)
           .map(({ person, missed }) => `${nameOf(person)} (${plural(missed.length, "day")})`)
           .join(", "),
-        href: "/track-reports",
+        href: "/reports/all",
         actionLabel: "Review",
         dismissible: true,
       });
@@ -371,7 +371,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
 
   // Handbook docs waiting for confirmation
   const handbookRule = on("handbook_unconfirmed");
-  if (handbookRule?.threshold && (settings.handbookLaunchedAt || isLeader)) {
+  if (handbookRule?.threshold) {
     const cutoff = new Date(Date.now() - handbookRule.threshold * 86_400_000).toISOString();
     const supabase = await createClient();
     const { data: docs } = await supabase
@@ -451,7 +451,7 @@ export const getAutoNotices = cache(async (): Promise<AutoNotice[]> => {
         group: "warning",
         title: `${plural(missing.length, "person is", "people are")} missing profile details`,
         meta: missing.slice(0, 4).map(nameOf).join(", ") + (missing.length > 4 ? ` and ${missing.length - 4} more` : ""),
-        href: "/employees",
+        href: "/people",
         actionLabel: "Fix",
         dismissible: true,
       });

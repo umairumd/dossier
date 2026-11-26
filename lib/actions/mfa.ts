@@ -100,6 +100,6 @@ export async function resetTwoStep(employeeId: string): Promise<Result> {
     }
   }
   await writeFlag(employeeId, false);
-  revalidatePath(`/employees/${employeeId}`);
+  revalidatePath(`/people/${employeeId}`);
   return { success: true, enabled: factors.some((factor) => factor.status === "verified") };
 }

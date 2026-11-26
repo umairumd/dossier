@@ -177,9 +177,9 @@ Uploads show a progress bar per file (`components/shared/upload-progress.tsx`,
 ## Files on daily reports
 
 A template question of type **Files** lets people attach up to 5 files to
-their report (25 while only owners and admins use it). While `REPORT_FILES_FOR_EVERYONE` (lib/reports/constants.ts)
-is false, only owners and admins see the question in their own form;
-everyone else's form leaves it out, and the server refuses their uploads.
+their report. `REPORT_FILES_FOR_EVERYONE` (lib/reports/constants.ts) has
+been on since 2026-11-28; while it was off, only owners and admins saw the
+question in their own form and the server refused everyone else's uploads.
 Files are tied to the report when it is submitted or saved
 (`lib/reports/files.ts`); one taken off while editing is deleted on save.
 

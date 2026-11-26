@@ -397,19 +397,19 @@ export function getHref(entry: ActivityLogEntry): string | undefined {
     // Personal notices live on the person's profile, which shows whether and
     // when they acknowledged it. Announcements live on their own page.
     if (entry.event_type === "notice_acknowledged" && entry.actor_id && !entry.entity_name) {
-      return `/employees/${entry.actor_id}#notices`;
+      return `/people/${entry.actor_id}#notices`;
     }
-    if (entry.target_id) return `/employees/${entry.target_id}#notices`;
+    if (entry.target_id) return `/people/${entry.target_id}#notices`;
     return entry.entity_id ? `/announcements#notice-${entry.entity_id}` : "/announcements";
   }
   if (entry.entity_type === "handbook_doc" && entry.entity_id) {
     return `/organization/handbook/${entry.entity_id}`;
   }
   if (entry.target_id) {
-    return `/employees/${entry.target_id}`;
+    return `/people/${entry.target_id}`;
   }
   if (entry.entity_type === "department" && entry.entity_id) {
-    return `/departments/${entry.entity_id}`;
+    return `/organization/departments/${entry.entity_id}`;
   }
   if (entry.entity_type === "template" && entry.entity_id) {
     return `/organization/templates/${entry.entity_id}`;

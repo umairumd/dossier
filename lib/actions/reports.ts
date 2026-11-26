@@ -358,17 +358,26 @@ export async function addReportComment(
         });
       }
 
-      // Admins follow every conversation, one grouped row per report so a
-      // busy thread doesn't flood the bell.
+      // Admins follow every conversation, and so does anyone who already
+      // commented on this report (the author replying reaches them this
+      // way): one grouped row per report so a busy thread doesn't flood
+      // the bell.
       const authorFirst = firstName(author?.full_name) || "someone";
       const preview =
         trimmed.length > 100 ? `${trimmed.slice(0, 97)}...` : trimmed;
+      const [adminIds, { data: earlier }] = await Promise.all([
+        getOrgAdminIds(adminClient, orgId, [user.id, report.author_id]),
+        adminClient
+          .from("report_comments")
+          .select("author_id")
+          .eq("report_id", reportId)
+          .neq("author_id", user.id)
+          .neq("author_id", report.author_id)
+          .limit(200),
+      ]);
       await notifyGrouped(adminClient, {
         orgId,
-        recipientIds: await getOrgAdminIds(adminClient, orgId, [
-          user.id,
-          report.author_id,
-        ]),
+        recipientIds: [...new Set([...adminIds, ...(earlier ?? []).map((row) => row.author_id)])],
         type: "team_report_commented",
         entityType: "team_report",
         entityId: reportId,
@@ -403,7 +412,7 @@ export async function addReportComment(
   }
 
   revalidatePath("/reports");
-  revalidatePath("/team-reports");
+  revalidatePath("/reports/team");
   revalidatePath("/", "layout");
   return { success: true };
 }
@@ -464,6 +473,6 @@ export async function deleteReportComment(
   }
 
   revalidatePath("/reports");
-  revalidatePath("/team-reports");
+  revalidatePath("/reports/team");
   return { success: true };
 }

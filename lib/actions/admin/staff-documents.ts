@@ -50,7 +50,7 @@ export async function addStaffDocuments(profileId: string, fileIds: string[], la
     .select("id");
   if (error) return { ok: false, error: "Couldn't save the document. Try again." };
   if (!data || data.length === 0) return { ok: false, error: "The file didn't finish uploading. Try again." };
-  revalidatePath(`/employees/${profileId}`);
+  revalidatePath(`/people/${profileId}`);
   return { ok: true };
 }
 
@@ -63,6 +63,6 @@ export async function removeStaffDocument(profileId: string, fileId: string): Pr
     return { ok: false, error: "Document not found." };
   }
   await removeFiles(ctx.admin, [fileId]);
-  revalidatePath(`/employees/${profileId}`);
+  revalidatePath(`/people/${profileId}`);
   return { ok: true };
 }

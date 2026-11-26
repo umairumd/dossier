@@ -105,7 +105,7 @@ export async function removeStoredFiles(
     },
   });
 
-  revalidatePath("/files");
+  revalidatePath("/organization/files");
   return { ok: true, removed: found.length, freedBytes };
 }
 
@@ -190,6 +190,6 @@ export async function runStorageCleanup(input: {
       metadata: { count: removed, freed_bytes: freedBytes, keep_months: rule.keepMonths, min_bytes: rule.minBytes },
     });
   }
-  revalidatePath("/files");
+  revalidatePath("/organization/files");
   return { ok: true, removed, freedBytes, remaining: left?.count ?? 0 };
 }

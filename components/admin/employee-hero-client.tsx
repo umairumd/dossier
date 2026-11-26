@@ -94,7 +94,7 @@ export function EmployeeHeroClient({
             isSelf={isSelf}
             departments={departments}
             candidates={candidates}
-            redirectOnDelete="/employees"
+            redirectOnDelete="/people"
             templates={templates}
             currentTemplateSource={currentTemplateSource}
             currentTemplateSourceName={currentTemplateSourceName}

@@ -1,12 +1,8 @@
 import { firstName as firstNameOf } from "@/lib/helpers/text";
-import { HandbookComingSoon } from "@/components/handbook/coming-soon";
 import { HandbookHome } from "@/components/handbook/handbook-home";
-import { HandbookLaunchBanner } from "@/components/handbook/launch-banner";
 import { HandbookViewAsBanner } from "@/components/handbook/view-as-banner";
 import { HandbookViewAsPicker } from "@/components/handbook/view-as-picker";
 import { WhoToAskCard } from "@/components/handbook/who-to-ask-card";
-import { countHandbookLaunchAudience } from "@/lib/actions/admin/handbook";
-import { formatShortDate } from "@/lib/handbook/format";
 import { buildHandbookHome } from "@/lib/handbook/home-view";
 import {
   describeViewAs,
@@ -44,9 +40,6 @@ export default async function HandbookPage({
   if (!profile) return null;
 
   const isAdmin = isHandbookAdmin(profile.role);
-  if (!isAdmin && !settings.handbookLaunchedAt) {
-    return <HandbookComingSoon />;
-  }
 
   const timeZone = settings.timezone;
   const viewAs = await resolveHandbookViewAs(profile.role, as);
@@ -98,15 +91,12 @@ export default async function HandbookPage({
     );
   }
 
-  const [docs, reads, directory, departmentNames, people, launchAudience] = await Promise.all([
+  const [docs, reads, directory, departmentNames, people] = await Promise.all([
     getReadableHandbookDocs(),
     getMyHandbookReads(),
     getMyPeopleDirectory(),
     getDepartmentNameMap(),
     isAdmin ? getHandbookPeoplePool() : Promise.resolve([]),
-    isAdmin && !settings.handbookLaunchedAt
-      ? countHandbookLaunchAudience()
-      : Promise.resolve({ count: 0 }),
   ]);
 
   const view = buildHandbookHome({
@@ -122,18 +112,6 @@ export default async function HandbookPage({
     <HandbookHome
       {...view}
       headerAction={isAdmin ? viewAsPicker(people) : undefined}
-      banner={
-        isAdmin ? (
-          <HandbookLaunchBanner
-            launchedOn={
-              settings.handbookLaunchedAt
-                ? formatShortDate(settings.handbookLaunchedAt, timeZone)
-                : null
-            }
-            notifyCount={launchAudience.count}
-          />
-        ) : undefined
-      }
       aside={<WhoToAskCard directory={directory} />}
     />
   );

@@ -64,7 +64,7 @@ export default async function AttendancePage({
 
   const orgId = profile.organization_id ?? "";
   const deadline = getDeadlineContext(settings);
-  const profileBasePath = "/employees";
+  const profileBasePath = "/people";
   const monthStart = `${month}-01`;
   const monthEnd = lastDayOfMonth(month);
   const isCurrentMonth = month === currentMonth;

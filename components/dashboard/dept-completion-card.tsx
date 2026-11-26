@@ -188,11 +188,11 @@ export function DeptCompletionCard({
 
               const href = isOffDay
                 ? isUnassigned
-                  ? `/track-reports?date=${date}`
-                  : `/track-reports?date=${date}&department=${dept.departmentId}`
+                  ? `/reports/all?date=${date}`
+                  : `/reports/all?date=${date}&department=${dept.departmentId}`
                 : isUnassigned
-                  ? `/track-reports?date=${date}`
-                  : `/departments/${dept.departmentId}`;
+                  ? `/reports/all?date=${date}`
+                  : `/organization/departments/${dept.departmentId}`;
 
               return (
                 <Link
@@ -210,7 +210,7 @@ export function DeptCompletionCard({
           </div>
         )}
       </CardContent>
-      <CardFooterLink href="/track-reports">Track reports</CardFooterLink>
+      <CardFooterLink href="/reports/all">Track reports</CardFooterLink>
     </Card>
   );
 }

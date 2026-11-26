@@ -20,16 +20,17 @@ supervise.
 | Page | Route | Who |
 |---|---|---|
 | Home | `/` | everyone (dashboard differs per role, see below) |
-| My Reports | `/reports` | everyone |
+| Reports: Mine · Team · Everyone | `/reports`, `/reports/team`, `/reports/all` | reporting staff · managers and supervisors · owner, admin |
 | Activity | `/activity` | everyone (scope differs per role) |
-| Team Reports, Team Members | `/team-reports`, `/team` | managers and supervisors |
-| Track Reports | `/track-reports` | owner, admin |
+| People: My team · Everyone · Org chart · Birthdays · Invitations | `/people/team`, `/people`, `/people/org-chart`, `/people/birthdays`, `/people/invitations` | managers and supervisors · owner, admin (the last four) |
+| Employee profile | `/people/[id]` | owner, admin, managers and supervisors (scoped) |
 | Attendance | `/attendance` | everyone (members their own month; managers and supervisors also their team) |
-| Departments, Employees, Birthdays, Invitations | `/departments`, `/employees`, `/birthdays`, `/invitations` | owner, admin |
-| Organization, Templates | `/organization`, `/organization/templates` | owner, admin |
+| Organization: Settings · Departments · Files · System log, Templates | `/organization`, `/organization/departments`, `/organization/files`, `/organization/system-log`, `/organization/templates` | owner, admin |
 | Settings | `/settings` | everyone |
 
-Old `/admin/*`, `/manager/*` and `/supervisor/*` routes only redirect to the
+Old `/admin/*`, `/manager/*` and `/supervisor/*` routes, and the pre-Nov-2026
+`/team-reports`, `/track-reports`, `/team`, `/employees`, `/birthdays`,
+`/invitations`, `/departments`, `/files` and `/activity/system`, only redirect to the
 pages above. `/dev/skeletons/<route>` shows a route's loading state in
 development (404 in production).
 
@@ -85,10 +86,10 @@ development (404 in production).
   (`getCommentsForReports`), so the sheet opens with comments in place; the
   hero passes comment counts, neighbours are fetched in the background, and
   fetched comments are kept for the session.
-- **Comments**: managers, supervisors and admins comment; the author reads
-  their own report's comments (read-only for members). Posting notifies the
-  author and logs activity. Authors delete their own; owners and admins delete
-  any.
+- **Comments**: whoever can open a report can comment on it, the author
+  included (RLS: `report_comments_*_when_report_visible`, Nov 2026). Posting
+  notifies the author, the admins and everyone who commented before, and
+  logs activity. Authors delete their own; owners and admins delete any.
 - **Stats** (`lib/helpers/report-stats.ts`, `computeReportStats`): current
   streak skips non-working days and neutral attendance (leave, holiday,
   weekly off), breaks on absence; 30-day submission rate counts only expected
@@ -118,18 +119,18 @@ development (404 in production).
 
 ## People and organization
 
-- **Employees** (`/employees`, admins): table and org chart, invite with a
+- **Employees** (`/people`, admins): table and org chart, invite with a
   emailed one-time link (`lib/invites/link.ts`, resend or copy a new link from
   Invitations), edit, deactivate, archive, restore. Last seen is
   written on page loads (at most every 5 minutes).
-- **Employee profile** (`/employees/[id]`): admins get
+- **Employee profile** (`/people/[id]`): admins get
   `AdminEmployeeProfile` (service role, `requireAdminUser`); managers and
   supervisors get `TeamEmployeeProfile` (RLS decides). Hero, assignments,
   details, leave balance, and report history, which streams in on its own
   (`profile-report-history.tsx`).
 - **Departments**: managers, templates, members, completion chart.
-- **Team Members** (`/team`): card grid of the people you manage or supervise.
-- **Birthdays** (`/birthdays`): list of dates; hourly cron
+- **My team** (`/people/team`): card grid of the people you manage or supervise.
+- **Birthdays** (`/people/birthdays`): list of dates; hourly cron
   `app/api/cron/birthdays` sends one birthday notification per person per day.
 - **Organization settings**: time zone, report deadline, working days,
   attendance rules (fines, shifts, leave).
@@ -159,7 +160,7 @@ development (404 in production).
   someone makes in Settings. While unread, repeats update one row per report
   (or per person) with a count ("3 new comments on Ali's report") instead of
   adding rows. Comment alerts open the report in Track Reports
-  (`/track-reports?report=<id>`).
+  (`/reports/all?report=<id>`).
 - **Activity** (`activity_log`, `lib/helpers/activity-log.ts`): every server
   action logs an event. Admins see everything, managers see their
   departments' people (never org settings or other people's leave balances),

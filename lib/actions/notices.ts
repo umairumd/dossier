@@ -205,7 +205,7 @@ export async function postNotice(input: PostNoticeInput): Promise<Result<{ id: s
   });
 
   revalidateNotices();
-  if (targetId) revalidatePath(`/employees/${targetId}`);
+  if (targetId) revalidatePath(`/people/${targetId}`);
   return { success: true, id: inserted.id, reached: recipients.length };
 }
 
@@ -293,7 +293,7 @@ export async function archiveNotice(noticeId: string): Promise<Result> {
     .eq("id", noticeId);
   if (error) return { success: false, error: "Couldn't remove it." };
   revalidateNotices();
-  if (allowed.notice.target_profile_id) revalidatePath(`/employees/${allowed.notice.target_profile_id}`);
+  if (allowed.notice.target_profile_id) revalidatePath(`/people/${allowed.notice.target_profile_id}`);
   return { success: true };
 }
 

@@ -249,9 +249,7 @@ function FieldDialogForm({
         {fieldType === "files" && (
           <p className="rounded-lg bg-fill-subtle px-3 py-2 text-[13px] text-muted-foreground ring-1 ring-inset ring-edge">
             People can attach up to {MAX_REPORT_FILES} files: pictures, PDFs or
-            Office documents. While this is being reviewed, only owners and
-            admins see this question in their report; everyone else&apos;s form
-            leaves it out.
+            Office documents. They are tied to the report when it is sent.
           </p>
         )}
 

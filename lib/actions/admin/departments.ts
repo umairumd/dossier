@@ -22,10 +22,10 @@ export interface DepartmentActionResult {
 }
 
 function revalidateDepartmentPaths(departmentId?: string) {
-  revalidatePath("/departments");
-  revalidatePath("/departments");
+  revalidatePath("/organization/departments");
+  revalidatePath("/organization/departments");
   if (departmentId) {
-    revalidatePath(`/departments/${departmentId}`);
+    revalidatePath(`/organization/departments/${departmentId}`);
   }
 }
 
@@ -200,7 +200,7 @@ export async function assignDepartmentManager(
   }
 
   revalidateDepartmentPaths(departmentId);
-  revalidatePath("/employees");
+  revalidatePath("/people");
 
   return { success: true };
 }
@@ -271,8 +271,8 @@ export async function addEmployeeToDepartment(
   }
 
   revalidateDepartmentPaths(departmentId);
-  revalidatePath("/employees");
-  revalidatePath(`/employees/${employeeId}`);
+  revalidatePath("/people");
+  revalidatePath(`/people/${employeeId}`);
 
   return { success: true };
 }
@@ -344,8 +344,8 @@ export async function removeEmployeeFromDepartment(
   }
 
   revalidateDepartmentPaths(departmentId);
-  revalidatePath("/employees");
-  revalidatePath(`/employees/${employeeId}`);
+  revalidatePath("/people");
+  revalidatePath(`/people/${employeeId}`);
 
   return { success: true };
 }
@@ -514,7 +514,7 @@ export async function permanentlyDeleteDepartment(
   }
 
   revalidateDepartmentPaths();
-  revalidatePath("/employees");
+  revalidatePath("/people");
 
   return { success: true };
 }

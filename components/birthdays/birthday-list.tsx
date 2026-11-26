@@ -87,7 +87,7 @@ function BirthdayCard({
 
   return (
     <PersonCard
-      href={`/employees/${person.id}`}
+      href={`/people/${person.id}`}
       avatar={
         <AmbientBuddy
           userId={person.id}

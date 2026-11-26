@@ -186,7 +186,7 @@ export async function publishHandbookDoc(
     smallFix?: boolean;
   },
 ): Promise<
-  ActionResult & { id?: string; version?: number; notified?: number; launched?: boolean }
+  ActionResult & { id?: string; version?: number; notified?: number }
 > {
   await requireAdminUser();
   const me = await getCurrentProfile();
@@ -257,11 +257,7 @@ export async function publishHandbookDoc(
 
   const title = input.title.trim();
   const audiences = normaliseAudiences(input.audiences);
-  const [people, settings] = await Promise.all([
-    getHandbookPeoplePool(),
-    getOrganizationSettings(),
-  ]);
-  const launched = Boolean(settings.handbookLaunchedAt);
+  const people = await getHandbookPeoplePool();
   const recipientIds = people
     .filter((person) =>
       matchesHandbookAudience(person, {
@@ -273,11 +269,8 @@ export async function publishHandbookDoc(
     .map((person) => person.id)
     .filter((id) => id !== me.id);
 
-  // Before launch only owners and admins can read the handbook, so nobody
-  // is notified; launching sends one notification instead.
   await Promise.all([
-    launched
-      ? notifyGrouped(createAdminClient(), {
+    notifyGrouped(createAdminClient(), {
       orgId: me.organization_id,
       recipientIds,
       type: "handbook_published",
@@ -288,8 +281,7 @@ export async function publishHandbookDoc(
       body: () =>
         changeNote ||
         (input.requiresAck ? "Please read it and confirm." : input.summary.trim() || null),
-    })
-      : Promise.resolve(),
+    }),
     logActivity({
       orgId: me.organization_id,
       eventType: "handbook_published",
@@ -307,104 +299,8 @@ export async function publishHandbookDoc(
     success: true,
     id: saved.id,
     version,
-    notified: launched ? recipientIds.length : 0,
-    launched,
+    notified: recipientIds.length,
   };
-}
-
-/** People who can read at least one published doc: who launching notifies. */
-async function launchRecipients(meId: string): Promise<string[]> {
-  const supabase = await createClient();
-  const [people, { data: docs }] = await Promise.all([
-    getHandbookPeoplePool(),
-    supabase
-      .from("handbook_docs")
-      .select("kind, jd_designation, handbook_doc_audiences (kind, value)")
-      .gt("version", 0)
-      .is("archived_at", null),
-  ]);
-  const published = (docs ?? []).map((doc) => ({
-    kind: doc.kind as HandbookKind,
-    jdDesignation: doc.jd_designation as string | null,
-    audiences: (doc.handbook_doc_audiences ?? []) as HandbookAudience[],
-  }));
-  return people
-    .filter(
-      (person) =>
-        person.id !== meId &&
-        (person.role === "owner" ||
-          person.role === "admin" ||
-          published.some((doc) => matchesHandbookAudience(person, doc))),
-    )
-    .map((person) => person.id);
-}
-
-/** How many people launching would notify. */
-export async function countHandbookLaunchAudience(): Promise<{ count: number }> {
-  await requireAdminUser();
-  const me = await getCurrentProfile();
-  if (!me) return { count: 0 };
-  return { count: (await launchRecipients(me.id)).length };
-}
-
-/** Opens the handbook to everyone and tells them once. */
-export async function launchHandbook(): Promise<ActionResult & { notified?: number }> {
-  await requireAdminUser();
-  const me = await getCurrentProfile();
-  if (!me?.organization_id) return { success: false, error: "No organization found." };
-
-  // organization_settings is owner-only under RLS; admins may launch too.
-  const admin = createAdminClient();
-  const { data: claimed, error } = await admin
-    .from("organization_settings")
-    .update({ handbook_launched_at: new Date().toISOString() })
-    .eq("id", true)
-    .is("handbook_launched_at", null)
-    .select("id")
-    .maybeSingle();
-
-  if (error) return { success: false, error: "Couldn't launch the handbook." };
-  if (!claimed) return { success: false, error: "The handbook is already launched." };
-
-  const recipientIds = await launchRecipients(me.id);
-  await Promise.all([
-    notifyGrouped(admin, {
-      orgId: me.organization_id,
-      recipientIds,
-      type: "handbook_published",
-      entityType: "handbook",
-      entityId: "launch",
-      title: () => "The handbook is here",
-      body: () => "Policies, guides and your role, in one place.",
-    }),
-    logActivity({
-      orgId: me.organization_id,
-      eventType: "handbook_published",
-      actorId: me.id,
-      actorName: me.full_name,
-      entityType: "handbook",
-      entityId: undefined,
-      entityName: "Handbook",
-      metadata: { launch: true, notified: recipientIds.length },
-    }),
-  ]);
-
-  revalidateHandbook();
-  revalidatePath("/", "layout");
-  return { success: true, notified: recipientIds.length };
-}
-
-/** Back to owners and admins only. Nobody is notified. */
-export async function hideHandbook(): Promise<ActionResult> {
-  await requireAdminUser();
-  const { error } = await createAdminClient()
-    .from("organization_settings")
-    .update({ handbook_launched_at: null })
-    .eq("id", true);
-  if (error) return { success: false, error: "Couldn't hide the handbook." };
-  revalidateHandbook();
-  revalidatePath("/", "layout");
-  return { success: true };
 }
 
 /** Nudge everyone who hasn't confirmed the current version. Once per doc per day. */
@@ -518,7 +414,7 @@ export async function updateAskMeAbout(
   if (error) {
     return { success: false, error: "Couldn't save that." };
   }
-  revalidatePath(`/employees/${profileId}`);
+  revalidatePath(`/people/${profileId}`);
   revalidatePath("/handbook");
   return { success: true };
 }

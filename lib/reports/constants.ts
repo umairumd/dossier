@@ -7,9 +7,9 @@ export const REPORT_PAGE_SIZE = 10;
 /**
  * File questions in report templates. While false, only owners and admins
  * see them in their own report form; everyone else's form leaves them out.
- * Turn on once the feature has been reviewed.
+ * Reviewed and opened to everyone on 2026-11-28.
  */
-export const REPORT_FILES_FOR_EVERYONE = false;
+export const REPORT_FILES_FOR_EVERYONE = true;
 
 /**
  * Files one report can carry. 25 while only owners and admins are trying

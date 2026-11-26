@@ -169,7 +169,7 @@ export function ReportRoster({
                     id={member.employeeId}
                     name={member.fullName}
                     avatar={member.avatar}
-                    href={`/employees/${member.employeeId}`}
+                    href={`/people/${member.employeeId}`}
                     addon={
                       <>
                         <PersonTags

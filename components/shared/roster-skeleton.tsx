@@ -1,28 +1,19 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  DataListSkeleton,
-  PageHeaderSkeleton,
-  ToolbarSkeleton,
-} from "@/components/shared/skeletons";
+import { DataListSkeleton, ToolbarSkeleton } from "@/components/shared/skeletons";
+import { TabPageSkeleton } from "@/components/shared/tab-page";
 
-// Team Reports and Track Reports: header with the date control, search and
-// status filter, then the roster (grouped by department when `sections`).
-export function RosterPageSkeleton({
-  title,
+/** A report roster tab (Team, Everyone) while it loads: date control, filters, rows. */
+export function RosterTabSkeleton({
+  label,
   sections = 0,
   rows = 7,
 }: {
-  title: string;
+  label: string;
   sections?: number;
   rows?: number;
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeaderSkeleton
-        title={title}
-        action="nav"
-        actionClassName="w-[152px]"
-      />
+    <TabPageSkeleton label={label} action="nav" actionClassName="w-[152px]">
       <div className="flex flex-col gap-4">
         <ToolbarSkeleton filter="w-[348px]" />
         <DataListSkeleton
@@ -33,15 +24,12 @@ export function RosterPageSkeleton({
           sections={
             sections > 0
               ? Array.from({ length: sections }, (_, i) => (
-                  <Skeleton
-                    key={i}
-                    className={i % 2 ? "h-3 w-24" : "h-3 w-32"}
-                  />
+                  <Skeleton key={i} className={i % 2 ? "h-3 w-24" : "h-3 w-32"} />
                 ))
               : undefined
           }
         />
       </div>
-    </div>
+    </TabPageSkeleton>
   );
 }

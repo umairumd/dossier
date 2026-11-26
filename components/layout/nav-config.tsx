@@ -1,20 +1,13 @@
 import {
   BookOpen,
   Briefcase,
-  Building2,
-  Cake,
   CalendarCheck,
   FileText,
-  Files,
-  HardDrive,
   Home,
   Landmark,
-  LayoutList,
   ListTodo,
-  Mail,
   Megaphone,
   Settings,
-  Users,
   UsersRound,
   Zap,
 } from "lucide-react";
@@ -36,6 +29,9 @@ export interface NavItem {
   requiresTeam?: boolean;
   // When true, hidden for people excluded from reporting (is_reporting off).
   requiresReporting?: boolean;
+  // When true, shown to anyone who reports or has a team (the Reports page
+  // has a tab for each).
+  requiresReportingOrTeam?: boolean;
   // Small label after the name, e.g. "Soon". Set by AppShell.
   tag?: string;
 }
@@ -51,10 +47,12 @@ export interface NavSection {
   pinToBottom?: boolean;
 }
 
-// Navigation is organized by BUSINESS CAPABILITY (My Work, My Team,
-// Monitor, Manage, Account), not by role. Every item still declares which
-// roles see it — AppShell filters items per role (and supervisor flag)
-// and drops any section that ends up empty.
+// Navigation is organized by what a person does, not by role: one entry per
+// section, and the section's tabs (Reports: Mine · Team · Everyone; People:
+// My team · Everyone · Org chart · Birthdays · Invitations; Organization:
+// Settings · Departments · Files · System log) carry the rest. Every item
+// still declares which roles see it — AppShell filters items per role (and
+// the supervisor / reporting flags) and drops any section that ends up empty.
 export const navSections: NavSection[] = [
   {
     title: "",
@@ -71,11 +69,11 @@ export const navSections: NavSection[] = [
     title: "My Work",
     items: [
       {
-        label: "My Reports",
+        label: "Reports",
         href: "/reports",
         icon: <FileText className="size-4" />,
         roles: ALL_ROLES,
-        requiresReporting: true,
+        requiresReportingOrTeam: true,
       },
       {
         label: "Activity",
@@ -104,73 +102,20 @@ export const navSections: NavSection[] = [
     ],
   },
   {
-    title: "My Team",
+    title: "Team",
     items: [
       {
-        label: "Team Reports",
-        href: "/team-reports",
-        icon: <Files className="size-4" />,
-        roles: ALL_ROLES,
-        requiresTeam: true,
-      },
-      {
-        label: "Team Members",
-        href: "/team",
+        label: "People",
+        href: "/people",
         icon: <UsersRound className="size-4" />,
         roles: ALL_ROLES,
         requiresTeam: true,
-      },
-    ],
-  },
-  {
-    title: "Monitor",
-    items: [
-      {
-        label: "Track Reports",
-        href: "/track-reports",
-        icon: <LayoutList className="size-4" />,
-        roles: ["owner", "admin"],
       },
       {
         label: "Attendance",
         href: "/attendance",
         icon: <CalendarCheck className="size-4" />,
         roles: ["owner", "admin", "manager", "member"],
-      },
-    ],
-  },
-  {
-    title: "Manage",
-    items: [
-      {
-        label: "Departments",
-        href: "/departments",
-        icon: <Building2 className="size-4" />,
-        roles: ["owner", "admin"],
-      },
-      {
-        label: "Employees",
-        href: "/employees",
-        icon: <Users className="size-4" />,
-        roles: ["owner", "admin"],
-      },
-      {
-        label: "Birthdays",
-        href: "/birthdays",
-        icon: <Cake className="size-4" />,
-        roles: ["owner", "admin"],
-      },
-      {
-        label: "Invitations",
-        href: "/invitations",
-        icon: <Mail className="size-4" />,
-        roles: ["owner", "admin"],
-      },
-      {
-        label: "Files",
-        href: "/files",
-        icon: <HardDrive className="size-4" />,
-        roles: ["owner", "admin"],
       },
       {
         label: "Hiring",

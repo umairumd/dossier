@@ -8,7 +8,6 @@ import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { todayInTimezone } from "@/lib/helpers/dates";
 import { ActivityPageClient } from "@/components/analytics/activity-page-client";
-import { ActivityTabs } from "@/components/analytics/activity-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 import { ActivityListSkeleton } from "./activity-list-skeleton";
 import type { Profile } from "@/types/profile";
@@ -33,7 +32,6 @@ export default async function ActivityPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Activity" description={description} />
-      {isOwnerOrAdmin ? <ActivityTabs current="activity" /> : null}
 
       <Suspense fallback={<ActivityListSkeleton />}>
         <ActivityFeedSection profile={profile} />

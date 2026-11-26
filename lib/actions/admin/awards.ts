@@ -85,7 +85,7 @@ export async function awardItem(
     }),
   ]);
 
-  revalidatePath(`/employees/${target.id}`);
+  revalidatePath(`/people/${target.id}`);
   return { success: true };
 }
 
@@ -129,7 +129,7 @@ export async function revokeAwardedItem(profileId: string, itemId: string): Prom
     metadata: { item_id: itemId },
   });
 
-  revalidatePath(`/employees/${target.id}`);
+  revalidatePath(`/people/${target.id}`);
   revalidatePath("/", "layout");
   return { success: true };
 }

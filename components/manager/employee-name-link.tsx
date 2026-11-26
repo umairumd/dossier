@@ -19,7 +19,7 @@ export function EmployeeNameLink({
   employeeId,
   fullName,
   className,
-  basePath = "/employees",
+  basePath = "/people",
 }: {
   employeeId: string;
   fullName: string;

@@ -165,7 +165,7 @@ export async function assignShiftAction(
     console.error("[activity-log] Failed to log shift assignment:", logError);
   }
 
-  revalidatePath(`/employees/${profileId}`);
+  revalidatePath(`/people/${profileId}`);
   return { success: true };
 }
 
@@ -448,7 +448,7 @@ export async function initLeaveBalanceAction(
     return { success: false, error: result.error };
   }
 
-  revalidatePath(`/employees/${profileId}`);
+  revalidatePath(`/people/${profileId}`);
   return { success: true };
 }
 
@@ -588,7 +588,7 @@ export async function adjustLeaveBalance(
     }
   }
 
-  revalidatePath(`/employees/${profileId}`);
+  revalidatePath(`/people/${profileId}`);
   revalidatePath("/attendance");
   revalidatePath("/", "layout");
   return { success: true };
@@ -1287,7 +1287,7 @@ export async function updateContractStartAction(
     );
   }
 
-  revalidatePath(`/employees/${profileId}`);
+  revalidatePath(`/people/${profileId}`);
   revalidatePath("/attendance");
   revalidatePath("/", "layout");
   return { success: true };

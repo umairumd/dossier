@@ -38,7 +38,7 @@ function PersonCard({
       )}
     >
       <Link
-        href={`/employees/${person.id}`}
+        href={`/people/${person.id}`}
         aria-label={`Open ${person.full_name}`}
         className="absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
       />
@@ -92,7 +92,7 @@ function Branch({
         }
       />
       {kids.length && open ? (
-        <ul className="ml-4 flex flex-col gap-1.5 border-l border-dashed border-line pl-3">
+        <ul className="ml-3 flex flex-col gap-1.5 border-l border-dashed border-line pl-2.5">
           {kids.map((kid) => (
             <Branch key={kid.id} person={kid} childrenOf={childrenOf} />
           ))}
@@ -146,7 +146,7 @@ function DepartmentBranch({
         </div>
       )}
       {top.length ? (
-        <ul className="ml-3 flex flex-col gap-1.5 border-l border-line pl-3">
+        <ul className="ml-2.5 flex flex-col gap-1.5 border-l border-line pl-2.5">
           {top.map((member) => (
             <Branch key={member.id} person={member} childrenOf={childrenOf} />
           ))}
@@ -218,9 +218,9 @@ export function OrgChart({
                 <div
                   key={branch.id}
                   className={cn(
-                    // Branches share the width; below about 11rem each the
+                    // Branches share the width; below 16rem each the
                     // chart scrolls sideways instead of squeezing.
-                    "relative lg:min-w-44 lg:flex-1 lg:px-1.5 lg:pt-6",
+                    "relative lg:min-w-64 lg:flex-1 lg:px-1.5 lg:pt-6",
                     "lg:before:absolute lg:before:top-0 lg:before:h-px lg:before:bg-line",
                     index === 0 ? "lg:before:left-1/2" : "lg:before:left-0",
                     index === branches.length - 1 ? "lg:before:right-1/2" : "lg:before:right-0",

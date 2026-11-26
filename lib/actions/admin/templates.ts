@@ -556,9 +556,9 @@ export async function assignDepartmentTemplate(input: {
     console.error("[activity-log] Failed to log template assignment:", logError);
   }
 
-  revalidatePath(`/departments/${input.departmentId}`);
-  revalidatePath("/departments");
-  revalidatePath("/team");
+  revalidatePath(`/organization/departments/${input.departmentId}`);
+  revalidatePath("/organization/departments");
+  revalidatePath("/people/team");
   return { success: true };
 }
 
@@ -666,8 +666,8 @@ export async function assignProfileTemplate(input: {
     console.error("[activity-log] Failed to log template assignment:", logError);
   }
 
-  revalidatePath(`/employees/${input.profileId}`);
-  revalidatePath("/employees");
-  revalidatePath("/team");
+  revalidatePath(`/people/${input.profileId}`);
+  revalidatePath("/people");
+  revalidatePath("/people/team");
   return { success: true };
 }

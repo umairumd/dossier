@@ -4,7 +4,6 @@ import { AckBar } from "@/components/handbook/ack-bar";
 import { DocOutline, DocOutlineBar } from "@/components/handbook/doc-outline";
 import { HandbookKindTag } from "@/components/handbook/kind-tag";
 import { MarkOpened } from "@/components/handbook/mark-opened";
-import { HandbookComingSoon } from "@/components/handbook/coming-soon";
 import { MarkdownBody } from "@/components/handbook/markdown-body";
 import { HandbookViewAsBanner } from "@/components/handbook/view-as-banner";
 import { BreadcrumbLabel } from "@/components/layout/breadcrumb-label";
@@ -29,7 +28,6 @@ import {
 import {
   describeViewAs,
   docsVisibleTo,
-  isHandbookAdmin,
   readsFor,
   resolveHandbookViewAs,
 } from "@/lib/handbook/view-as";
@@ -63,9 +61,6 @@ export default async function HandbookDocPage({
     getOrganizationSettings(),
   ]);
   if (!profile) notFound();
-  if (!isHandbookAdmin(profile.role) && !settings.handbookLaunchedAt) {
-    return <HandbookComingSoon />;
-  }
 
   const viewAs = await resolveHandbookViewAs(profile.role, as);
 

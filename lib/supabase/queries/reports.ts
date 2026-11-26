@@ -59,6 +59,18 @@ export const getReportsForAuthor = cache(
   },
 );
 
+/** Whether the signed-in person ever wrote a report: the Mine tab stays while they did. */
+export const hasOwnReports = cache(async (): Promise<boolean> => {
+  const user = await getAuthUser();
+  if (!user) return false;
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("daily_reports")
+    .select("id", { count: "exact", head: true })
+    .eq("author_id", user.id);
+  return (count ?? 0) > 0;
+});
+
 /** The signed-in person's own report history (see getReportsForAuthor). */
 export const getReportHistory = cache(
   async (

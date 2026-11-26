@@ -22,7 +22,7 @@ export function HandbookViewAsBanner({
         <span>
           <span className="font-medium">Viewing as {name}</span>
           {details ? <span className="text-muted-foreground"> · {details}</span> : null}
-          <span className="text-muted-foreground">. This is what they see, as if launched.</span>
+          <span className="text-muted-foreground">. This is what they see.</span>
         </span>
       </p>
       <Button asChild variant="outline" size="sm" className="shrink-0 self-start sm:self-auto">

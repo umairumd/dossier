@@ -94,6 +94,6 @@ export async function saveEmployeePersonalDetails(
     return { success: false, error: "Couldn't save those details." };
   }
 
-  revalidatePath(`/employees/${employeeId}`);
+  revalidatePath(`/people/${employeeId}`);
   return { success: true };
 }

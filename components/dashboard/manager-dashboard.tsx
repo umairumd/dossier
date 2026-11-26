@@ -267,7 +267,7 @@ async function ManagerHero({
             leaveUntil: leaveUntil[member.employeeId] ?? null,
           })),
           commentCounts,
-          teamPageHref: "/team-reports",
+          teamPageHref: "/reports/team",
           orgOffDay: isOffDay,
           templates: orgTemplates,
           deadline: getDeadlineContext(settings),

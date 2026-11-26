@@ -126,7 +126,7 @@ export function DepartmentActionsMenu({
       setDialogAction(null);
 
       if (dialogAction === "archive") {
-        router.push("/departments");
+        router.push("/organization/departments");
       }
     });
   };
@@ -143,7 +143,7 @@ export function DepartmentActionsMenu({
 
       toast.success("Department archived.");
       setMemberWarningCount(null);
-      router.push("/departments");
+      router.push("/organization/departments");
     });
   };
 
@@ -160,7 +160,7 @@ export function DepartmentActionsMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem asChild>
-            <Link href={`/departments/${department.id}`}>
+            <Link href={`/organization/departments/${department.id}`}>
               <Eye className="size-4" />
               View department
             </Link>

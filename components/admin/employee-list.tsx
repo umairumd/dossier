@@ -164,7 +164,7 @@ export function EmployeeList({
             return (
               <DataListRow
                 key={employee.id}
-                href={`/employees/${employee.id}`}
+                href={`/people/${employee.id}`}
                 label={`Open ${employee.full_name}`}
               >
                 <PersonCell
