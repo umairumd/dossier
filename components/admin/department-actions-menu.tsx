@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { undoToast } from "@/components/shared/undo-toast";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -39,7 +40,9 @@ import {
 import type { DepartmentListItem, ManagerCandidate } from "@/types/department";
 import { EditDepartmentDialog } from "./edit-department-dialog";
 
-type DialogAction = "archive" | "restore" | "delete";
+// Archive and restore are reversible, so they happen at once with Undo;
+// only the permanent delete (and archiving over active members) asks.
+type DialogAction = "delete";
 
 interface DialogConfig {
   title: string;
@@ -74,22 +77,6 @@ export function DepartmentActionsMenu({
   const isArchived = !!department.archived_at;
 
   const dialogConfigs: Record<DialogAction, DialogConfig> = {
-    archive: {
-      title: "Archive department?",
-      description: `${department.name} will no longer be assignable to employees. This can be undone at any time. If anyone is still assigned, you will be asked to confirm before they become unassigned.`,
-      confirmLabel: "Archive",
-      confirmVariant: "destructive",
-      action: () => archiveDepartment(department.id),
-      successMessage: "Department archived.",
-    },
-    restore: {
-      title: "Restore department?",
-      description: `${department.name} will reappear as an active department and become assignable to employees again.`,
-      confirmLabel: "Restore",
-      confirmVariant: "default",
-      action: () => restoreDepartment(department.id),
-      successMessage: "Department restored.",
-    },
     delete: {
       title: "Permanently delete this department?",
       description: `This removes ${department.name} from the system entirely. This cannot be undone.`,
@@ -109,14 +96,6 @@ export function DepartmentActionsMenu({
       const result = await config.action();
 
       if (!result.success) {
-        if (dialogAction === "archive" && result.memberCount) {
-          setDialogAction(null);
-          window.setTimeout(() => {
-            setMemberWarningCount(result.memberCount ?? null);
-          }, 150);
-          return;
-        }
-
         toast.error(result.error ?? "Action failed.");
         setDialogAction(null);
         return;
@@ -124,10 +103,43 @@ export function DepartmentActionsMenu({
 
       toast.success(config.successMessage);
       setDialogAction(null);
+    });
+  };
 
-      if (dialogAction === "archive") {
-        router.push("/organization/departments");
+  // Archive at once; an empty department can be brought back from the toast.
+  // One that still has people asks first, because they become unassigned.
+  const handleArchive = () => {
+    startTransition(async () => {
+      const result = await archiveDepartment(department.id);
+      if (!result.success) {
+        if (result.memberCount) {
+          setMemberWarningCount(result.memberCount);
+          return;
+        }
+        toast.error(result.error ?? "Action failed.");
+        return;
       }
+      undoToast("Department archived.", async () => {
+        const back = await restoreDepartment(department.id);
+        if (back.success) router.refresh();
+        return back;
+      });
+      router.push("/organization/departments");
+    });
+  };
+
+  const handleRestore = () => {
+    startTransition(async () => {
+      const result = await restoreDepartment(department.id);
+      if (!result.success) {
+        toast.error(result.error ?? "Action failed.");
+        return;
+      }
+      undoToast("Department restored.", async () => {
+        const back = await archiveDepartmentForce(department.id);
+        if (back.success) router.refresh();
+        return back;
+      });
     });
   };
 
@@ -174,13 +186,13 @@ export function DepartmentActionsMenu({
           <DropdownMenuSeparator />
 
           {!isArchived ? (
-            <DropdownMenuItem onSelect={() => setDialogAction("archive")}>
+            <DropdownMenuItem onSelect={handleArchive}>
               <Archive className="size-4" />
               Archive
             </DropdownMenuItem>
           ) : (
             <>
-              <DropdownMenuItem onSelect={() => setDialogAction("restore")}>
+              <DropdownMenuItem onSelect={handleRestore}>
                 <ArchiveRestore className="size-4" />
                 Restore
               </DropdownMenuItem>

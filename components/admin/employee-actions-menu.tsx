@@ -15,6 +15,7 @@ import {
   UserX,
 } from "lucide-react";
 import { toast } from "sonner";
+import { undoToast } from "@/components/shared/undo-toast";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -53,7 +54,9 @@ import { AssignSupervisorsDialog } from "./assign-supervisors-dialog";
 import { AssignTemplateDialog } from "./assign-template-dialog";
 import { EditEmployeeDialog } from "./edit-employee-dialog";
 
-type DialogAction = "activate" | "deactivate" | "archive" | "restore" | "delete" | "resetTwoStep";
+// Activate, deactivate, archive and restore are reversible, so they happen
+// at once with Undo; the permanent delete and the 2FA reset still ask.
+type DialogAction = "delete" | "resetTwoStep";
 
 interface DialogConfig {
   title: string;
@@ -105,38 +108,6 @@ export function EmployeeActionsMenu({
     ["manager", "member", "admin"].includes(employee.role);
 
   const dialogConfigs: Record<DialogAction, DialogConfig> = {
-    activate: {
-      title: "Activate employee?",
-      description: `${employee.full_name} will be able to sign in again.`,
-      confirmLabel: "Activate",
-      confirmVariant: "default",
-      action: () => setEmployeeActive(employee.id, true),
-      successMessage: "Employee activated.",
-    },
-    deactivate: {
-      title: "Deactivate employee?",
-      description: `${employee.full_name} will immediately lose the ability to sign in. You can reactivate them at any time.`,
-      confirmLabel: "Deactivate",
-      confirmVariant: "destructive",
-      action: () => setEmployeeActive(employee.id, false),
-      successMessage: "Employee deactivated.",
-    },
-    archive: {
-      title: "Archive employee?",
-      description: `${employee.full_name} will be removed from the active employee list and unable to sign in. Their submitted reports are kept, and this can be undone at any time.`,
-      confirmLabel: "Archive",
-      confirmVariant: "destructive",
-      action: () => archiveEmployee(employee.id),
-      successMessage: "Employee archived.",
-    },
-    restore: {
-      title: "Restore employee?",
-      description: `${employee.full_name} will reappear in the active employee list and be able to sign in again (unless separately deactivated).`,
-      confirmLabel: "Restore",
-      confirmVariant: "default",
-      action: () => restoreEmployee(employee.id),
-      successMessage: "Employee restored.",
-    },
     delete: {
       title: "Permanently delete this employee?",
       description: `This removes ${employee.full_name}'s account and every report they've ever submitted. This cannot be undone, and their email address will become available to invite again.`,
@@ -153,6 +124,26 @@ export function EmployeeActionsMenu({
       action: () => resetTwoStep(employee.id),
       successMessage: "Two-step sign-in reset.",
     },
+  };
+
+  // Done at once, with the opposite action on the toast's Undo button.
+  const runUndoable = (
+    action: () => Promise<{ success: boolean; error?: string }>,
+    message: string,
+    undo: () => Promise<{ success: boolean; error?: string }>,
+  ) => {
+    startTransition(async () => {
+      const result = await action();
+      if (!result.success) {
+        toast.error(result.error ?? "Action failed.");
+        return;
+      }
+      undoToast(message, async () => {
+        const back = await undo();
+        if (back.success) router.refresh();
+        return back;
+      });
+    });
   };
 
   const handleConfirm = () => {
@@ -238,7 +229,13 @@ export function EmployeeActionsMenu({
                 {employee.is_active ? (
                   !isOtherOwner && (
                     <DropdownMenuItem
-                      onSelect={() => setDialogAction("deactivate")}
+                      onSelect={() =>
+                        runUndoable(
+                          () => setEmployeeActive(employee.id, false),
+                          "Employee deactivated.",
+                          () => setEmployeeActive(employee.id, true),
+                        )
+                      }
                       disabled={isSelf}
                     >
                       <UserX className="size-4" />
@@ -246,7 +243,15 @@ export function EmployeeActionsMenu({
                     </DropdownMenuItem>
                   )
                 ) : (
-                  <DropdownMenuItem onSelect={() => setDialogAction("activate")}>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      runUndoable(
+                        () => setEmployeeActive(employee.id, true),
+                        "Employee activated.",
+                        () => setEmployeeActive(employee.id, false),
+                      )
+                    }
+                  >
                     <UserCheck className="size-4" />
                     Activate
                   </DropdownMenuItem>
@@ -261,7 +266,13 @@ export function EmployeeActionsMenu({
 
                 {!isOtherOwner && (
                   <DropdownMenuItem
-                    onSelect={() => setDialogAction("archive")}
+                    onSelect={() =>
+                      runUndoable(
+                        () => archiveEmployee(employee.id),
+                        "Employee archived.",
+                        () => restoreEmployee(employee.id),
+                      )
+                    }
                     disabled={isSelf}
                   >
                     <Archive className="size-4" />
@@ -273,7 +284,15 @@ export function EmployeeActionsMenu({
 
             {isArchived && (
               <>
-                <DropdownMenuItem onSelect={() => setDialogAction("restore")}>
+                <DropdownMenuItem
+                  onSelect={() =>
+                    runUndoable(
+                      () => restoreEmployee(employee.id),
+                      "Employee restored.",
+                      () => archiveEmployee(employee.id),
+                    )
+                  }
+                >
                   <ArchiveRestore className="size-4" />
                   Restore
                 </DropdownMenuItem>

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, MoreHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { undoToast } from "@/components/shared/undo-toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +29,11 @@ export function ApplicantMenu({ applicationId, openingId, archived }: { applicat
     startTransition(async () => {
       const result = await archiveApplications([applicationId], next);
       if (!result.ok) return void toast.error(result.error);
-      toast.success(next ? "Archived. Find them under Archived in the list." : "Brought back from the archive.");
+      undoToast(next ? "Archived. Find them under Archived in the list." : "Brought back from the archive.", async () => {
+        const back = await archiveApplications([applicationId], !next);
+        if (back.ok) router.refresh();
+        return back;
+      });
       router.refresh();
     });
   }

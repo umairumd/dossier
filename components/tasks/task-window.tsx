@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatDistanceToNowStrict } from "date-fns";
 import { Check, CircleDot, Link2, MoreHorizontal, Plus, Tag, Trash2, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
+import { undoToast } from "@/components/shared/undo-toast";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
 import { RichEditor } from "@/components/shared/rich-editor";
 import { RichText } from "@/components/shared/rich-text";
@@ -20,16 +21,6 @@ import {
   PropertyChip,
   type PickPerson,
 } from "@/components/tasks/task-pickers";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -46,6 +37,7 @@ import {
   addTaskFiles,
   addTaskStep,
   archiveTask,
+  restoreTask,
   claimTask,
   deleteTaskStep,
   removeTaskFile,
@@ -325,7 +317,6 @@ export function TaskWindow({
   const [task, setTask] = useState<TaskDetail | null>(() => getCachedTask(taskId));
   const [missing, setMissing] = useState(false);
   const [pending, startTransition] = useTransition();
-  const [confirmArchive, setConfirmArchive] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [editingDetails, setEditingDetails] = useState(false);
@@ -488,41 +479,27 @@ export function TaskWindow({
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
                     variant="destructive"
-                    onSelect={() => setConfirmArchive(true)}
+                    onSelect={() =>
+                      // Archiving is reversible, so it happens at once with Undo.
+                      startTransition(async () => {
+                        const result = await archiveTask(taskId);
+                        if (!result.success) toast.error(result.error);
+                        else {
+                          undoToast("Task archived.", async () => {
+                            const back = await restoreTask(taskId);
+                            if (back.success) router.refresh();
+                            return back;
+                          });
+                          dirty.current = true;
+                          close();
+                        }
+                      })
+                    }
                   >
                     Archive task
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <AlertDialog open={confirmArchive} onOpenChange={setConfirmArchive}>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Archive this task?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      It leaves the board for everyone on it, along with its subtasks and comments.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      variant="destructive"
-                      onClick={() =>
-                        startTransition(async () => {
-                          const result = await archiveTask(taskId);
-                          if (!result.success) toast.error(result.error);
-                          else {
-                            toast.success("Task archived.");
-                            dirty.current = true;
-                            close();
-                          }
-                        })
-                      }
-                    >
-                      Archive
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
               </>
             ) : null}
             <Button variant="ghost" size="icon" aria-label="Close" onClick={close} className="size-8">

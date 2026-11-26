@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { Archive, ArchiveRestore, ArrowDownUp, CalendarDays, Download, ExternalLink, Columns3, Eye, Loader2, MoreHorizontal, PanelRightOpen, Rows3, SlidersHorizontal, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { undoToast } from "@/components/shared/undo-toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -343,7 +344,17 @@ export function ApplicantsTable({
     startTransition(async () => {
       const result = await archiveApplications(list, archived);
       if (!result.ok) return void toast.error(result.error);
-      toast.success(archived ? (result.changed === 1 ? "Archived 1 applicant." : `Archived ${result.changed} applicants.`) : "Brought back from the archive.");
+      undoToast(
+        archived ? (result.changed === 1 ? "Archived 1 applicant." : `Archived ${result.changed} applicants.`) : "Brought back from the archive.",
+        async () => {
+          const back = await archiveApplications(list, !archived);
+          if (back.ok) {
+            patchRows(list, { archived: !archived });
+            router.refresh();
+          }
+          return back;
+        },
+      );
       patchRows(list, { archived });
       setSelected(new Set());
       router.refresh();

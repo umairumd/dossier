@@ -18,28 +18,27 @@ Dossier's UI is designed to be **simple, fast, and professional**. Every interfa
 
 ### Structure
 
-Navigation is organized by **business capability**, not by role:
+Navigation is organized by what a person does, not by role. The sidebar
+has one entry per section; the section's tabs carry the rest (Nov 2026):
 
 ```
-Home                    (all roles)
-Reports
-  Daily Report         (employee, manager, admin)
-  Report History       (employee, manager, admin)
-  Team Reports         (manager)
-  Missing Reports      (manager)
-  Analytics            (admin)
-People
-  Team Members         (manager)
-  Employees            (admin)
-  Departments          (admin)
-Organization
-  Invitations          (admin)
-  Activity             (admin)
-  Settings             (admin)
-Settings
-  Profile              (all roles)
-  Account              (all roles)
+Home                                        (all roles)
+My Work
+  Reports    Mine · Team · Everyone         (reporting staff · managers, supervisors · owner, admin)
+  Activity, Tasks, Announcements, Handbook  (all roles)
+Team
+  People     My team · Everyone · Org chart · Birthdays · Invitations
+  Attendance                                (all roles)
+  Hiring                                    (owner, admin)
+Settings                                    (all roles)
+Organization Settings · Departments · Templates · Handbook · Files · System log   (owner, admin)
 ```
+
+A section is a route group `(tabs)/` whose `layout.tsx` draws the title
+and the tab row once (`SectionHeader`, `PageTabs`); each tab is a
+`TabPage` (one intro row: description left, control right) with its own
+`loading.tsx` built on `TabPageSkeleton`. The index tab wraps itself in
+Suspense instead of a `loading.tsx`, which would cover every other tab.
 
 ### Behavior
 
@@ -208,7 +207,10 @@ Tomorrow's Plan
 - Use dropdown menu for multiple actions
 - Most common action can be a direct button
 - Destructive actions in red
-- Confirm destructive actions with dialog
+- Reversible actions (archive, restore, activate, deactivate) happen at once
+  and report with an Undo button (`undoToast` in `components/shared/undo-toast.ts`);
+  a confirmation dialog is only for what cannot be undone (permanent delete,
+  2FA reset, archiving a department that still has people)
 
 ### Status Badges
 

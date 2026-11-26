@@ -39,6 +39,10 @@ export function resolveNotificationUrl(
       return "/attendance";
     case "birthday":
       return "/people/birthdays";
+    case "birthday_wish":
+      return "/";
+    case "profile_updated":
+      return "/settings";
     default:
       return null;
   }

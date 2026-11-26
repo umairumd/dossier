@@ -40,6 +40,7 @@ import {
   clearAllNotifications,
   deleteNotification,
   markAllNotificationsRead,
+  markNotificationRead,
 } from "@/lib/actions/notifications";
 import { resolveNotificationUrl } from "@/lib/notifications/link";
 import type { Notification, NotificationType } from "@/types/notification";
@@ -86,7 +87,6 @@ export function NotificationBell({
   initialNotifications: Notification[];
 }) {
   const [open, setOpen] = useState(false);
-  const [hasOpened, setHasOpened] = useState(false);
   const [items, setItems] = useState(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialCount);
   const [syncedNotifications, setSyncedNotifications] = useState(initialNotifications);
@@ -102,19 +102,31 @@ export function NotificationBell({
     setUnreadCount(initialCount);
   }
 
-  const handleOpen = (isOpen: boolean) => {
-    setOpen(isOpen);
-    if (isOpen && !hasOpened && unreadCount > 0) {
-      setHasOpened(true);
-      startTransition(async () => {
-        await markAllNotificationsRead();
-      });
-    }
+  // A row stays unread until it is opened (or "Mark all read"): opening the
+  // bell only shows the list.
+  const handleOpenRow = (id: string, wasUnread: boolean) => {
+    setOpen(false);
+    if (!wasUnread) return;
+    const readAt = new Date().toISOString();
+    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read_at: readAt } : n)));
+    setUnreadCount((prev) => Math.max(0, prev - 1));
+    startTransition(async () => {
+      await markNotificationRead(id);
+    });
+  };
+
+  const handleMarkAllRead = () => {
+    const readAt = new Date().toISOString();
+    setItems((prev) => prev.map((n) => (n.read_at ? n : { ...n, read_at: readAt })));
+    setUnreadCount(0);
+    startTransition(async () => {
+      await markAllNotificationsRead();
+    });
   };
 
   const handleDelete = (id: string, wasUnread: boolean) => {
     setItems((prev) => prev.filter((n) => n.id !== id));
-    if (wasUnread && !hasOpened) {
+    if (wasUnread) {
       setUnreadCount((prev) => Math.max(0, prev - 1));
     }
     startTransition(async () => {
@@ -130,10 +142,10 @@ export function NotificationBell({
     });
   };
 
-  const displayCount = hasOpened ? 0 : unreadCount;
+  const displayCount = unreadCount;
 
   return (
-    <Popover open={open} onOpenChange={handleOpen}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -154,10 +166,14 @@ export function NotificationBell({
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <p className="text-sm font-medium">Notifications</p>
           <div className="flex items-center gap-2">
-            {unreadCount > 0 && !hasOpened && (
-              <span className="text-xs text-muted-foreground">
-                {unreadCount} unread
-              </span>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllRead}
+                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Mark all read
+              </button>
             )}
             {items.length > 0 && (
               <button
@@ -193,7 +209,7 @@ export function NotificationBell({
                   <div
                     className={cn(
                       "group relative flex gap-3 border-b border-border/50 px-4 py-3 last:border-0",
-                      wasUnread && !hasOpened && "bg-primary/5",
+                      wasUnread && "bg-primary/5",
                       url &&
                         "cursor-pointer transition-colors hover:bg-accent/50",
                     )}
@@ -205,7 +221,8 @@ export function NotificationBell({
                       )}
                     />
                     <div className="min-w-0 flex-1 pr-5">
-                      <p className="text-sm font-medium leading-snug">
+                      <p className={cn("text-sm leading-snug", wasUnread ? "font-medium" : "text-foreground/80")}>
+                        {wasUnread && <span className="mr-1.5 inline-block size-1.5 -translate-y-px rounded-full bg-primary" aria-label="Unread" />}
                         {n.title}
                       </p>
                       {n.body && (
@@ -240,14 +257,29 @@ export function NotificationBell({
                       key={n.id}
                       href={url}
                       className="block"
-                      onClick={() => setOpen(false)}
+                      onClick={() => handleOpenRow(n.id, wasUnread)}
                     >
                       {item}
                     </Link>
                   );
                 }
 
-                return <div key={n.id}>{item}</div>;
+                return (
+                  <div
+                    key={n.id}
+                    role={wasUnread ? "button" : undefined}
+                    tabIndex={wasUnread ? 0 : undefined}
+                    onClick={() => (wasUnread ? handleOpenRow(n.id, true) : undefined)}
+                    onKeyDown={(event) => {
+                      if (wasUnread && (event.key === "Enter" || event.key === " ")) {
+                        event.preventDefault();
+                        handleOpenRow(n.id, true);
+                      }
+                    }}
+                  >
+                    {item}
+                  </div>
+                );
               })}
             </div>
           )}

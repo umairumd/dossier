@@ -535,6 +535,24 @@ export async function archiveTask(taskId: string): Promise<Result> {
   return { success: true };
 }
 
+/** Undo of archiveTask: back on the board as it was. Same rights as archiving. */
+export async function restoreTask(taskId: string): Promise<Result> {
+  const ctx = await context();
+  if (!ctx) return { success: false, error: "Not signed in." };
+  if (!isId(taskId)) return { success: false, error: "Task not found." };
+  const { data: task } = await ctx.admin
+    .from("tasks")
+    .select("id, organization_id, title, status, owner_id, created_by, department_id, archived_at")
+    .eq("id", taskId)
+    .maybeSingle();
+  if (!task || task.organization_id !== ctx.orgId) return { success: false, error: "Task not found." };
+  if (!canEditTask(ctx.rights, ctx.me.id, task as TaskRow)) return { success: false, error: "You can't restore this task." };
+  const { error } = await touch(ctx, taskId, { archived_at: null });
+  if (error) return { success: false, error: "Couldn't restore it." };
+  revalidateTasks();
+  return { success: true };
+}
+
 export async function addTaskComment(taskId: string, body: string): Promise<Result> {
   const ctx = await context();
   if (!ctx) return { success: false, error: "Not signed in." };

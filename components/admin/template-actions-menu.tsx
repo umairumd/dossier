@@ -10,6 +10,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { undoToast } from "@/components/shared/undo-toast";
 import {
   archiveTemplate,
   deleteTemplate,
@@ -35,18 +36,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { ReportTemplate } from "@/types/template";
 
-type ConfirmAction = "archive" | "delete";
+// Archiving is reversible, so it happens at once with Undo; only deleting asks.
+type ConfirmAction = "delete";
 
 const CONFIRM: Record<
   ConfirmAction,
   { title: string; description: string; label: string; success: string }
 > = {
-  archive: {
-    title: "Archive this template?",
-    description: "Existing reports using it won't be affected.",
-    label: "Archive",
-    success: "Template archived.",
-  },
   delete: {
     title: "Delete template?",
     description:
@@ -71,11 +67,14 @@ export function TemplateActionsMenu({
   function run(
     action: () => Promise<{ success: boolean; error?: string }>,
     success: string,
+    undo?: () => Promise<{ success: boolean; error?: string }>,
   ) {
     startTransition(async () => {
       const result = await action();
       if (!result.success) {
         toast.error(result.error ?? "Action failed.");
+      } else if (undo) {
+        undoToast(success, undo);
       } else {
         toast.success(success);
       }
@@ -104,7 +103,11 @@ export function TemplateActionsMenu({
               {!template.isDefault && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setConfirm("archive")}>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      run(() => archiveTemplate(template.id), "Template archived.", () => restoreTemplate(template.id))
+                    }
+                  >
                     <Archive className="size-4" />
                     Archive
                   </DropdownMenuItem>
@@ -158,13 +161,7 @@ export function TemplateActionsMenu({
               onClick={(event) => {
                 event.preventDefault();
                 if (!confirm || !config) return;
-                run(
-                  () =>
-                    confirm === "archive"
-                      ? archiveTemplate(template.id)
-                      : deleteTemplate(template.id),
-                  config.success,
-                );
+                run(() => deleteTemplate(template.id), config.success);
               }}
             >
               {isPending ? "Working…" : config?.label}
