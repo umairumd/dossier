@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { isAwayFromWork } from "@/lib/helpers/report-stats";
 import { firstName } from "@/lib/helpers/text";
 import { useState, type ReactNode } from "react";
@@ -199,7 +200,7 @@ export function HeroTeamTile({
             </div>
             <div className="flex min-w-0 flex-col justify-center md:border-l md:border-edge md:pl-5">
               {members.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No team members assigned yet</p>
+                <EmptyState size="sm" title="No team members yet" description="People show here once they're added to your team." className="py-2" />
               ) : everyoneIn ? (
                 <div>
                   <p className="text-sm font-medium">Latest reports</p>
@@ -389,7 +390,7 @@ export function HeroTeamView({
         }
       />
       {members.length === 0 ? (
-        <p className="mt-4 text-sm text-muted-foreground">No team members assigned yet</p>
+        <EmptyState size="sm" title="No team members yet" description="People show here once they're added to your team." className="mt-2" />
       ) : (
         <div className="mt-4 grid grid-cols-1 divide-y divide-edge md:grid-cols-3 md:divide-x md:divide-y-0">
           <Column title="Not in yet" count={missing.length}>

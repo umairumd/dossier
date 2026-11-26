@@ -505,7 +505,7 @@ export function AttendanceGrid({
           </div>
         </div>
         <div className="mt-3">
-          <p className="mb-1 text-[9px] font-semibold tracking-widest text-muted-foreground uppercase">
+          <p className="mb-1 text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
             Attendance
           </p>
           <div className="grid grid-cols-10 gap-x-1 gap-y-2">
@@ -529,7 +529,7 @@ export function AttendanceGrid({
               const dayLabel = (
                 <span
                   className={cn(
-                    "text-[9px] leading-none tabular-nums text-muted-foreground",
+                    "text-[10px] leading-none tabular-nums text-muted-foreground",
                     date === todayStr && "font-semibold text-foreground",
                   )}
                 >
@@ -740,7 +740,7 @@ export function AttendanceGrid({
                   >
                     <span
                       className={cn(
-                        "text-[9px] font-medium uppercase",
+                        "text-[10px] font-medium uppercase",
                         isToday
                           ? "text-background/70"
                           : isHoliday

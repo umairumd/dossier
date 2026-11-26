@@ -46,7 +46,7 @@ export function TaskCard({
         draggable && "cursor-grab active:cursor-grabbing",
       )}
     >
-      <span className={cn("text-[13.5px] leading-snug font-medium", task.status === "done" && "line-through")}>
+      <span className={cn("text-sm leading-snug font-medium", task.status === "done" && "line-through")}>
         {task.title}
       </span>
       <StepsBar done={task.stepsDone} total={task.stepsTotal} />

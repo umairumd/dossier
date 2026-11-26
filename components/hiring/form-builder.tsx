@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -713,7 +714,7 @@ function SectionPreview({ title, questions, children }: { title: string; questio
         <HoverCard.Content side="left" align="start" sideOffset={8} className="z-50 w-80 rounded-xl border border-edge bg-popover p-3 text-popover-foreground shadow-lg">
           <p className="mb-2 text-sm font-medium">{title}</p>
           {questions.length === 0 ? (
-            <p className="text-[13px] text-muted-foreground">No questions yet.</p>
+            <EmptyState size="sm" title="No questions yet" className="py-4" />
           ) : (
             <ol className="flex flex-col gap-1.5">
               {questions.map((question) => (

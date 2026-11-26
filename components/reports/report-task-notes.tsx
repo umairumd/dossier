@@ -46,7 +46,7 @@ export function ReportTaskNotes({ authorId, reportDate }: { authorId: string; re
             </div>
             {note.body ? (
               <div className="border-l-2 border-line-strong pl-3">
-                <RichText text={note.body} className="text-[13.5px]" />
+                <RichText text={note.body} className="text-sm" />
               </div>
             ) : null}
           </li>

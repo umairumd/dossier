@@ -97,7 +97,7 @@ export function InvitationList({
                   </>
                 }
               />
-              <span className="hidden truncate text-[13.5px] text-foreground/80 md:block">
+              <span className="hidden truncate text-sm text-foreground/80 md:block">
                 {invitation.department_names.join(", ") || "—"}
               </span>
               <span className="hidden text-[13px] text-foreground/80 md:block">

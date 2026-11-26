@@ -51,11 +51,11 @@ function PersonCard({
           <PersonTags remote={person.is_remote} partTime={person.employment_type === "part_time"} />
         </span>
         {person.designation ? (
-          <span className="truncate text-[11.5px] text-muted-foreground">{person.designation}</span>
+          <span className="truncate text-xs text-muted-foreground">{person.designation}</span>
         ) : null}
       </div>
       {badge ? (
-        <span className="shrink-0 rounded-md bg-info/12 px-1.5 py-0.5 text-[10.5px] text-info">{badge}</span>
+        <span className="shrink-0 rounded-md bg-info/12 px-1.5 py-0.5 text-[11px] text-info">{badge}</span>
       ) : null}
       {trailing}
     </div>
@@ -83,7 +83,7 @@ function Branch({
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
               aria-label={open ? `Fold ${person.full_name}'s team` : `Show ${person.full_name}'s team`}
-              className="relative z-10 -mr-1 flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11.5px] text-muted-foreground tabular-nums hover:bg-fill-active hover:text-foreground"
+              className="relative z-10 -mr-1 flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums hover:bg-fill-active hover:text-foreground"
             >
               {kids.length}
               {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
@@ -141,7 +141,7 @@ function DepartmentBranch({
           <PersonCard person={manager} tone="manager" />
         </div>
       ) : (
-        <div className="rounded-xl px-3 py-2 text-[12.5px] text-muted-foreground ring-1 ring-edge ring-inset [border-style:dashed]">
+        <div className="rounded-xl px-3 py-2 text-[13px] text-muted-foreground ring-1 ring-edge ring-inset [border-style:dashed]">
           No manager yet
         </div>
       )}

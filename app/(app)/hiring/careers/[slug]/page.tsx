@@ -52,7 +52,7 @@ export default async function CareersRolePreviewPage({ params, searchParams }: {
     <CareersFrame address={address} site={site} roles={roles} current={slug} liveUrl={careersBase() ? `${careersBase()}${careersPath(slug)}` : null}>
       <div className="flex flex-col gap-6">
         {notTaking && (
-          <p className="mx-auto max-w-xl rounded-lg bg-amber-100 px-3 py-2 text-center text-[13px] text-amber-900">
+          <p className="mx-auto max-w-xl rounded-lg px-3 py-2 text-center text-[13px]" style={{ background: "color-mix(in oklab, var(--site-primary) 10%, var(--site-surface))", color: "var(--site-text)" }}>
             {opening.version === null ? "This role's form isn't published, so applicants can't see this page yet. Showing the draft." : "This role isn't taking applications, so applicants can't see this page right now."}
           </p>
         )}

@@ -20,6 +20,31 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // The PDF renderer runs as a plain Node package on the server.
   serverExternalPackages: ["@react-pdf/renderer"],
+  // Old addresses from before the routes lost their role prefixes (Oct 2026).
+  // Kept so bookmarks and old links still land on the right page.
+  async redirects() {
+    const old = (from: string, to: string) => ({ source: from, destination: to, permanent: true });
+    return [
+      old("/admin", "/"),
+      old("/admin/analytics", "/"),
+      old("/admin/settings", "/organization"),
+      old("/admin/activity", "/activity"),
+      old("/admin/track-reports", "/track-reports"),
+      old("/admin/org-reports", "/track-reports"),
+      old("/admin/org-missing", "/track-reports"),
+      old("/admin/departments", "/departments"),
+      old("/admin/employees", "/employees"),
+      old("/admin/employees/:id", "/employees/:id"),
+      old("/admin/invitations", "/invitations"),
+      old("/manager", "/"),
+      old("/manager/team", "/team"),
+      old("/manager/team-reports", "/team-reports"),
+      old("/manager/missing-reports", "/team-reports"),
+      old("/manager/employees/:id", "/employees/:id"),
+      old("/supervisor", "/"),
+      old("/supervisor/team", "/team-reports"),
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

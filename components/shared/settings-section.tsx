@@ -27,7 +27,7 @@ export function SettingsSection({
     <>
       <div className="grid gap-x-10 gap-y-5 p-5 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:p-6">
         <div className="flex flex-col gap-1">
-          <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
           {description ? (
             <p className="text-[13px] leading-relaxed text-muted-foreground">
               {description}

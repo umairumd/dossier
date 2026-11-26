@@ -560,18 +560,27 @@ Type "DELETE" to confirm:
 
 ### Typography
 
-- Page titles: `text-2xl font-semibold tracking-tight`
+- Page titles: `PageHeader` (`text-2xl font-semibold tracking-tight`); every page uses it, the breadcrumbs do the "back" job (no in-page back links)
+- Section headings inside a page: `text-base font-semibold`
 - Card and tile titles: `card-title` (14px medium, sentence case), via `CardTitleHeader` or `TileHeader`
 - Labels above a value inside a card: `field-label` (13px muted, sentence case)
 - Small caps (`label-eyebrow`): sidebar section headings, dropdown menu labels and table headings only
-- Body text: `text-sm`
+- Body text: `text-sm`; secondary `text-[13px]`; meta and badges `text-xs`; footnotes `text-[11px]`; reading text (handbook, reports) `text-[15px]`. No sizes in between (12.5, 11.5…); figures and headings may be larger
 - Muted text: `text-muted-foreground`
 
 ### Colors
 
 - Use CSS variables from theme (`--foreground`, `--muted`, `--accent`)
-- Status colors: green (success), red (error/destructive), yellow (warning), blue (info)
+- Status colours only through the tokens (`ok`, `warn`, `danger`, `severe`, `leave`, `info`, `holiday`) or `Badge` variants; they work in light and dark. Never raw Tailwind palette classes (`text-violet-300`, `bg-amber-100`): the lint rule `dossier/no-raw-palette` blocks them outside `components/ui`, the mascot and the printable record
 - Never hardcode colors
+
+### Lint rules (`scripts/eslint/design-rules.mjs`)
+
+`npm run lint` fails on: raw palette colours, off-scale small text sizes, and icon-only `Button`s without `aria-label`. Fix the code, not the rule; add a file to the allow-list in `eslint.config.mjs` only when it draws its own colours on purpose (print, the careers-site preview).
+
+### Lists and filters
+
+Every list page uses the same bar: `FilterSearchInput` (full width on phones, about 220px from `sm`), then one `SegmentedFilter`, then up to two `Select`s, with the count on the right. No results shows `EmptyState` with a "Clear filters" action. Inside cards, `EmptyState size="sm"` replaces any hand-written "No … yet" line.
 
 ### Icons
 

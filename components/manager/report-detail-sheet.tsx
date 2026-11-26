@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
@@ -358,7 +359,7 @@ export function ReportDetailSheet({
                     <p className="text-xs text-muted-foreground">Loading…</p>
                   )}
                   {!commentsLoading && comments.length === 0 && (
-                    <p className="text-sm text-muted-foreground">No comments yet.</p>
+                    <EmptyState size="sm" title="No comments yet" description="Leave the first one below." className="py-4" />
                   )}
                   {comments.map((c) => {
                     const authorName = c.profiles?.full_name ?? "Deleted user";

@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/shared/empty-state";
 import type { CompletionTrendPoint } from "@/types/team-insights";
 
 function shortDay(date: string): string {
@@ -12,7 +13,7 @@ function shortDay(date: string): string {
  */
 export function CompletionBars({ trend, className }: { trend: CompletionTrendPoint[]; className?: string }) {
   if (trend.length === 0) {
-    return <p className="text-sm text-muted-foreground">No working days in this period yet.</p>;
+    return <EmptyState size="sm" title="No working days yet" description="The chart fills in as the period goes on." className="py-4" />;
   }
   const middle = trend[Math.floor(trend.length / 2)];
   return (

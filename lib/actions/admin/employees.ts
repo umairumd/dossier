@@ -667,7 +667,7 @@ export async function archiveEmployee(
   }
 
   revalidateEmployeePaths(employeeId);
-  revalidatePath("/admin/departments");
+  revalidatePath("/departments");
   revalidatePath("/departments");
 
   return { success: true };
@@ -724,7 +724,7 @@ export async function restoreEmployee(
   }
 
   revalidateEmployeePaths(employeeId);
-  revalidatePath("/admin/departments");
+  revalidatePath("/departments");
   revalidatePath("/departments");
 
   return { success: true };
@@ -809,7 +809,7 @@ export async function permanentlyDeleteEmployee(
   await deleteFilesFor(adminClient, "staff_document", [employeeId]);
 
   revalidatePath("/employees");
-  revalidatePath("/admin/departments");
+  revalidatePath("/departments");
   revalidatePath("/departments");
 
   return { success: true };
@@ -919,7 +919,7 @@ export async function assignMemberDepartments(
   }
 
   revalidateEmployeePaths(memberId);
-  revalidatePath("/admin/departments");
+  revalidatePath("/departments");
   revalidatePath("/departments");
   for (const departmentId of new Set([...toAdd, ...toRemove])) {
     revalidatePath(`/departments/${departmentId}`);

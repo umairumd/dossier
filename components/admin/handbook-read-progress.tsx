@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { PersonCell } from "@/components/shared/data-list";
@@ -63,7 +64,7 @@ export function HandbookReadProgress({
           label="Read progress"
         />
         {readers.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">No one matches who can see this yet.</p>
+          <EmptyState size="sm" title="Nobody can see this yet" description="Widen the audience to include people." className="py-4" />
         ) : (
           <ul className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto">
             {readers.map((reader) => (

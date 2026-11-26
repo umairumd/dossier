@@ -100,7 +100,7 @@ export function PersonCardStats({
           <span className="max-w-full truncate text-[15px] font-semibold tabular-nums">
             {item.value}
           </span>
-          <span className="max-w-full truncate text-[11.5px] text-muted-foreground">
+          <span className="max-w-full truncate text-xs text-muted-foreground">
             {item.label}
           </span>
         </span>

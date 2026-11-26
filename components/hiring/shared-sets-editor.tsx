@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/shared/empty-state";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
@@ -140,7 +141,9 @@ function SetEditor({ set, otherIds, usedBy }: { set: SharedSet; otherIds: string
         <div className="flex min-w-0 flex-[999_1_440px] flex-col gap-2">
           {questions.length === 0 && (
             <Card>
-              <CardContent className="py-8 text-center text-sm text-muted-foreground">No questions in this set yet.</CardContent>
+              <CardContent>
+                <EmptyState size="sm" title="No questions in this set yet" description="Add one below; every role's form picks it up when published." />
+              </CardContent>
             </Card>
           )}
           <ul className="flex flex-col gap-2">

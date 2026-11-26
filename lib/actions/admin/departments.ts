@@ -22,7 +22,7 @@ export interface DepartmentActionResult {
 }
 
 function revalidateDepartmentPaths(departmentId?: string) {
-  revalidatePath("/admin/departments");
+  revalidatePath("/departments");
   revalidatePath("/departments");
   if (departmentId) {
     revalidatePath(`/departments/${departmentId}`);

@@ -357,7 +357,7 @@ export function EmployeeActionsMenuDisabled() {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon" disabled>
+        <Button variant="ghost" size="icon" disabled aria-label="No actions available">
           <MoreHorizontal className="size-4" />
         </Button>
       </TooltipTrigger>

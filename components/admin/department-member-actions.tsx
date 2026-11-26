@@ -57,6 +57,7 @@ export function DepartmentMemberActions({
           size="icon"
           className="size-7 text-muted-foreground"
           disabled={isPending}
+          aria-label="More"
         >
           <MoreHorizontal className="size-4" />
           <span className="sr-only">Member actions</span>

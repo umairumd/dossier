@@ -204,7 +204,7 @@ const components: Components = {
     <code
       {...strip(props)}
       className={cn(
-        "rounded bg-fill-subtle px-1 py-0.5 font-mono text-[12.5px]",
+        "rounded bg-fill-subtle px-1 py-0.5 font-mono text-[13px]",
         className,
       )}
     />
@@ -212,7 +212,7 @@ const components: Components = {
   pre: (props: WithNode<"pre">) => (
     <pre
       {...strip(props)}
-      className="my-2 overflow-x-auto rounded-lg bg-fill-subtle p-3 text-[12.5px] ring-1 ring-inset ring-edge [&_code]:bg-transparent [&_code]:p-0"
+      className="my-2 overflow-x-auto rounded-lg bg-fill-subtle p-3 text-[13px] ring-1 ring-inset ring-edge [&_code]:bg-transparent [&_code]:p-0"
     />
   ),
   hr: () => <hr className="my-3 border-line" />,

@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { FileChips } from "@/components/shared/file-chips";
 import { RichText } from "@/components/shared/rich-text";
+import { FilterSearchInput } from "@/components/shared/filter-toolbar";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
 import {
   AlertDialog,
@@ -109,6 +110,7 @@ export function AnnouncementsView({
   const [removing, setRemoving] = useState<Notice | null>(null);
   const [acked, setAcked] = useState<string[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE_SIZE);
   const [, startTransition] = useTransition();
   // New since the last visit: decided once, when the page opens.
@@ -135,8 +137,11 @@ export function AnnouncementsView({
     !acked.includes(notice.id);
   const newest = (a: Notice, b: Notice) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "");
 
-  const filtered = notices.filter((notice) =>
-    filter === "ack" ? needsMe(notice) : filter === "mine" ? notice.createdBy === viewerId : true,
+  const needle = query.trim().toLowerCase();
+  const filtered = notices.filter(
+    (notice) =>
+      (filter === "ack" ? needsMe(notice) : filter === "mine" ? notice.createdBy === viewerId : true) &&
+      (!needle || `${notice.title} ${notice.bodyMd ?? ""}`.toLowerCase().includes(needle)),
   );
   const pinned = filtered.filter(isPinned).sort(newest);
   const others = filtered.filter((notice) => !isPinned(notice)).sort(newest);
@@ -214,13 +219,13 @@ export function AnnouncementsView({
               {notice.editedAt ? <span className="text-muted-foreground"> (edited)</span> : null}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex max-w-full items-center truncate rounded-md bg-fill-active px-2 py-0.5 text-[11.5px] text-foreground/80 ring-1 ring-inset ring-edge">
+              <span className="inline-flex max-w-full items-center truncate rounded-md bg-fill-active px-2 py-0.5 text-xs text-foreground/80 ring-1 ring-inset ring-edge">
                 To: {audience}
               </span>
               {notice.requiresAck ? (
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] ring-1 ring-inset",
+                    "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs ring-1 ring-inset",
                     waiting
                       ? "bg-warn/12 text-warn ring-warn/30"
                       : "bg-fill-subtle text-muted-foreground ring-edge",
@@ -231,7 +236,7 @@ export function AnnouncementsView({
                 </span>
               ) : null}
               {pinnedNow ? (
-                <span className="inline-flex items-center gap-1 text-[11.5px] text-holiday">
+                <span className="inline-flex items-center gap-1 text-xs text-holiday">
                   <Pin className="size-3" />
                   Pinned to {formatDate(notice.pinnedUntil!)}
                 </span>
@@ -282,7 +287,7 @@ export function AnnouncementsView({
           <button
             type="button"
             onClick={() => setSeenBy(notice)}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-3 text-left text-[12.5px] text-muted-foreground hover:text-foreground md:ml-11"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-3 text-left text-[13px] text-muted-foreground hover:text-foreground md:ml-11"
           >
             <span className="h-1.5 w-28 shrink-0 overflow-hidden rounded-full bg-fill-active">
               <span
@@ -349,14 +354,16 @@ export function AnnouncementsView({
         }
       />
 
-      {notices.length >= FILTER_FROM || filter !== "all" ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* The same bar as every other list: search, then the segments, the count on the right. */}
+      {notices.length >= FILTER_FROM || filter !== "all" || query ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-full sm:w-56">
+            <FilterSearchInput value={query} onChange={setQuery} placeholder="Search announcements" />
+          </div>
           <SegmentedFilter label="Show" value={filter} onChange={setFilter} options={filterOptions} />
-          {newIds.size > 0 ? (
-            <span className="text-xs text-muted-foreground">
-              {newIds.size} new since your last visit
-            </span>
-          ) : null}
+          <span className="ml-auto text-xs text-muted-foreground">
+            {newIds.size > 0 ? `${newIds.size} new since your last visit` : `${filtered.length} ${filtered.length === 1 ? "post" : "posts"}`}
+          </span>
         </div>
       ) : null}
 
@@ -368,9 +375,25 @@ export function AnnouncementsView({
           description={compose ? "Post one and it shows on everyone's Home." : "News from the team will show here."}
         />
       ) : filtered.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          {filter === "ack" ? "Nothing waiting for you." : "You haven't posted anything yet."}
-        </p>
+        <EmptyState
+          icon={<Megaphone className="size-5" />}
+          title={needle ? "Nothing matches" : filter === "ack" ? "Nothing waiting for you" : "You haven't posted anything yet"}
+          description={needle ? `No announcement mentions “${query.trim()}”.` : undefined}
+          action={
+            needle || filter !== "all" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {pinned.map(renderNotice)}

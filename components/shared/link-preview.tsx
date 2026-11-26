@@ -181,7 +181,7 @@ export function LinkCard({ href, label }: { href: string; label?: string }) {
     >
       <LinkIcon link={link} preview={preview} size="md" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13.5px] font-medium text-foreground">
+        <span className="truncate text-sm font-medium text-foreground">
           {title}
         </span>
         <span className="truncate text-xs text-muted-foreground">{site}</span>
@@ -235,7 +235,7 @@ function FileLinkCard({ name }: { name: string }) {
         <TriangleAlert className="size-4" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13.5px] font-medium">{name}</span>
+        <span className="truncate text-sm font-medium">{name}</span>
         <span className="truncate text-xs text-warn">
           Local file · only they can open it
         </span>

@@ -175,7 +175,7 @@ export function NoticeBand({
             <span className="text-[11px] text-muted-foreground tabular-nums">1 of {waiting}</span>
           ) : null}
         </div>
-        {notice.bodyMd ? <RichText text={notice.bodyMd} className="text-[13.5px] text-foreground/85" /> : null}
+        {notice.bodyMd ? <RichText text={notice.bodyMd} className="text-sm text-foreground/85" /> : null}
         <p className="text-xs text-muted-foreground">
           {[notice.createdByName, since(notice.publishedAt)].filter(Boolean).join(" · ")}
         </p>

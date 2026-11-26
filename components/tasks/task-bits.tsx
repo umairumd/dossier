@@ -16,7 +16,7 @@ export function StatusPill({ status, className }: { status: TaskStatus; classNam
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[11.5px] font-medium whitespace-nowrap",
+        "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-xs font-medium whitespace-nowrap",
         STATUS_TONE_CLASS[status],
         className,
       )}

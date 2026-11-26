@@ -211,7 +211,7 @@ export function ApplicantFiles({ applicationId, files }: { applicationId: string
                 }}
                 className="flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none focus-visible:underline"
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-fill-active text-[9px] font-semibold uppercase text-muted-foreground">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-fill-active text-[10px] font-semibold uppercase text-muted-foreground">
                   {file.name.split(".").pop()?.slice(0, 4) ?? "file"}
                 </span>
                 <span className="flex min-w-0 flex-col">

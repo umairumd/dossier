@@ -39,7 +39,7 @@ function DayHeaderContent({
     <>
       <span
         className={cn(
-          "text-[9px] font-medium uppercase",
+          "text-[10px] font-medium uppercase",
           isToday
             ? "text-background/70"
             : isHoliday
