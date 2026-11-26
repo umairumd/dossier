@@ -26,12 +26,14 @@ export default async function DepartmentsPage() {
         return `${active.length} ${active.length === 1 ? "department" : "departments"} · ${people} ${people === 1 ? "person" : "people"} assigned`;
       })()}
       action={<CreateDepartmentDialog />}
+      phoneAction={false}
     >
 
       <DepartmentList
         departments={departments}
         managerCandidates={managerCandidates}
         offDay={day.isOffDay}
+        phoneAction={<CreateDepartmentDialog />}
         completion={Object.fromEntries(
           completion.map((row) => [row.departmentId, { submitted: row.submitted, total: row.total }]),
         )}

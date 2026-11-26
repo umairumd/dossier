@@ -24,7 +24,10 @@ export function DepartmentList({
   managerCandidates,
   completion,
   offDay = false,
+  phoneAction,
 }: {
+  /** The New department button, kept in the phone toolbar row. */
+  phoneAction?: React.ReactNode;
   departments: DepartmentListItem[];
   managerCandidates: ManagerCandidate[];
   /** Today's reports by department: submitted of expected. */
@@ -67,6 +70,7 @@ export function DepartmentList({
   return (
     <div className="flex flex-col gap-4">
       <ListToolbar
+        trailing={phoneAction}
         active={(query.trim() ? 1 : 0) + (statusFilter !== "active" ? 1 : 0)}
         className="flex flex-col gap-2 sm:flex-row sm:items-center"
       >

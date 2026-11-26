@@ -31,6 +31,7 @@ async function EveryoneTab() {
     <TabPage
       description={description}
       action={<InviteEmployeeDialog departments={departments} candidates={employees} orgName={orgName} />}
+      phoneAction={false}
     >
 
       <EmployeeList
@@ -40,6 +41,7 @@ async function EveryoneTab() {
         candidates={employees}
         lastSeenByEmployeeId={lastSeenByEmployeeId}
         templates={templates}
+        phoneAction={<InviteEmployeeDialog departments={departments} candidates={employees} orgName={orgName} />}
       />
     </TabPage>
   );

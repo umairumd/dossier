@@ -165,7 +165,7 @@ export function TaskBoard({
         </div>
       ) : null}
       {list.length === 0 && !compact ? (
-        <p className="py-5 text-center text-xs text-muted-foreground">Nothing in {TASK_STATUS_LABELS[status].toLowerCase()}.</p>
+        <p className="py-5 text-center text-xs text-muted-foreground">No tasks {TASK_STATUS_LABELS[status].toLowerCase()}.</p>
       ) : null}
       {sortColumn(list).map((task) => (
         <TaskCard
@@ -272,7 +272,7 @@ export function TaskBoard({
         ))}
         {rows.every((row) => !row.tasks.some((task) => task.status === phoneStatus)) ? (
           <p className="px-4 py-6 text-center text-sm text-muted-foreground md:hidden">
-            Nothing in {TASK_STATUS_LABELS[phoneStatus]}.
+            No tasks {TASK_STATUS_LABELS[phoneStatus].toLowerCase()}.
           </p>
         ) : null}
       </div>

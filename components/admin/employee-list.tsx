@@ -79,7 +79,10 @@ export function EmployeeList({
   candidates,
   lastSeenByEmployeeId,
   templates,
+  phoneAction,
 }: {
+  /** The Invite button, kept in the phone toolbar row (the page shows it in its intro on desktop). */
+  phoneAction?: React.ReactNode;
   employees: EmployeeListItem[];
   currentUserId: string;
   departments: DepartmentOption[];
@@ -127,6 +130,7 @@ export function EmployeeList({
   return (
     <div className="flex flex-col gap-4">
       <ListToolbar
+        trailing={phoneAction}
         active={(query.trim() ? 1 : 0) + (statusFilter !== "all" ? 1 : 0)}
         className="flex flex-col gap-2 sm:flex-row sm:items-center"
       >

@@ -275,6 +275,7 @@ export function TasksView({
             New task
           </Button>
         }
+        phoneAction={false}
       />
 
       <div className="flex flex-wrap items-center gap-2">
@@ -283,6 +284,12 @@ export function TasksView({
         <ListToolbar
           inline
           lead={view === "team" && boards[0] ? <span className="truncate text-sm text-muted-foreground">{boardName}</span> : undefined}
+          trailing={
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="size-4" />
+              New task
+            </Button>
+          }
           active={(query.trim() ? 1 : 0) + (due !== "any" ? 1 : 0) + (personId !== "everyone" ? 1 : 0)}
         >
         {view === "team" && (boards.length > 1 || leaderBoards) ? (
