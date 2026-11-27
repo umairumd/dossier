@@ -1,4 +1,4 @@
-import { managesTeam } from "@/lib/helpers/access";
+import { isLeader, managesTeam } from "@/lib/helpers/access";
 import { getCurrentProfileWithDepartment } from "@/lib/supabase/queries/profile";
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
 import { EmployeeDashboard } from "@/components/dashboard/employee-dashboard";
@@ -22,12 +22,15 @@ export default async function DashboardPage({
     return null;
   }
 
-  if (managesTeam(profile)) {
-    return <ManagerDashboard profile={profile} initialPanel={initialPanel} />;
+  // Leadership comes first: an owner or admin who also manages a department
+  // still runs the whole organization, and the organization dashboard covers
+  // their department too (Departments section).
+  if (isLeader(profile.role)) {
+    return <AdminDashboard initialPanel={initialPanel} />;
   }
 
-  if (profile.role === "owner" || profile.role === "admin") {
-    return <AdminDashboard initialPanel={initialPanel} />;
+  if (managesTeam(profile)) {
+    return <ManagerDashboard profile={profile} initialPanel={initialPanel} />;
   }
 
   return <EmployeeDashboard profile={profile} initialPanel={initialPanel} />;
