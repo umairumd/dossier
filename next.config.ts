@@ -64,6 +64,10 @@ const nextConfig: NextConfig = {
   // The employee record PDF embeds Geist from node_modules at runtime.
   outputFileTracingIncludes: {
     "/api/exports/employee-record": ["./node_modules/geist/dist/fonts/geist-sans/Geist-*.ttf"],
+    "/api/exports/invoice": ["./node_modules/geist/dist/fonts/geist-sans/Geist-*.ttf"],
+    "/api/exports/document": ["./node_modules/geist/dist/fonts/geist-sans/Geist-*.ttf"],
+    "/i/[token]": ["./node_modules/geist/dist/fonts/geist-sans/Geist-*.ttf"],
+    "/d/[token]": ["./node_modules/geist/dist/fonts/geist-sans/Geist-*.ttf"],
   },
 };
 

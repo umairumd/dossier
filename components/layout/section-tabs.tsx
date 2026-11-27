@@ -36,12 +36,32 @@ export function peopleTabs(profile: Profile): PageTab[] {
   return tabs;
 }
 
+export const CLIENT_TABS: PageTab[] = [
+  { key: "active", label: "Active", href: "/clients" },
+  { key: "prospects", label: "Prospects", href: "/clients/prospects" },
+  { key: "paused", label: "Paused", href: "/clients/paused" },
+  { key: "archived", label: "Archived", href: "/clients/archived" },
+];
+
+export const INVOICE_TABS: PageTab[] = [
+  { key: "open", label: "Open", href: "/invoices" },
+  { key: "drafts", label: "Drafts", href: "/invoices/drafts" },
+  { key: "paid", label: "Paid", href: "/invoices/paid" },
+  { key: "void", label: "Void", href: "/invoices/void" },
+];
+
+export const DOCUMENT_TABS: PageTab[] = [
+  { key: "active", label: "In progress", href: "/documents" },
+  { key: "accepted", label: "Accepted", href: "/documents/accepted" },
+  { key: "archived", label: "Archived", href: "/documents/archived" },
+];
+
 export const ORGANIZATION_TABS: PageTab[] = [
-  { key: "settings", label: "Settings", href: "/organization" },
+  { key: "settings", label: "General", href: "/organization" },
   { key: "departments", label: "Departments", href: "/organization/departments" },
-  { key: "templates", label: "Templates", href: "/organization/templates" },
+  { key: "templates", label: "Report templates", href: "/organization/templates" },
   { key: "handbook", label: "Handbook", href: "/organization/handbook" },
-  { key: "files", label: "Files", href: "/organization/files" },
+  { key: "files", label: "Storage", href: "/organization/files" },
   { key: "system-log", label: "System log", href: "/organization/system-log" },
 ];
 

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReportComment } from "@/types/report";
+import type { ReactionsByReport } from "@/lib/supabase/queries/report-reactions";
 
 import { useMemo, useState } from "react";
 import {
@@ -43,6 +44,7 @@ export function TeamReportsView({
   viewerRole,
   currentUserId,
   comments,
+  reactions,
   isOffDay,
   dateNav,
 }: {
@@ -58,6 +60,7 @@ export function TeamReportsView({
   currentUserId?: string;
   /** Comments for the listed reports, loaded with the page. */
   comments?: Record<string, ReportComment[]>;
+  reactions?: ReactionsByReport;
   isOffDay?: boolean;
 }) {
   const [query, setQuery] = useState("");
@@ -146,6 +149,8 @@ export function TeamReportsView({
           viewerRole={viewerRole}
           currentUserId={currentUserId}
           comments={comments}
+          reactions={reactions}
+          rowOpensReport
         />
       )}
     </div>

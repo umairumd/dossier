@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { SettingsSection } from "@/components/shared/settings-section";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
 import { TwoStepForm } from "@/components/settings/two-step-form";
+import { TestingModeForm } from "@/components/settings/testing-mode-form";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { PersonalDetailsForm } from "@/components/settings/personal-details-form";
 import { getMyPersonalDetails } from "@/lib/supabase/queries/personal-details";
@@ -103,6 +104,8 @@ export default async function SettingsPage() {
           (profile.role === "owner" || profile.role === "admin")
         }
       />
+
+      {profile.role === "owner" ? <TestingModeForm initialOn={profile.activity_muted} /> : null}
 
       <SettingsSection title="Session" description="Sign out of Dossier on this device.">
         <SignOutForm>

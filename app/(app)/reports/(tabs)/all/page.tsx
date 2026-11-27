@@ -17,6 +17,7 @@ import {
 import { formatInCount, partitionReporters } from "@/lib/helpers/report-stats";
 import { DateNav } from "@/components/shared/date-nav";
 import { getCommentsForReports } from "@/lib/supabase/queries/report-comments";
+import { getReactionsForReports } from "@/lib/supabase/queries/report-reactions";
 import { getReportDate } from "@/lib/supabase/queries/reports";
 import { OrgDailyReports } from "@/components/admin/org-daily-reports";
 
@@ -55,7 +56,7 @@ export default async function TrackReportsPage({
   // Comments for the day's reports load with the roster, so a report opens
   // with its comments already there.
   const orgReportsP = getOrgReportsForDate(date);
-  const [{ members, departments }, templates, profile, comments] =
+  const [{ members, departments }, templates, profile, comments, reactions] =
     await Promise.all([
       orgReportsP,
       getOrgTemplatesWithFields(),
@@ -65,6 +66,7 @@ export default async function TrackReportsPage({
           r.members.flatMap((m) => (m.report ? [m.report.id] : [])),
         ),
       ),
+      orgReportsP.then((r) => getReactionsForReports(r.members.flatMap((m) => (m.report ? [m.report.id] : [])))),
     ]);
 
   // Off-day: today only (for historical dates the user navigated to, all
@@ -131,6 +133,7 @@ export default async function TrackReportsPage({
         holiday={Boolean(holiday)}
         focusDepartmentId={departmentParam}
         comments={comments}
+        reactions={reactions}
         openReportId={openReportId}
       />
     </TabPage>

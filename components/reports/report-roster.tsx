@@ -12,6 +12,8 @@ import type { SegmentedOption } from "@/components/shared/segmented-filter";
 import { LocalTime } from "@/components/shared/local-time";
 import { PersonTagLegend, PersonTags } from "@/components/shared/person-tags";
 import { ReportDetailSheet } from "@/components/manager/report-detail-sheet";
+import { ThumbsUpButton } from "@/components/reports/thumbs-up";
+import type { ReactionsByReport } from "@/lib/supabase/queries/report-reactions";
 import { SubmissionStatusBadge } from "@/components/manager/submission-status-badge";
 import {
   type DeadlineContext,
@@ -99,7 +101,17 @@ export function ReportRoster({
   currentUserId,
   comments,
   initialReportId,
+  rowOpensReport = false,
+  reactions,
 }: {
+  /** Thumbs up for the listed reports, keyed by report id. */
+  reactions?: ReactionsByReport;
+  /**
+   * true: the whole row opens the report, like the Mine list (the profile
+   * is one click away inside the reader). false: the name links to the
+   * profile and the rest of the row opens the report.
+   */
+  rowOpensReport?: boolean;
   /** Comments for the listed reports, loaded with the roster. */
   comments?: Record<string, ReportComment[]>;
   sections: RosterSection[];
@@ -169,7 +181,7 @@ export function ReportRoster({
                     id={member.employeeId}
                     name={member.fullName}
                     avatar={member.avatar}
-                    href={`/people/${member.employeeId}`}
+                    href={rowOpensReport && member.report ? undefined : `/people/${member.employeeId}`}
                     addon={
                       <>
                         <PersonTags
@@ -191,8 +203,17 @@ export function ReportRoster({
                       </>
                     }
                   />
-                  <span>
+                  <span className="flex items-center justify-end gap-2 md:justify-start">
                     <SubmissionStatusBadge status={status} />
+                    {member.report && reactions ? (
+                      <span className="relative z-10">
+                        <ThumbsUpButton
+                          reportId={member.report.id}
+                          initial={reactions[member.report.id]}
+                          canReact={member.employeeId !== currentUserId}
+                        />
+                      </span>
+                    ) : null}
                   </span>
                   <span className="hidden text-[13px] tabular-nums text-muted-foreground md:block">
                     {time ?? "—"}
@@ -216,6 +237,7 @@ export function ReportRoster({
         viewerRole={viewerRole}
         currentUserId={currentUserId}
         initialComments={comments}
+        reactions={reactions}
       />
     </>
   );

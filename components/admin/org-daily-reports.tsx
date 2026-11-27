@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReportComment } from "@/types/report";
+import type { ReactionsByReport } from "@/lib/supabase/queries/report-reactions";
 
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -144,6 +145,7 @@ export function OrgDailyReports({
   viewerRole,
   currentUserId,
   comments,
+  reactions,
   isOffDay = false,
   holiday = false,
   focusDepartmentId,
@@ -161,6 +163,7 @@ export function OrgDailyReports({
   currentUserId?: string;
   /** Comments for the listed reports, loaded with the page. */
   comments?: Record<string, ReportComment[]>;
+  reactions?: ReactionsByReport;
   isOffDay?: boolean;
   /** A company holiday: no one is expected to report. */
   holiday?: boolean;
@@ -391,6 +394,7 @@ export function OrgDailyReports({
           viewerRole={viewerRole}
           currentUserId={currentUserId}
           comments={comments}
+          reactions={reactions}
           initialReportId={openReportId}
         />
       )}

@@ -45,6 +45,11 @@ export async function updateSession(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/public/")) {
     return NextResponse.next({ request });
   }
+  // Invoices and documents sent to clients: a PDF behind an unguessable token
+  // (24 random bytes), no session. app/i/[token] and app/d/[token].
+  if (/^\/(i|d)\/[0-9a-f]{48}$/.test(request.nextUrl.pathname)) {
+    return NextResponse.next({ request });
+  }
 
   // Refreshes the auth token if expired (required by the Supabase SSR setup).
   // getClaims() verifies the token locally when the project uses asymmetric

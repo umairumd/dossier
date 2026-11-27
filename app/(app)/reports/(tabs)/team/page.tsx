@@ -25,6 +25,7 @@ import type { TeamMemberReport } from "@/types/team";
 import { getOrgHoliday } from "@/lib/supabase/queries/holidays";
 import { DateNav } from "@/components/shared/date-nav";
 import { getCommentsForReports } from "@/lib/supabase/queries/report-comments";
+import { getReactionsForReports } from "@/lib/supabase/queries/report-reactions";
 import { TeamReportsView } from "@/components/manager/team-reports-view";
 import { TabPage } from "@/components/shared/tab-page";
 
@@ -79,19 +80,15 @@ export default async function TeamReportsPage({
 
   // Comments for the day's reports chain off the reports, so a report opens
   // with its comments already there.
-  const [deptMembers, supervised, templates, comments] = await Promise.all([
+  const idsP = Promise.all([deptP, supervisedP]).then(([dept, [supervisees]]) => [
+    ...new Set([...dept, ...supervisees].flatMap((m) => (m.report ? [m.report.id] : []))),
+  ]);
+  const [deptMembers, supervised, templates, comments, reactions] = await Promise.all([
     deptP,
     supervisedP,
     getOrgTemplatesWithFields(),
-    Promise.all([deptP, supervisedP]).then(([dept, [supervisees]]) =>
-      getCommentsForReports([
-        ...new Set(
-          [...dept, ...supervisees].flatMap((m) =>
-            m.report ? [m.report.id] : [],
-          ),
-        ),
-      ]),
-    ),
+    idsP.then(getCommentsForReports),
+    idsP.then(getReactionsForReports),
   ]);
 
   const [superviseeReports] = supervised;
@@ -185,6 +182,7 @@ export default async function TeamReportsPage({
         currentUserId={profile?.id}
         isOffDay={isOffDay}
         comments={comments}
+        reactions={reactions}
       />
     </TabPage>
   );

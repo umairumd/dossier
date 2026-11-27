@@ -9,6 +9,8 @@ import { OrgIdentityForm } from "@/components/admin/org-identity-form";
 import { OrgScheduleForm } from "@/components/admin/org-schedule-form";
 import { OrgAttendanceForm } from "@/components/admin/org-attendance-form";
 import { OrgNoticesForm } from "@/components/admin/org-notices-form";
+import { OrgBillingForm } from "@/components/admin/org-billing-form";
+import { getBillingSettings } from "@/lib/supabase/queries/clients/invoices";
 import { getNoticeRules } from "@/lib/supabase/queries/notices";
 import { SettingsSkeleton } from "./settings-skeleton";
 
@@ -26,12 +28,13 @@ export default function OrganizationSettingsPage() {
 }
 
 async function SettingsTab() {
-  const [profile, settings, orgName, attendanceSettings, noticeRules] = await Promise.all([
+  const [profile, settings, orgName, attendanceSettings, noticeRules, billing] = await Promise.all([
     getCurrentProfile(),
     getOrganizationSettings(),
     getOrganizationName(),
     getAttendanceSettings(),
     getNoticeRules(),
+    getBillingSettings(),
   ]);
 
   if (profile?.role !== "owner" && profile?.role !== "admin") {
@@ -63,6 +66,8 @@ async function SettingsTab() {
       />
 
       <OrgNoticesForm initial={noticeRules} />
+
+      {billing ? <OrgBillingForm initial={billing} /> : null}
     </TabPage>
   );
 }

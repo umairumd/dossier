@@ -25,7 +25,11 @@ supervise.
 | People: My team · Everyone · Org chart · Birthdays · Invitations | `/people/team`, `/people`, `/people/org-chart`, `/people/birthdays`, `/people/invitations` | managers and supervisors · owner, admin (the last four) |
 | Employee profile | `/people/[id]` | owner, admin, managers and supervisors (scoped) |
 | Attendance | `/attendance` | everyone (members their own month; managers and supervisors also their team) |
-| Organization: Settings · Departments · Files · System log, Templates | `/organization`, `/organization/departments`, `/organization/files`, `/organization/system-log`, `/organization/templates` | owner, admin |
+| Clients: Active · Prospects · Paused · Archived | `/clients`, `/clients/prospects`, `/clients/paused`, `/clients/archived` | owner, admin; members with client access (all, or assigned) |
+| Client: Overview · Intake · Files · Feedback · Invoices · Proposals · Vault · Activity | `/clients/[id]`, `/clients/[id]/intake`, … | whoever can see the client; Invoices needs finance, Proposals needs the proposals grant, Vault is leaders and the client's account managers |
+| Invoices: Open · Drafts · Paid · Void, editor | `/invoices`, `/invoices/drafts`, `/invoices/paid`, `/invoices/void`, `/invoices/new`, `/invoices/[id]` | leaders and members with finance |
+| Proposals (and agreements): In progress · Accepted · Archived, editor | `/documents`, `/documents/accepted`, `/documents/archived`, `/documents/[id]` | leaders and members with the proposals grant |
+| Organization: General · Departments · Report templates · Handbook · Storage · System log | `/organization`, `/organization/departments`, `/organization/files`, `/organization/system-log`, `/organization/templates` | owner, admin |
 | Settings | `/settings` | everyone |
 
 Old `/admin/*`, `/manager/*` and `/supervisor/*` routes, and the pre-Nov-2026
@@ -90,6 +94,12 @@ development (404 in production).
   included (RLS: `report_comments_*_when_report_visible`, Nov 2026). Posting
   notifies the author, the admins and everyone who commented before, and
   logs activity. Authors delete their own; owners and admins delete any.
+- **Thumbs up** (`report_reactions`, Nov 2026): one per person per report,
+  from anyone who can see the report, never on your own. Shown as a chip on
+  the row (Team, Everyone, and as a count on Mine) and in the reader
+  (`ThumbsUpButton`); the first one from each person notifies the author
+  (`report_reaction`) and logs `report_reacted`. Lists load them with the
+  comments (`getReactionsForReports`); a reader opened elsewhere fetches its own.
 - **Stats** (`lib/helpers/report-stats.ts`, `computeReportStats`): current
   streak skips non-working days and neutral attendance (leave, holiday,
   weekly off), breaks on absence; 30-day submission rate counts only expected
@@ -135,6 +145,43 @@ development (404 in production).
 - **Organization settings**: time zone, report deadline, working days,
   attendance rules (fines, shifts, leave).
 
+## Clients (the agency side, Nov 2026)
+
+What used to be AgencyOS, rebuilt inside Dossier. Access is a grant on a
+member's profile (Assignments card → Clients: none, assigned clients, all
+clients; plus Finance and Proposals switches); owners and admins see
+everything. `lib/clients/access.ts` is the one gate: `clientContext()`,
+`gateClient()`, `canSeeSensitive()` (leaders and the client's account
+managers: pricing, internal notes, the vault).
+
+- **Directory** `/clients`: status tabs, search, health, account managers,
+  last activity, overdue count; row menu moves status with Undo. New client
+  dialog (basics + account managers; managers get a `client_assigned`
+  notification).
+- **Client page**: header (status, health, contact facts, managers), tabs.
+  *Intake*: ten sections (`lib/clients/sections.ts`), each a card edited in
+  place; every save keeps the previous content in `client_section_versions`.
+  *Files*: R2 files owned by the client (`FILE_OWNERS.client`, 40 max).
+  *Feedback*: organization-wide questions (leaders edit them), entries with
+  1–5 scores; the last five entries set `health_score` / `health_status`
+  (70+ healthy, 45+ watch, else at risk). *Vault*: logins encrypted with
+  AES-256-GCM under `VAULT_KEY` (`lib/clients/vault-crypto.ts`); reveal and
+  copy are logged as `client_vault_revealed`. *Activity*: the client's own
+  log. Invoice and document events are logged on the client with the item
+  id in metadata.
+- **Invoices** (finance): multi-currency (`lib/clients/money.ts`), numbered
+  `PREFIX-YYYY-NNN` per year, lines, discount, tax, bank account per
+  currency from Organization → General → Billing. Drafts are edited; sent,
+  paid and void are read-only with reversible status moves. Send emails the
+  client a link to the PDF (`/i/<token>`, 24 random bytes, no sign-in) and
+  marks it sent. PDFs come from `lib/exports/clients/*` (React PDF).
+- **Proposals** (the `documents` grant): proposals and agreements as blocks (heading,
+  paragraph, list, pricing). Versions on every save. "Draft with AI" is one
+  manual Workers AI call from the intake plus a brief; nothing is saved
+  until the person saves. Send works like invoices (`/d/<token>`); a
+  proposal can be turned into an agreement (a new draft linked by
+  `from_document_id`). Agreements print signature boxes.
+
 ## Exports
 
 - **Employee record PDF** (owners and admins, Export button on the employee
@@ -167,6 +214,11 @@ development (404 in production).
   members see events about themselves. Labels in
   `components/analytics/activity-feed.tsx`, icons and second lines in
   `activity-row.tsx`.
+- **Testing mode** (`profiles.activity_muted`, owners only, Settings): while
+  on, `logActivity()` drops that owner's own events (checked once a minute
+  per person), so trying a feature leaves no trace in the feed. A "Testing
+  mode" pill in the top bar links back to the switch. Notifications and
+  emails still go out.
 
 ## Buddy (mascot)
 

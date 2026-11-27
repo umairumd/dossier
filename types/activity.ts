@@ -12,6 +12,7 @@ export type ActivityEventType =
   | "shift_assigned"
   | "report_submitted"
   | "report_commented"
+  | "report_reacted"
   | "department_created"
   | "department_edited"
   | "department_archived"
@@ -33,7 +34,18 @@ export type ActivityEventType =
   | "notice_acknowledged"
   | "task_created"
   | "task_completed"
-  | "files_removed";
+  | "files_removed"
+  | "client_created"
+  | "client_edited"
+  | "client_section_saved"
+  | "client_feedback_added"
+  | "client_vault_revealed"
+  | "invoice_created"
+  | "invoice_sent"
+  | "invoice_paid"
+  | "document_created"
+  | "document_sent"
+  | "document_accepted";
 
 export interface ActivityLogEntry {
   id: string;

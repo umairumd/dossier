@@ -73,7 +73,7 @@ export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const { data: profile, error } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, role, organization_id, is_active, has_onboarded, is_reporting, exclude_from_attendance, designation, is_remote, employment_type, avatar_url, avatar, template_id, date_of_birth, last_seen_at, created_at, onboarded_at, contract_start",
+      "id, full_name, role, organization_id, is_active, client_access, finance, documents, activity_muted, has_onboarded, is_reporting, exclude_from_attendance, designation, is_remote, employment_type, avatar_url, avatar, template_id, date_of_birth, last_seen_at, created_at, onboarded_at, contract_start",
     )
     .eq("id", user.id)
     .maybeSingle();

@@ -16,6 +16,14 @@ export interface Profile {
   supervisor_ids: string[];
   is_supervisor: boolean;
   is_active: boolean;
+  /** Which clients a member sees (owners and admins: all). */
+  client_access: "none" | "assigned" | "all";
+  /** Owners only: their own actions are not written to the activity log. */
+  activity_muted: boolean;
+  /** May see amounts and bank details, and issue invoices. */
+  finance: boolean;
+  /** May draft proposals and agreements. */
+  documents: boolean;
   has_onboarded: boolean;
   is_reporting: boolean;
   /** Left out of the attendance sheet, so leave doesn't apply to them. */

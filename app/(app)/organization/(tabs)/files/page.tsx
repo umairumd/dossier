@@ -7,7 +7,7 @@ import { getFileManager } from "@/lib/supabase/queries/admin/files";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 
-export const metadata = { title: "Organization · Files" };
+export const metadata = { title: "Organization · Storage" };
 
 // Organization > Files, for owners and admins: how much room is left, every file
 // with who added it and where it belongs, and the ways to free space.

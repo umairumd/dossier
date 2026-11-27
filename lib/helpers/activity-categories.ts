@@ -5,7 +5,8 @@ export type ActivityCategory =
   | "attendance"
   | "reports"
   | "organization"
-  | "settings";
+  | "settings"
+  | "clients";
 
 export const ACTIVITY_CATEGORY_LABELS: Record<ActivityCategory, string> = {
   people: "People",
@@ -13,6 +14,7 @@ export const ACTIVITY_CATEGORY_LABELS: Record<ActivityCategory, string> = {
   reports: "Reports",
   organization: "Departments & Templates",
   settings: "Settings",
+  clients: "Clients",
 };
 
 export const EVENT_CATEGORY: Record<ActivityEventType, ActivityCategory> = {
@@ -35,6 +37,7 @@ export const EVENT_CATEGORY: Record<ActivityEventType, ActivityCategory> = {
   shift_assigned: "attendance",
   report_submitted: "reports",
   report_commented: "reports",
+  report_reacted: "reports",
   department_created: "organization",
   department_edited: "organization",
   department_archived: "organization",
@@ -51,6 +54,17 @@ export const EVENT_CATEGORY: Record<ActivityEventType, ActivityCategory> = {
   task_completed: "reports",
   org_settings_changed: "settings",
   files_removed: "settings",
+  client_created: "clients",
+  client_edited: "clients",
+  client_section_saved: "clients",
+  client_feedback_added: "clients",
+  client_vault_revealed: "clients",
+  invoice_created: "clients",
+  invoice_sent: "clients",
+  invoice_paid: "clients",
+  document_created: "clients",
+  document_sent: "clients",
+  document_accepted: "clients",
 };
 
 // Minimal colour per kind of activity: a faint tint on the icon chip and the
@@ -65,4 +79,5 @@ export const CATEGORY_TONE: Record<ActivityCategory, string> = {
   organization:
     "bg-leave/10 text-leave ring-leave/20",
   settings: "bg-fill-hover text-foreground/70 ring-edge",
+  clients: "bg-info/10 text-info ring-info/20",
 };

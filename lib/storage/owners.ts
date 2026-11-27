@@ -8,6 +8,8 @@ import {
 import { MAX_STAFF_DOCUMENTS } from "./rules";
 import { getTaskRights, canEditTask, type TaskRow } from "@/lib/tasks/rights";
 import type { Profile } from "@/types/profile";
+import { clientContext, gateClient } from "@/lib/clients/access";
+import { MAX_CLIENT_FILES } from "@/lib/clients/types";
 
 // What files can belong to, and who decides.
 //
@@ -31,7 +33,8 @@ export type FileOwnerType =
   | "handbook_doc"
   | "staff_document"
   | "application"
-  | "careers_site";
+  | "careers_site"
+  | "client";
 
 export interface FileOwner {
   /** Most files one item may have. */
@@ -145,7 +148,23 @@ async function visibleReport(
   return (data as { author_id: string } | null) ?? null;
 }
 
+/** The client, if this person may see it: client access, and assigned when that is all they have. */
+async function visibleClient(clientId: string | null): Promise<boolean> {
+  if (!clientId) return false;
+  const ctx = await clientContext();
+  if (!ctx) return false;
+  return Boolean(await gateClient(ctx, clientId));
+}
+
 export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
+  // Client files (briefs, brand assets, signed papers): added and opened by
+  // whoever can see the client; removed by leaders and the person who added it.
+  client: {
+    maxFiles: MAX_CLIENT_FILES,
+    canAttach: async (me, clientId) => me.is_active && (await visibleClient(clientId)),
+    canRead: async (_me, clientId) => visibleClient(clientId),
+    canManage: async (me, clientId) => isLeader(me) || visibleClient(clientId),
+  },
   // Daily reports: files are added while writing one, through a "files"
   // question in the template. Opened by whoever can read the report.
   // Owners and admins only until REPORT_FILES_FOR_EVERYONE is turned on.

@@ -22,6 +22,7 @@ import {
   FileCheck,
   LayoutTemplate,
   MessageSquare,
+  ThumbsUp,
   Send,
   Settings2,
   ShieldCheck,
@@ -29,6 +30,10 @@ import {
   UserPen,
   FileDown,
   UserX,
+  Briefcase,
+  KeyRound,
+  Receipt,
+  FilePen,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -52,6 +57,7 @@ import type { ActivityEventType, ActivityLogEntry } from "@/types/activity";
 export const EVENT_ICON: Record<ActivityEventType, LucideIcon> = {
   report_submitted: FileCheck,
   report_commented: MessageSquare,
+  report_reacted: ThumbsUp,
   attendance_recorded: CalendarCheck,
   leave_approved: CalendarCheck2,
   leave_rejected: CalendarX2,
@@ -85,6 +91,17 @@ export const EVENT_ICON: Record<ActivityEventType, LucideIcon> = {
   task_created: ListTodo,
   task_completed: CircleCheck,
   files_removed: HardDrive,
+  client_created: Briefcase,
+  client_edited: Briefcase,
+  client_section_saved: Briefcase,
+  client_feedback_added: MessageSquare,
+  client_vault_revealed: KeyRound,
+  invoice_created: Receipt,
+  invoice_sent: Receipt,
+  invoice_paid: Receipt,
+  document_created: FilePen,
+  document_sent: FilePen,
+  document_accepted: FilePen,
 };
 
 export function eventCategory(type: ActivityEventType): ActivityCategory {

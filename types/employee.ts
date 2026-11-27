@@ -25,6 +25,9 @@ export interface EmployeeListItem {
   department_names: string[];
   /** Departments this person manages. */
   managed_department_ids: string[];
+  client_access: "none" | "assigned" | "all";
+  finance: boolean;
+  documents: boolean;
   organization_id: string | null;
   supervisor_ids: string[];
   is_active: boolean;

@@ -25,6 +25,9 @@ interface ProfileRow {
   role: EmployeeListItem["role"];
   organization_id: string | null;
   is_active: boolean;
+  client_access?: "none" | "assigned" | "all" | null;
+  finance?: boolean | null;
+  documents?: boolean | null;
   archived_at: string | null;
   created_at: string;
   designation: string | null;
@@ -117,6 +120,9 @@ function toEmployeeListItem(
     department_ids: [],
     department_names: [],
     managed_department_ids: [],
+    client_access: profile.client_access ?? "none",
+    finance: Boolean(profile.finance),
+    documents: Boolean(profile.documents),
     organization_id: profile.organization_id,
     supervisor_ids: [],
     is_active: profile.is_active,
@@ -247,7 +253,7 @@ async function attachMemberships(
 }
 
 const PROFILE_SELECT =
-  "id, full_name, role, organization_id, is_active, archived_at, created_at, onboarded_at, contract_start, designation, is_remote, employment_type, avatar_url, avatar, template_id, date_of_birth, has_onboarded, exclude_from_attendance, is_reporting, last_seen_at, ask_me_about";
+  "id, full_name, role, organization_id, is_active, archived_at, created_at, onboarded_at, contract_start, designation, is_remote, employment_type, avatar_url, avatar, template_id, date_of_birth, has_onboarded, exclude_from_attendance, is_reporting, last_seen_at, ask_me_about, client_access, finance, documents";
 
 // requireAdminUser() runs first specifically because this function is the
 // reason the service-role client exists in a read path (email/status come

@@ -151,7 +151,7 @@ export function PersonCell({
           {href ? (
             <Link
               href={href}
-              className="relative z-10 truncate text-sm font-medium underline-offset-4 hover:underline"
+              className="relative z-10 truncate text-sm font-medium"
             >
               {name}
             </Link>

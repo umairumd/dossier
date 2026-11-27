@@ -13,6 +13,7 @@ export type NotificationType =
   | "employee_archived"
   | "birthday"
   | "report_commented"
+  | "report_reaction"
   | "leave_balance_adjusted"
   | "team_report_commented"
   | "profile_updated"
@@ -25,7 +26,8 @@ export type NotificationType =
   | "task_assigned"
   | "task_commented"
   | "task_done"
-  | "task_due";
+  | "task_due"
+  | "client_assigned";
 
 export interface Notification {
   id: string;

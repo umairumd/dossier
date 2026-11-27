@@ -1,0 +1,173 @@
+/** Files one client may keep. */
+export const MAX_CLIENT_FILES = 40;
+
+export type ClientStatus = "prospect" | "active" | "paused" | "archived";
+export type HealthStatus = "healthy" | "watch" | "at_risk";
+
+export const CLIENT_STATUSES: { key: ClientStatus; label: string; tone: "info" | "ok" | "warning" | "neutral" }[] = [
+  { key: "prospect", label: "Prospect", tone: "info" },
+  { key: "active", label: "Active", tone: "ok" },
+  { key: "paused", label: "Paused", tone: "warning" },
+  { key: "archived", label: "Archived", tone: "neutral" },
+];
+
+export const HEALTH: Record<HealthStatus, { label: string; tone: "ok" | "warning" | "danger" }> = {
+  healthy: { label: "Healthy", tone: "ok" },
+  watch: { label: "Watch", tone: "warning" },
+  at_risk: { label: "At risk", tone: "danger" },
+};
+
+export interface ClientManager {
+  id: string;
+  full_name: string;
+  avatar: unknown | null;
+}
+
+export interface ClientRow {
+  id: string;
+  name: string;
+  status: ClientStatus;
+  contactName: string | null;
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+  location: string | null;
+  currency: string;
+  services: string[];
+  summary: string | null;
+  healthScore: number | null;
+  healthStatus: HealthStatus | null;
+  healthUpdatedAt: string | null;
+  startedOn: string | null;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+  managers: ClientManager[];
+  /** Latest thing that happened on the client, for the directory. */
+  lastActivityAt: string | null;
+  openInvoices: number;
+  overdueInvoices: number;
+}
+
+export interface ClientSection {
+  section: string;
+  content: Record<string, unknown>;
+  version: number;
+  updatedBy: string | null;
+  updatedByName: string | null;
+  updatedAt: string;
+}
+
+export interface FeedbackQuestion {
+  id: string;
+  label: string;
+  kind: "score" | "text";
+}
+
+export interface FeedbackEntry {
+  id: string;
+  entryDate: string;
+  scores: Record<string, number | string>;
+  notes: string | null;
+  authorId: string | null;
+  authorName: string | null;
+  createdAt: string;
+}
+
+export interface VaultEntry {
+  id: string;
+  label: string;
+  username: string | null;
+  url: string | null;
+  notes: string | null;
+  createdByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type InvoiceStatus = "draft" | "sent" | "paid" | "void";
+
+export interface InvoiceItem {
+  id: string;
+  position: number;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+}
+
+export interface Invoice {
+  id: string;
+  clientId: string;
+  clientName: string;
+  number: string;
+  currency: string;
+  status: InvoiceStatus;
+  issueDate: string;
+  dueDate: string | null;
+  subtotal: number;
+  discountAmount: number;
+  taxRate: number;
+  taxAmount: number;
+  total: number;
+  notes: string | null;
+  bankAccountId: string | null;
+  publicToken: string;
+  sentAt: string | null;
+  paidAt: string | null;
+  createdByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: InvoiceItem[];
+  /** Sent, unpaid, past due. Derived, never stored. */
+  overdue: boolean;
+}
+
+export type DocumentKind = "proposal" | "agreement";
+export type DocumentStatus = "draft" | "sent" | "accepted" | "declined" | "archived";
+
+export type DocumentBlock =
+  | { id: string; type: "heading"; text: string }
+  | { id: string; type: "paragraph"; text: string }
+  | { id: string; type: "list"; items: string[] }
+  | { id: string; type: "pricing"; rows: { label: string; amount: number }[]; currency: string; note?: string };
+
+export interface ClientDocument {
+  id: string;
+  clientId: string;
+  clientName: string;
+  kind: DocumentKind;
+  title: string;
+  status: DocumentStatus;
+  blocks: DocumentBlock[];
+  version: number;
+  fromDocumentId: string | null;
+  publicToken: string;
+  sentAt: string | null;
+  acceptedAt: string | null;
+  createdBy: string | null;
+  createdByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BankAccount {
+  id: string;
+  label: string;
+  currency: string;
+  holder: string;
+  bank: string;
+  /** Account / IBAN / routing lines, shown as given on the invoice. */
+  details: string;
+}
+
+export interface BillingSettings {
+  businessName: string;
+  address: string;
+  taxId: string;
+  email: string;
+  phone: string;
+  terms: string;
+  invoicePrefix: string;
+  accounts: BankAccount[];
+}

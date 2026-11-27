@@ -5,6 +5,7 @@ export function resolveNotificationUrl(
   entityId: string | null,
 ): string | null {
   if (entityType === "employee" && entityId) return `/people/${entityId}`;
+  if (entityType === "client" && entityId) return `/clients/${entityId}`;
   if (entityType === "leave_request" && entityId) return `/attendance`;
   if (entityType === "report" && entityId) return `/reports?view=${entityId}`;
   if (entityType === "handbook_doc" && entityId) return `/handbook/${entityId}`;
@@ -23,6 +24,7 @@ export function resolveNotificationUrl(
     case "leave_balance_adjusted":
       return "/attendance";
     case "report_commented":
+    case "report_reaction":
       return entityId ? `/reports?view=${entityId}` : "/reports";
     case "report_deadline":
       return "/?hero=report";

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, CheckSquare, FileText, Megaphone, Plus, UserRound, Users } from "lucide-react";
+import { BookOpen, Briefcase, CheckSquare, FileText, Megaphone, Plus, UserRound, Users } from "lucide-react";
 import {
   Command,
   CommandDialog,
@@ -19,7 +19,7 @@ import { searchEverything, type SearchHit, type SearchResults } from "@/lib/acti
 /** Anyone can ask the palette to open: the search button in the top bar does. */
 export const OPEN_PALETTE_EVENT = "command-palette-open";
 
-const NO_RESULTS: SearchResults = { people: [], applicants: [], tasks: [], handbook: [] };
+const NO_RESULTS: SearchResults = { people: [], applicants: [], tasks: [], handbook: [], clients: [] };
 
 type QuickAction = { label: string; href: string; icon: ReactNode };
 
@@ -120,7 +120,7 @@ export function CommandPalette({ sections, canPost }: { sections: NavSection[]; 
   const trimmed = query.trim();
   const pages = sections.flatMap((section) => section.items).filter((item) => !trimmed || matches(item.label, trimmed));
   const actions = actionsFor(sections, canPost).filter((action) => !trimmed || matches(action.label, trimmed));
-  const hits = results.people.length + results.applicants.length + results.tasks.length + results.handbook.length;
+  const hits = results.people.length + results.applicants.length + results.tasks.length + results.handbook.length + results.clients.length;
   const nothing = !searching && pages.length === 0 && actions.length === 0 && hits === 0;
 
   return (
@@ -133,7 +133,7 @@ export function CommandPalette({ sections, canPost }: { sections: NavSection[]; 
     >
       <Command shouldFilter={false} loop>
       <CommandInput
-        placeholder="Search pages, people, tasks, Handbook…"
+        placeholder="Search pages, people, clients, tasks, Handbook…"
         value={query}
         onValueChange={changeQuery}
       />
@@ -155,6 +155,7 @@ export function CommandPalette({ sections, canPost }: { sections: NavSection[]; 
         ) : null}
 
         <HitGroup heading="People" icon={<UserRound className="size-4" />} hits={results.people} onPick={go} />
+        <HitGroup heading="Clients" icon={<Briefcase className="size-4" />} hits={results.clients} onPick={go} />
         <HitGroup heading="Applicants" icon={<Users className="size-4" />} hits={results.applicants} onPick={go} />
         <HitGroup heading="Tasks" icon={<CheckSquare className="size-4" />} hits={results.tasks} onPick={go} />
         <HitGroup heading="Handbook" icon={<BookOpen className="size-4" />} hits={results.handbook} onPick={go} />

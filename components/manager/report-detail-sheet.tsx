@@ -25,6 +25,8 @@ import { MemberAvatar } from "@/components/shared/member-avatar";
 import { SubmissionStatusBadge } from "@/components/manager/submission-status-badge";
 import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog";
 import { getSubmissionStatus } from "@/lib/reports/submission-status";
+import { ThumbsUpButton } from "@/components/reports/thumbs-up";
+import type { ReactionsByReport } from "@/lib/supabase/queries/report-reactions";
 import { ReportFields } from "@/components/reports/report-fields";
 import { ReportTaskNotes } from "@/components/reports/report-task-notes";
 import { RichText } from "@/components/shared/rich-text";
@@ -77,7 +79,10 @@ export function ReportDetailSheet({
   currentUserId,
   initialComments,
   commentCounts,
+  reactions,
 }: {
+  /** Thumbs up loaded with the list, keyed by report id; absent: fetched when the reader opens. */
+  reactions?: ReactionsByReport;
   /** Comments loaded with the list, keyed by report id (every id present). */
   initialComments?: Record<string, ReportComment[]>;
   /** Comment totals keyed by report id; a known zero needs no fetch. */
@@ -251,7 +256,7 @@ export function ReportDetailSheet({
                       {showProfileLink ? (
                         <Link
                           href={`/people/${current.employeeId}`}
-                          className="underline-offset-4 hover:underline"
+                          className="rounded-sm outline-none transition-colors hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                         >
                           {current.fullName}
                         </Link>
@@ -324,11 +329,20 @@ export function ReportDetailSheet({
                     )}
                   </div>
                 </DialogDescription>
-                {canEditOwnToday && (
-                  <Button variant="outline" size="sm" asChild>
-                    <Link href="/reports?report=open">Edit report</Link>
-                  </Button>
-                )}
+                <div className="flex items-center gap-2">
+                  <ThumbsUpButton
+                    key={current.report.id}
+                    reportId={current.report.id}
+                    initial={reactions?.[current.report.id]}
+                    canReact={!isOwnReport && current.report.author_id !== currentUserId}
+                    size="md"
+                  />
+                  {canEditOwnToday && (
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href="/reports?report=open">Edit report</Link>
+                    </Button>
+                  )}
+                </div>
               </div>
             </header>
 

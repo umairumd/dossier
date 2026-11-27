@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   Archive,
+  Briefcase,
   Award,
   Bell,
   BookOpen,
@@ -20,6 +21,7 @@ import {
   MessagesSquare,
   PartyPopper,
   Scale,
+  ThumbsUp,
   UserCheck,
   UserPen,
   UserPlus,
@@ -64,6 +66,7 @@ export const TYPE_ICONS: Record<
   employee_archived: { Icon: Archive, className: "text-warn" },
   birthday: { Icon: Cake, className: "text-pink-500" },
   report_commented: { Icon: MessageSquare, className: "text-info" },
+  report_reaction: { Icon: ThumbsUp, className: "text-ok" },
   leave_balance_adjusted: { Icon: Scale, className: "text-leave" },
   team_report_commented: { Icon: MessagesSquare, className: "text-info" },
   profile_updated: { Icon: UserPen, className: "text-info" },
@@ -77,6 +80,7 @@ export const TYPE_ICONS: Record<
   task_commented: { Icon: MessageSquare, className: "text-info" },
   task_done: { Icon: CheckCircle, className: "text-ok" },
   task_due: { Icon: Clock, className: "text-warn" },
+  client_assigned: { Icon: Briefcase, className: "text-info" },
 };
 
 export function NotificationBell({

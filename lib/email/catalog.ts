@@ -236,6 +236,47 @@ export const EMAILS = {
     }),
     sample: { from: "Dossier <no-reply@example.com>" },
   }),
+
+  /** An invoice for a client, with a link to the PDF. */
+  invoice: define<{ number: string; total: string; dueOn: string | null; link: string; message: string | null; invoiceId: string; attempt: number }>({
+    priority: "essential",
+    build: ({ number, total, dueOn, link, message }, { greeting, organization }) => ({
+      subject: `Invoice ${number}${organization ? ` from ${organization}` : ""}`,
+      content: {
+        preview: `${total}${dueOn ? `, due ${dueOn}` : ""}.`,
+        heading: `Invoice ${number}`,
+        paragraphs: [
+          greeting,
+          message?.trim() || `Please find invoice ${number} for ${total}${dueOn ? `, due on ${dueOn}` : ""}.`,
+          "The button below opens the invoice as a PDF. Payment details are on it.",
+        ],
+        button: { label: "Open the invoice", url: link },
+        note: "If you have a question about this invoice, reply to this email.",
+      },
+    }),
+    dedupeKey: ({ invoiceId, attempt }) => `invoice:${invoiceId}:${attempt}`,
+    sample: { number: "INV-2026-001", total: "PKR 150,000.00", dueOn: "15 Dec 2026", link: "https://example.com/i/abc", message: null, invoiceId: "00000000-0000-0000-0000-000000000000", attempt: 1 },
+  }),
+
+  /** A proposal or agreement for a client, with a link to the PDF. */
+  document: define<{ kind: string; title: string; link: string; message: string | null; documentId: string; attempt: number }>({
+    priority: "essential",
+    build: ({ kind, title, link, message }, { greeting, organization }) => ({
+      subject: `${kind}: ${title}${organization ? ` — ${organization}` : ""}`,
+      content: {
+        preview: `${kind} from ${organization ?? "us"}.`,
+        heading: title,
+        paragraphs: [
+          greeting,
+          message?.trim() || `Please find our ${kind.toLowerCase()} "${title}" at the button below.`,
+        ],
+        button: { label: `Open the ${kind.toLowerCase()}`, url: link },
+        note: "Reply to this email with any questions or changes.",
+      },
+    }),
+    dedupeKey: ({ documentId, attempt }) => `document:${documentId}:${attempt}`,
+    sample: { kind: "Proposal", title: "Social media management", link: "https://example.com/d/abc", message: null, documentId: "00000000-0000-0000-0000-000000000000", attempt: 1 },
+  }),
 };
 
 export type EmailType = keyof typeof EMAILS;

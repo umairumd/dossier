@@ -2,11 +2,13 @@ import {
   BookOpen,
   Briefcase,
   CalendarCheck,
+  FilePen,
   FileText,
   Home,
   Landmark,
   ListTodo,
   Megaphone,
+  Receipt,
   Settings,
   UsersRound,
   Zap,
@@ -32,6 +34,11 @@ export interface NavItem {
   // When true, shown to anyone who reports or has a team (the Reports page
   // has a tab for each).
   requiresReportingOrTeam?: boolean;
+  // Clients workspace: leaders always; members by the grants on their
+  // profile (client access, finance, documents).
+  requiresClients?: boolean;
+  requiresFinance?: boolean;
+  requiresDocuments?: boolean;
   // Small label after the name, e.g. "Soon". Set by AppShell.
   tag?: string;
 }
@@ -122,6 +129,32 @@ export const navSections: NavSection[] = [
         href: "/hiring",
         icon: <Briefcase className="size-4" />,
         roles: ["owner", "admin"],
+      },
+    ],
+  },
+  {
+    title: "Clients",
+    items: [
+      {
+        label: "Clients",
+        href: "/clients",
+        icon: <Briefcase className="size-4" />,
+        roles: ALL_ROLES,
+        requiresClients: true,
+      },
+      {
+        label: "Invoices",
+        href: "/invoices",
+        icon: <Receipt className="size-4" />,
+        roles: ALL_ROLES,
+        requiresFinance: true,
+      },
+      {
+        label: "Proposals",
+        href: "/documents",
+        icon: <FilePen className="size-4" />,
+        roles: ALL_ROLES,
+        requiresDocuments: true,
       },
     ],
   },

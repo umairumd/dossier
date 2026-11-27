@@ -285,6 +285,23 @@ Admins cannot perform destructive actions on themselves:
 
 ---
 
+## Client Grants (not roles)
+
+Clients, invoices and documents are opened by grants on a member's profile,
+set by owners and admins on the Assignments card (`setPersonGrants`):
+
+| Grant | Values | Opens |
+|---|---|---|
+| `client_access` | `none` · `assigned` (clients they are an account manager of) · `all` | the Clients section, intake, files, feedback, activity |
+| `finance` | on/off (needs client access) | Invoices, the client's Invoices tab, Billing settings |
+| `documents` | on/off (needs client access) | Proposals (and agreements), the client's Proposals tab |
+
+Owners and admins have everything without grants. Pricing, internal notes
+and the vault are "sensitive": leaders and the client's own account managers
+only, whatever the grant (`canSeeSensitive`). RLS: `can_see_client(uuid)`
+and `current_profile_finance()`; the server actions re-check through
+`clientContext()` / `gateClient()` before using the service role.
+
 ## Future Role Expansion
 
 ### Possible Future Roles

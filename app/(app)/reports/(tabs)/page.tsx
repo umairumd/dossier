@@ -20,6 +20,7 @@ import { getAttendanceSettings } from "@/lib/supabase/queries/attendance";
 import { ReportsToday } from "@/components/reports/today-report";
 import { getHomeDay } from "@/lib/supabase/queries/home";
 import { getCommentsForReports } from "@/lib/supabase/queries/report-comments";
+import { getReactionsForReports } from "@/lib/supabase/queries/report-reactions";
 import { REPORT_PAGE_SIZE } from "@/lib/reports/constants";
 import { ReportHistoryBrowser } from "@/components/reports/report-history-browser";
 import { ReportHistoryPagination } from "@/components/reports/report-history-pagination";
@@ -49,7 +50,7 @@ async function MineTab({ searchParams }: { searchParams: Search }) {
   const profileP = getCurrentProfile();
   const historyP = getReportHistory(page, REPORT_PAGE_SIZE);
   const viewReportP = view ? getMyReportById(view) : Promise.resolve(null);
-  const [todayReport, history, day, profile, templates, viewReport, attendanceSettings, resolved, comments] =
+  const [todayReport, history, day, profile, templates, viewReport, attendanceSettings, resolved, comments, reactions] =
     await Promise.all([
       getTodayReport(),
       historyP,
@@ -62,6 +63,9 @@ async function MineTab({ searchParams }: { searchParams: Search }) {
       // Comments for the listed reports, so a report opens with them in place.
       Promise.all([historyP, viewReportP]).then(([h, v]) =>
         getCommentsForReports([...new Set([...h.reports.map((r) => r.id), ...(v ? [v.id] : [])])]),
+      ),
+      Promise.all([historyP, viewReportP]).then(([h, v]) =>
+        getReactionsForReports([...new Set([...h.reports.map((r) => r.id), ...(v ? [v.id] : [])])]),
       ),
     ]);
 
@@ -152,6 +156,7 @@ async function MineTab({ searchParams }: { searchParams: Search }) {
                 initialViewId={view}
                 viewReport={viewReport}
                 comments={comments}
+                reactions={reactions}
               />
             ) : (
               <ReportHistoryPagination
@@ -171,7 +176,8 @@ async function MineTab({ searchParams }: { searchParams: Search }) {
                   currentUserId={profile?.id}
                   initialViewId={view}
                   viewReport={viewReport}
-                comments={comments}
+                  comments={comments}
+                  reactions={reactions}
                 />
               </ReportHistoryPagination>
             )}

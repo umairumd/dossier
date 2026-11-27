@@ -30,8 +30,12 @@ Team
   People     My team · Everyone · Org chart · Birthdays · Invitations
   Attendance                                (all roles)
   Hiring                                    (owner, admin)
+Clients
+  Clients    Active · Prospects · Paused · Archived   (owner, admin; members with client access)
+  Invoices   Open · Drafts · Paid · Void              (+ finance)
+  Proposals  In progress · Accepted · Archived        (+ proposals grant)
 Settings                                    (all roles)
-Organization Settings · Departments · Templates · Handbook · Files · System log   (owner, admin)
+Organization General · Departments · Report templates · Handbook · Storage · System log   (owner, admin)
 ```
 
 A section is a route group `(tabs)/` whose `layout.tsx` draws the title

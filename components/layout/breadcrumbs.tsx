@@ -17,9 +17,9 @@ const ROUTE_LABELS: Record<string, string> = {
   invitations: "Invitations",
   organization: "Organization",
   departments: "Departments",
-  files: "Files",
+  files: "Storage",
   "system-log": "System log",
-  templates: "Templates",
+  templates: "Report templates",
   handbook: "Handbook",
   activity: "Activity",
   tasks: "Tasks",
@@ -38,6 +38,20 @@ const ROUTE_LABELS: Record<string, string> = {
   careers: "Careers site preview",
   site: "Careers site",
   preview: "Preview",
+  clients: "Clients",
+  prospects: "Prospects",
+  paused: "Paused",
+  archived: "Archived",
+  intake: "Intake",
+  feedback: "Feedback",
+  vault: "Vault",
+  invoices: "Invoices",
+  documents: "Proposals",
+  draft: "Draft",
+  sent: "Sent",
+  paid: "Paid",
+  void: "Void",
+  accepted: "Accepted",
 };
 
 const UUID_PATTERN =
@@ -55,6 +69,15 @@ function labelForDynamicSegment(parent: string | undefined): string | null {
   }
   if (parent === "applicants") {
     return "Applicant";
+  }
+  if (parent === "clients") {
+    return "Client";
+  }
+  if (parent === "invoices") {
+    return "Invoice";
+  }
+  if (parent === "documents") {
+    return "Document";
   }
   if (parent === "templates" || parent === "handbook") {
     return "Edit";

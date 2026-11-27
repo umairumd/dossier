@@ -1,6 +1,8 @@
 "use server";
 
 import { hasTeam } from "@/lib/helpers/access";
+import { hasClientAccess } from "@/lib/clients/access";
+import { CLIENT_STATUSES } from "@/lib/clients/types";
 import { HANDBOOK_KIND_LABELS } from "@/lib/handbook/format";
 import { STAGES } from "@/lib/hiring/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,6 +23,7 @@ export type SearchResults = {
   applicants: SearchHit[];
   tasks: SearchHit[];
   handbook: SearchHit[];
+  clients: SearchHit[];
 };
 
 function escapeIlikePattern(value: string): string {
@@ -32,7 +35,7 @@ function openingTitle(opening: { title: string } | { title: string }[] | null): 
   return one?.title ?? null;
 }
 
-const EMPTY: SearchResults = { people: [], applicants: [], tasks: [], handbook: [] };
+const EMPTY: SearchResults = { people: [], applicants: [], tasks: [], handbook: [], clients: [] };
 const LIMIT = 5;
 
 const TASK_STATUS: Record<string, string> = {
@@ -62,7 +65,7 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
   const isAdmin = profile.role === "owner" || profile.role === "admin";
   const canOpenProfiles = hasTeam(profile);
 
-  const [people, tasks, docs, applicants] = await Promise.all([
+  const [people, tasks, docs, applicants, clients] = await Promise.all([
     canOpenProfiles
       ? supabase
           .from("profiles")
@@ -97,7 +100,12 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
           .order("submitted_at", { ascending: false })
           .limit(LIMIT)
       : Promise.resolve({ data: [] as { id: string; full_name: string; stage: string; opening: { title: string } | null }[] }),
+    // Clients go through RLS too: can_see_client() knows about assignments.
+    hasClientAccess(profile)
+      ? supabase.from("clients").select("id, name, status").ilike("name", pattern).order("name").limit(LIMIT)
+      : Promise.resolve({ data: [] as { id: string; name: string; status: string }[] }),
   ]);
+  const clientStatus = Object.fromEntries(CLIENT_STATUSES.map((s) => [s.key, s.label]));
 
   return {
     people: (people.data ?? []).map((row) => ({
@@ -123,6 +131,12 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
       title: row.full_name,
       detail: [openingTitle(row.opening), STAGE[row.stage] ?? row.stage].filter(Boolean).join(" · "),
       href: `/hiring/applicants/${row.id}`,
+    })),
+    clients: (clients.data ?? []).map((row) => ({
+      id: row.id,
+      title: row.name,
+      detail: clientStatus[row.status] ?? row.status,
+      href: `/clients/${row.id}`,
     })),
   };
 }

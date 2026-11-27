@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Menu, PanelLeft, Search } from "lucide-react";
+import Link from "next/link";
+import { FlaskConical, Menu, PanelLeft, Search } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -105,6 +106,16 @@ export function TopNav({
       </div>
 
       <div className="ml-auto flex items-center gap-1">
+        {profile.activity_muted ? (
+          <Link
+            href="/settings"
+            title="Testing mode: your actions are not recorded. Click to switch it off."
+            className="mr-1 inline-flex h-7 items-center gap-1.5 rounded-full bg-warn/12 px-2.5 text-xs font-medium text-warn ring-1 ring-inset ring-warn/30 transition-colors hover:bg-warn/20"
+          >
+            <FlaskConical className="size-3.5" />
+            <span className="max-sm:hidden">Testing mode</span>
+          </Link>
+        ) : null}
         <Button
           variant="ghost"
           size="icon"

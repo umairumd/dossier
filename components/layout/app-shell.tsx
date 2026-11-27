@@ -1,4 +1,5 @@
 import { hasTeam, isLeader, managesTeam } from "@/lib/helpers/access";
+import { canDraftDocuments, canSeeFinance, hasClientAccess } from "@/lib/clients/access";
 import { navSections } from "@/components/layout/nav-config";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { BuddyDialogProvider } from "@/components/layout/buddy-dialog";
@@ -40,6 +41,9 @@ export async function AppShell({
         if (item.requiresReportingOrTeam && !profile.is_reporting && !hasTeam(profile)) {
           return false;
         }
+        if (item.requiresClients && !hasClientAccess(profile)) return false;
+        if (item.requiresFinance && !(hasClientAccess(profile) && canSeeFinance(profile))) return false;
+        if (item.requiresDocuments && !(hasClientAccess(profile) && canDraftDocuments(profile))) return false;
         return true;
       }),
     }))

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ReportDetailSheet } from "@/components/manager/report-detail-sheet";
+import type { ReactionsByReport } from "@/lib/supabase/queries/report-reactions";
 import { ReportHistoryList } from "@/components/reports/report-history-list";
 import type { DeadlineContext } from "@/lib/reports/submission-status";
 import type { DailyReport, ReportComment } from "@/types/report";
@@ -26,7 +27,10 @@ export function ReportHistoryBrowser({
   initialViewId,
   viewReport,
   comments,
+  reactions,
 }: {
+  /** Thumbs up for these reports, keyed by report id. */
+  reactions?: ReactionsByReport;
   /** Comments for these reports, loaded with the list (getCommentsForReports). */
   comments?: Record<string, ReportComment[]>;
   reports: DailyReport[];
@@ -90,6 +94,7 @@ export function ReportHistoryBrowser({
         deadline={deadline}
         templates={templates}
         onView={setOpenIndex}
+        reactions={reactions}
       />
       <ReportDetailSheet
         members={members}
@@ -103,6 +108,7 @@ export function ReportHistoryBrowser({
         viewerRole={viewerRole}
         currentUserId={currentUserId}
         initialComments={comments}
+        reactions={reactions}
       />
     </>
   );

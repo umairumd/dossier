@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Clock, FileStack, Pencil, ShieldCheck, UserCheck } from "lucide-react";
+import { Briefcase, Building2, Clock, FileStack, Pencil, ShieldCheck, UserCheck } from "lucide-react";
+import { AssignClientAccessDialog, CLIENT_ACCESS_LABELS } from "@/components/admin/assign-client-access-dialog";
 import { AssignDepartmentsDialog } from "@/components/admin/assign-departments-dialog";
 import { AssignManagedDepartmentsDialog } from "@/components/admin/assign-managed-departments-dialog";
 import { AssignShiftDialog } from "@/components/admin/assign-shift-dialog";
@@ -73,6 +74,7 @@ export function AssignmentsCard(
   const [assignDeptOpen, setAssignDeptOpen] = useState(false);
   const [assignSupervisorsOpen, setAssignSupervisorsOpen] = useState(false);
   const [assignManagedOpen, setAssignManagedOpen] = useState(false);
+  const [assignClientsOpen, setAssignClientsOpen] = useState(false);
   const [assignTemplateOpen, setAssignTemplateOpen] = useState(false);
   const [assignShiftOpen, setAssignShiftOpen] = useState(false);
 
@@ -97,7 +99,7 @@ export function AssignmentsCard(
         ? `From ${templateInfo.sourceName} dept`
         : templateInfo.source === "default"
           ? "Org default"
-          : "Set a default template in Organization settings";
+          : "Set a default report template under Organization → Report templates";
 
   return (
     <>
@@ -153,6 +155,26 @@ export function AssignmentsCard(
                   </div>
                 </div>
                 <EditButton onClick={() => setAssignManagedOpen(true)} />
+              </div>
+
+              <Separator />
+
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col gap-1">
+                  <p className="field-label flex items-center gap-1.5">
+                    <Briefcase className="size-3.5" />
+                    Clients
+                  </p>
+                  <span className={editable.employee.client_access === "none" ? "text-sm text-muted-foreground" : "text-sm font-medium"}>
+                    {CLIENT_ACCESS_LABELS[editable.employee.client_access]}
+                  </span>
+                  {editable.employee.client_access !== "none" && (
+                    <span className="text-xs text-muted-foreground">
+                      {[editable.employee.finance && "Finance", editable.employee.documents && "Proposals"].filter(Boolean).join(" · ") || "Clients only"}
+                    </span>
+                  )}
+                </div>
+                <EditButton onClick={() => setAssignClientsOpen(true)} />
               </div>
             </>
           )}
@@ -254,6 +276,11 @@ export function AssignmentsCard(
             departments={editable.departments}
             open={assignManagedOpen}
             onOpenChange={setAssignManagedOpen}
+          />
+          <AssignClientAccessDialog
+            employee={editable.employee}
+            open={assignClientsOpen}
+            onOpenChange={setAssignClientsOpen}
           />
           <AssignSupervisorsDialog
             employee={editable.employee}

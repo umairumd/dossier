@@ -236,6 +236,10 @@ const EVENT_LABELS: Record<
     lead: e.actor_name ?? "Someone",
     rest: ` commented on ${entityName(e.target_name, "someone")}'s report`,
   }),
+  report_reacted: (e) => ({
+    lead: e.actor_name ?? "Someone",
+    rest: ` gave ${entityName(e.target_name, "someone")}'s report a thumbs up`,
+  }),
   department_created: (e) => ({
     lead: e.actor_name ?? "Admin",
     rest: ` created ${entityName(e.entity_name, "a")} department`,
@@ -386,6 +390,22 @@ const EVENT_LABELS: Record<
     lead: e.actor_name ?? "Someone",
     rest: ` removed ${e.entity_name ?? "files"} from storage`,
   }),
+  client_created: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` added client ${entityName(e.entity_name, "a client")}` }),
+  client_edited: (e) => {
+    const action = metaString(e.metadata, "action");
+    const status = metaString(e.metadata, "status");
+    const what = action === "managers_changed" ? "changed the account managers of" : status ? `set ${entityName(e.entity_name, "a client")} to ${status}` : null;
+    return { lead: e.actor_name ?? "Someone", rest: what && action ? ` ${what} ${entityName(e.entity_name, "a client")}` : what ? ` ${what}` : ` updated ${entityName(e.entity_name, "a client")}` };
+  },
+  client_section_saved: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` updated ${metaString(e.metadata, "title") ?? "a section"} for ${entityName(e.entity_name, "a client")}` }),
+  client_feedback_added: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` added feedback on ${entityName(e.entity_name, "a client")}` }),
+  client_vault_revealed: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` revealed ${metaString(e.metadata, "label") ?? "a secret"} in ${entityName(e.entity_name, "a client")}'s vault` }),
+  invoice_created: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` created invoice ${metaString(e.metadata, "number") ?? ""} for ${entityName(e.entity_name, "a client")}` }),
+  invoice_sent: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` sent invoice ${metaString(e.metadata, "number") ?? ""} to ${entityName(e.entity_name, "a client")}` }),
+  invoice_paid: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` marked invoice ${metaString(e.metadata, "number") ?? ""} paid (${entityName(e.entity_name, "a client")})` }),
+  document_created: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` started ${metaString(e.metadata, "kind") ?? "a document"} "${metaString(e.metadata, "title") ?? ""}" for ${entityName(e.entity_name, "a client")}` }),
+  document_sent: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` sent ${metaString(e.metadata, "kind") ?? "a document"} "${metaString(e.metadata, "title") ?? ""}" to ${entityName(e.entity_name, "a client")}` }),
+  document_accepted: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` marked ${metaString(e.metadata, "kind") ?? "a document"} "${metaString(e.metadata, "title") ?? ""}" accepted (${entityName(e.entity_name, "a client")})` }),
 };
 
 export function getHref(entry: ActivityLogEntry): string | undefined {
@@ -404,6 +424,17 @@ export function getHref(entry: ActivityLogEntry): string | undefined {
   }
   if (entry.entity_type === "handbook_doc" && entry.entity_id) {
     return `/organization/handbook/${entry.entity_id}`;
+  }
+  if (entry.entity_type === "client" && entry.entity_id) {
+    // Invoice and document events are logged on the client, with the item in metadata.
+    const invoiceId = metaString(entry.metadata, "invoiceId");
+    if (invoiceId) return `/invoices/${invoiceId}`;
+    const documentId = metaString(entry.metadata, "documentId");
+    if (documentId) return `/documents/${documentId}`;
+    if (entry.event_type === "client_vault_revealed") return `/clients/${entry.entity_id}/vault`;
+    if (entry.event_type === "client_feedback_added") return `/clients/${entry.entity_id}/feedback`;
+    if (entry.event_type === "client_section_saved") return `/clients/${entry.entity_id}/intake`;
+    return `/clients/${entry.entity_id}`;
   }
   if (entry.target_id) {
     return `/people/${entry.target_id}`;

@@ -6,6 +6,8 @@ import {
   DataListRow,
 } from "@/components/shared/data-list";
 import { DateTile } from "@/components/shared/date-tile";
+import { ThumbsUpButton } from "@/components/reports/thumbs-up";
+import type { ReactionsByReport } from "@/lib/supabase/queries/report-reactions";
 import { LocalTime } from "@/components/shared/local-time";
 import { SubmissionStatusBadge } from "@/components/manager/submission-status-badge";
 import { getSubmissionStatus } from "@/lib/reports/submission-status";
@@ -33,7 +35,10 @@ export function ReportHistoryList({
   deadline,
   templates,
   onView,
+  reactions,
 }: {
+  /** Thumbs up, keyed by report id: shown as a count (a person can't react to their own). */
+  reactions?: ReactionsByReport;
   reports: DailyReport[];
   deadline?: DeadlineContext;
   templates?: ReportTemplateWithFields[];
@@ -73,7 +78,8 @@ export function ReportHistoryList({
                 </span>
               </span>
             </span>
-            <span>
+            <span className="flex items-center justify-end gap-2 md:justify-start">
+              {reactions?.[report.id] ? <ThumbsUpButton reportId={report.id} initial={reactions[report.id]} canReact={false} /> : null}
               {deadline ? (
                 <SubmissionStatusBadge
                   status={getSubmissionStatus(

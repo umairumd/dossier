@@ -30,7 +30,7 @@ export function EmployeeNameLink({
     <Link
       href={`${basePath}/${employeeId}`}
       onClick={(event) => event.stopPropagation()}
-      className={className ?? "hover:underline"}
+      className={className ?? "transition-colors hover:text-muted-foreground"}
     >
       {fullName}
     </Link>
