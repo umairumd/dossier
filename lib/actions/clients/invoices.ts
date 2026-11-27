@@ -3,82 +3,23 @@
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { clientContext, gateClient } from "@/lib/clients/access";
-import { formatMoney, invoiceTotals, isCurrency, nextInvoiceNumber, round2 } from "@/lib/clients/money";
+import { dateInvoiceBase, formatMoney, isCurrency, nextDateInvoiceNumber, nextInvoiceNumber } from "@/lib/clients/money";
 import type { BankAccount, BillingSettings, InvoiceStatus } from "@/lib/clients/types";
 import { readBilling } from "@/lib/supabase/queries/clients/invoices";
+import { cleanInvoiceInput as cleanInput, type InvoiceInput } from "@/lib/clients/invoice-input";
+
+export type { InvoiceInput, InvoiceItemInput } from "@/lib/clients/invoice-input";
 import { logActivity } from "@/lib/helpers/activity-log";
 import { getSiteUrl } from "@/lib/helpers/site-url";
 import { sendMail } from "@/lib/email/mailer";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
-export interface InvoiceItemInput {
-  description: string;
-  quantity: number;
-  unitPrice: number;
-}
-
-export interface InvoiceInput {
-  clientId: string;
-  currency: string;
-  issueDate: string;
-  dueDate: string | null;
-  period: string;
-  discountAmount: number;
-  taxRate: number;
-  notes: string;
-  bankAccountId: string | null;
-  items: InvoiceItemInput[];
-}
-
-const isDate = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
-const num = (value: unknown, fallback = 0) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
-
 /** Someone who may make invoices for at least one client; each action then checks its client's gate. */
 async function financeContext() {
   const ctx = await clientContext();
   if (!ctx || !ctx.billsAny) return null;
   return ctx;
-}
-
-function cleanItems(items: InvoiceItemInput[]) {
-  return (Array.isArray(items) ? items : [])
-    .map((item, index) => ({
-      position: index,
-      description: typeof item.description === "string" ? item.description.trim().slice(0, 400) : "",
-      quantity: round2(Math.max(0, num(item.quantity, 1))),
-      unit_price: round2(num(item.unitPrice)),
-    }))
-    .filter((item) => item.description)
-    .map((item) => ({ ...item, amount: round2(item.quantity * item.unit_price) }))
-    .slice(0, 60);
-}
-
-function cleanInput(input: InvoiceInput) {
-  const items = cleanItems(input.items);
-  if (items.length === 0) return { error: "Add at least one line." } as const;
-  if (!isCurrency(input.currency)) return { error: "Pick a currency." } as const;
-  if (!isDate(input.issueDate)) return { error: "The issue date is missing." } as const;
-  if (input.dueDate !== null && !isDate(input.dueDate)) return { error: "The due date isn't valid." } as const;
-  const discount = round2(Math.max(0, num(input.discountAmount)));
-  const taxRate = round2(Math.min(100, Math.max(0, num(input.taxRate))));
-  const totals = invoiceTotals(items.map((i) => ({ quantity: i.quantity, unitPrice: i.unit_price })), discount, taxRate);
-  return {
-    items,
-    row: {
-      currency: input.currency,
-      issue_date: input.issueDate,
-      due_date: input.dueDate,
-      period: typeof input.period === "string" && input.period.trim() ? input.period.trim().slice(0, 60) : null,
-      discount_amount: totals.discountAmount,
-      tax_rate: taxRate,
-      subtotal: totals.subtotal,
-      tax_amount: totals.taxAmount,
-      total: totals.total,
-      notes: typeof input.notes === "string" && input.notes.trim() ? input.notes.trim().slice(0, 4000) : null,
-      bank_account_id: typeof input.bankAccountId === "string" && input.bankAccountId ? input.bankAccountId : null,
-    },
-  } as const;
 }
 
 export async function createInvoice(input: InvoiceInput): Promise<Result<{ id: string }>> {
@@ -91,25 +32,29 @@ export async function createInvoice(input: InvoiceInput): Promise<Result<{ id: s
   if ("error" in cleaned) return { ok: false, error: cleaned.error as string };
 
   const { data: settings } = await ctx.admin.from("organization_settings").select("billing").eq("organization_id", ctx.orgId).maybeSingle();
-  const prefix = readBilling(settings?.billing).invoicePrefix;
+  const billing = readBilling(settings?.billing);
+  const prefix = billing.invoicePrefix;
+  const byDate = billing.numberStyle === "date";
   const year = Number(cleaned.row.issue_date.slice(0, 4));
   const { data: last } = await ctx.admin
     .from("invoices")
     .select("number")
     .eq("organization_id", ctx.orgId)
-    .like("number", `${prefix}-${year}-%`)
+    .like("number", byDate ? `${dateInvoiceBase(prefix, cleaned.row.issue_date)}%` : `${prefix}-${year}-%`)
     .order("number", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // An organization that prints no bank details never attaches an account.
+  const row = billing.showBankDetails ? cleaned.row : { ...cleaned.row, bank_account_id: null };
 
   let id: string | null = null;
   let number = "";
   let lastNumber = last?.number ?? null;
   for (let attempt = 0; attempt < 3 && !id; attempt++) {
-    number = nextInvoiceNumber(prefix, year, lastNumber);
+    number = byDate ? nextDateInvoiceNumber(prefix, cleaned.row.issue_date, lastNumber) : nextInvoiceNumber(prefix, year, lastNumber);
     const { data, error } = await ctx.admin
       .from("invoices")
-      .insert({ organization_id: ctx.orgId, client_id: input.clientId, number, created_by: ctx.me.id, ...cleaned.row })
+      .insert({ organization_id: ctx.orgId, client_id: input.clientId, number, created_by: ctx.me.id, ...row })
       .select("id")
       .single();
     if (data) id = data.id;
@@ -249,6 +194,9 @@ export async function saveBillingSettings(input: BillingSettings): Promise<Resul
     website: text(input.website, 120),
     terms: text(input.terms, 2000),
     invoicePrefix: (text(input.invoicePrefix, 8).toUpperCase().replace(/[^A-Z0-9]/g, "") || "INV"),
+    numberStyle: input.numberStyle === "date" ? "date" : "year",
+    defaultDueDays: input.defaultDueDays === null ? null : Math.min(365, Math.max(0, Math.round(Number(input.defaultDueDays) || 0))),
+    showBankDetails: input.showBankDetails !== false,
     accounts,
   };
   const { error } = await ctx.admin.from("organization_settings").update({ billing }).eq("organization_id", ctx.orgId);

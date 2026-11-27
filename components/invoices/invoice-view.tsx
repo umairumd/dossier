@@ -3,11 +3,13 @@ import { Card, CardContent, CardTitleHeader } from "@/components/ui/card";
 import { formatMoney } from "@/lib/clients/money";
 import type { BankAccount, Invoice } from "@/lib/clients/types";
 import { formatDate } from "@/lib/helpers/dates";
+import { InvoicePreview } from "./invoice-preview";
 
 /** A sent, paid or void invoice as it was issued. */
 export function InvoiceView({ invoice, account }: { invoice: Invoice; account: BankAccount | null }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <div className="flex flex-col gap-4">
       <Card>
         <CardTitleHeader title="Lines" />
         <CardContent className="flex flex-col">
@@ -30,7 +32,7 @@ export function InvoiceView({ invoice, account }: { invoice: Invoice; account: B
           {invoice.notes ? <p className="mt-4 whitespace-pre-wrap text-sm text-muted-foreground">{invoice.notes}</p> : null}
         </CardContent>
       </Card>
-      <div className="flex flex-col gap-4">
+      <div className="grid gap-4 md:grid-cols-2 md:items-start">
         <Card>
           <CardTitleHeader title="Totals" />
           <CardContent className="flex flex-col gap-2 text-sm">
@@ -59,6 +61,10 @@ export function InvoiceView({ invoice, account }: { invoice: Invoice; account: B
             </dl>
           </CardContent>
         </Card>
+      </div>
+      </div>
+      <div className="xl:sticky xl:top-20 xl:self-start">
+        <InvoicePreview source={{ kind: "saved", invoiceId: invoice.id }} />
       </div>
     </div>
   );

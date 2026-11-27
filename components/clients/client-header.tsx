@@ -2,10 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, ArchiveRestore, ChevronDown, Globe, Mail, MapPin, Pause, Pencil, Phone, Play, Trash2, Users } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, Globe, Mail, Pause, Pencil, Phone, Play, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { BreadcrumbLabel } from "@/components/layout/breadcrumb-label";
-import { PageHeader } from "@/components/shared/page-header";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { undoToast } from "@/components/shared/undo-toast";
 import { Button } from "@/components/ui/button";
@@ -25,19 +24,26 @@ const MOVES: Record<ClientStatus, { to: ClientStatus; label: string; Icon: typeo
   archived: [{ to: "active", label: "Restore", Icon: ArchiveRestore }],
 };
 
-function Fact({ icon, children, href }: { icon: React.ReactNode; children: React.ReactNode; href?: string }) {
-  const inner = (
-    <span className="inline-flex items-center gap-1.5">
+function initials(name: string): string {
+  const words = name.split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w));
+  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)).toUpperCase();
+}
+
+/** A quiet pill under the name: email, phone, website. */
+function Contact({ icon, children, href, label }: { icon: React.ReactNode; children: React.ReactNode; href: string; label: string }) {
+  const external = href.startsWith("http");
+  return (
+    <a
+      href={href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noreferrer" : undefined}
+      aria-label={label}
+      title={label}
+      className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&>svg]:size-3.5 [&>svg]:shrink-0"
+    >
       {icon}
       <span className="truncate">{children}</span>
-    </span>
-  );
-  return href ? (
-    <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="min-w-0 hover:text-foreground hover:underline underline-offset-4">
-      {inner}
     </a>
-  ) : (
-    <span className="min-w-0">{inner}</span>
   );
 }
 
@@ -75,32 +81,50 @@ export function ClientHeader({ client, candidates, canManage, leader }: { client
       router.push("/clients");
     });
 
-  const website = client.website ? client.website.replace(/^https?:\/\//, "").replace(/\/$/, "") : null;
+  const website = client.website ? client.website.replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0] : null;
+  const websiteHref = client.website ? (/^https?:\/\//.test(client.website) ? client.website : `https://${client.website}`) : null;
+  const subtitle = [client.services.join(" · "), client.contactName, client.location].filter(Boolean);
 
   return (
     <>
       <BreadcrumbLabel label={client.name} />
-      <PageHeader
-        title={
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-[min(100%,30rem)] flex-1 items-start gap-4">
+          <div aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl border bg-muted text-lg font-semibold tracking-tight text-muted-foreground max-sm:size-12 max-sm:text-base">
+            {initials(client.name)}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-2xl font-semibold tracking-tight max-sm:text-xl">
+              <span className="min-w-0 break-words">{client.name}</span>
+              <span className="flex items-center gap-1.5">
+                <ClientStatusBadge status={client.status} />
+                <HealthBadge status={client.healthStatus} score={client.healthScore} />
+              </span>
+            </h1>
+            {subtitle.length > 0 ? (
+              /* The dot sits before each part; the one that starts a wrapped line falls outside and is clipped. */
+              <p className="overflow-hidden text-sm text-muted-foreground">
+                <span className="-ml-4 flex flex-wrap items-center gap-y-0.5">
+                  {subtitle.map((part, i) => (
+                    <span key={i} className="relative pl-4 before:absolute before:top-1/2 before:left-1.5 before:size-1 before:-translate-y-1/2 before:rounded-full before:bg-border">
+                      {part}
+                    </span>
+                  ))}
+                </span>
+              </p>
+            ) : null}
+            {client.email || client.phone || websiteHref ? (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {client.email ? <Contact icon={<Mail />} href={`mailto:${client.email}`} label={`Email ${client.email}`}>{client.email}</Contact> : null}
+                {client.phone ? <Contact icon={<Phone />} href={`tel:${client.phone.replace(/\s+/g, "")}`} label={`Call ${client.phone}`}>{client.phone}</Contact> : null}
+                {websiteHref ? <Contact icon={<Globe />} href={websiteHref} label={`Open ${client.website}`}>{website}</Contact> : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div data-page-actions className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
           <>
-            <span className="truncate">{client.name}</span>
-            <ClientStatusBadge status={client.status} />
-            <HealthBadge status={client.healthStatus} score={client.healthScore} />
-          </>
-        }
-        description={
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            {client.services.length > 0 ? <span>{client.services.join(" · ")}</span> : null}
-            {client.contactName ? <span>{client.contactName}</span> : null}
-            {client.email ? <Fact icon={<Mail className="size-3.5" />} href={`mailto:${client.email}`}>{client.email}</Fact> : null}
-            {client.phone ? <Fact icon={<Phone className="size-3.5" />} href={`tel:${client.phone}`}>{client.phone}</Fact> : null}
-            {website ? <Fact icon={<Globe className="size-3.5" />} href={client.website ?? undefined}>{website}</Fact> : null}
-            {client.location ? <Fact icon={<MapPin className="size-3.5" />}>{client.location}</Fact> : null}
-          </span>
-        }
-        action={
-          <>
-            <Button variant="outline" onClick={() => setManagersOpen(true)} aria-label={`Crew of ${client.name}`} className="gap-2 pl-1.5">
+            <Button variant="outline" onClick={() => setManagersOpen(true)} aria-label={`Crew of ${client.name}`} className="gap-2">
               {client.crew.length === 0 ? (
                 <>
                   <Users data-icon="inline-start" />
@@ -108,9 +132,9 @@ export function ClientHeader({ client, candidates, canManage, leader }: { client
                 </>
               ) : (
                 <>
-                  <span className="flex -space-x-1.5">
+                  <span className="-ml-1 flex -space-x-2" aria-hidden>
                     {client.crew.slice(0, 3).map((m) => (
-                      <MemberAvatar key={m.id} userId={m.id} name={m.full_name} avatar={m.avatar} size="sm" className="ring-2 ring-background" />
+                      <MemberAvatar key={m.id} userId={m.id} name={m.full_name} avatar={m.avatar} size="sm" className="-my-1" />
                     ))}
                   </span>
                   Crew · {client.crew.length}
@@ -157,8 +181,8 @@ export function ClientHeader({ client, candidates, canManage, leader }: { client
               </DropdownMenuContent>
             </DropdownMenu>
           </>
-        }
-      />
+        </div>
+      </header>
       <EditClientDialog client={client} open={editOpen} onOpenChange={setEditOpen} />
       <CrewDialog client={client} candidates={candidates} canManage={canManage} open={managersOpen} onOpenChange={setManagersOpen} />
       <AlertDialog open={deleteOpen} onOpenChange={(o) => (o ? null : setDeleteOpen(false))}>

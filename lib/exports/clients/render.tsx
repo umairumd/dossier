@@ -39,7 +39,8 @@ export async function renderInvoicePdf(invoice: Invoice, orgId: string, inline: 
     letterhead(orgId),
     createAdminClient().from("clients").select("name, contact_name, location, phone").eq("id", invoice.clientId).eq("organization_id", orgId).maybeSingle(),
   ]);
-  const account = billing.accounts.find((a) => a.id === invoice.bankAccountId) ?? null;
+  // Bank details only when the organization prints them at all.
+  const account = billing.showBankDetails ? (billing.accounts.find((a) => a.id === invoice.bankAccountId) ?? null) : null;
   const details = {
     name: (client?.name as string | undefined) ?? invoice.clientName,
     contactName: (client?.contact_name as string | null | undefined) ?? null,

@@ -16,7 +16,15 @@ import { deleteDraftInvoice, sendInvoice, setInvoiceStatus } from "@/lib/actions
 import type { Invoice } from "@/lib/clients/types";
 
 /** Send, mark paid, void, PDF: the controls in the header of one invoice. */
-export function InvoiceActions({ invoice, clientEmail, publicUrl }: { invoice: Invoice; clientEmail: string | null; publicUrl: string }) {
+export function InvoiceActions({
+  invoice, clientEmail, publicUrl, saveButton, beforeSend,
+}: {
+  invoice: Invoice; clientEmail: string | null; publicUrl: string;
+  /** A draft's Save, placed between More and Send. */
+  saveButton?: React.ReactNode;
+  /** Saves unsaved edits first; false stops the send. */
+  beforeSend?: () => Promise<boolean>;
+}) {
   const router = useRouter();
   const [sendOpen, setSendOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -24,8 +32,14 @@ export function InvoiceActions({ invoice, clientEmail, publicUrl }: { invoice: I
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
 
+  const openSend = async () => {
+    if (beforeSend && !(await beforeSend())) return;
+    setSendOpen(true);
+  };
+
   const move = (to: Invoice["status"], label: string, back: Invoice["status"]) =>
     startTransition(async () => {
+      if (to === "sent" && beforeSend && !(await beforeSend())) return;
       const result = await setInvoiceStatus(invoice.id, to);
       if (!result.ok) {
         toast.error(result.error);
@@ -73,18 +87,6 @@ export function InvoiceActions({ invoice, clientEmail, publicUrl }: { invoice: I
 
   return (
     <>
-      {invoice.status === "draft" || invoice.status === "sent" ? (
-        <Button onClick={() => setSendOpen(true)} disabled={pending}>
-          <Send data-icon="inline-start" />
-          {invoice.status === "sent" ? "Send again" : "Send"}
-        </Button>
-      ) : null}
-      {invoice.status === "sent" ? (
-        <Button variant="outline" onClick={() => move("paid", "Marked paid.", "sent")} disabled={pending}>
-          <Check data-icon="inline-start" />
-          Mark paid
-        </Button>
-      ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" aria-label="More">
@@ -142,6 +144,19 @@ export function InvoiceActions({ invoice, clientEmail, publicUrl }: { invoice: I
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      {saveButton}
+      {invoice.status === "draft" || invoice.status === "sent" ? (
+        <Button variant={invoice.status === "sent" ? "outline" : "default"} onClick={() => void openSend()} disabled={pending}>
+          <Send data-icon="inline-start" />
+          {invoice.status === "sent" ? "Send again" : "Send"}
+        </Button>
+      ) : null}
+      {invoice.status === "sent" ? (
+        <Button onClick={() => move("paid", "Marked paid.", "sent")} disabled={pending}>
+          <Check data-icon="inline-start" />
+          Mark paid
+        </Button>
+      ) : null}
 
       <Dialog open={sendOpen} onOpenChange={setSendOpen}>
         <DialogContent>

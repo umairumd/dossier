@@ -45,6 +45,17 @@ export function invoiceTotals(
 }
 
 /** INV-2026-007: per year, per organization. */
+/** The date style: ID26-1124-01 = prefix, two-digit year, issue month and day, then the count that day. */
+export function dateInvoiceBase(prefix: string, issueDate: string): string {
+  return `${prefix || "ID"}${issueDate.slice(2, 4)}-${issueDate.slice(5, 7)}${issueDate.slice(8, 10)}-`;
+}
+
+export function nextDateInvoiceNumber(prefix: string, issueDate: string, lastNumber: string | null): string {
+  const base = dateInvoiceBase(prefix, issueDate);
+  const last = lastNumber && lastNumber.startsWith(base) ? Number(lastNumber.slice(base.length)) : 0;
+  return `${base}${String((Number.isFinite(last) ? last : 0) + 1).padStart(2, "0")}`;
+}
+
 export function nextInvoiceNumber(prefix: string, year: number, lastNumber: string | null): string {
   const base = `${prefix || "INV"}-${year}-`;
   const last = lastNumber && lastNumber.startsWith(base) ? Number(lastNumber.slice(base.length)) : 0;

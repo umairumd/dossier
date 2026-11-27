@@ -190,5 +190,11 @@ export interface BillingSettings {
   website: string;
   terms: string;
   invoicePrefix: string;
+  /** year: INV-2026-001 (counts up per year). date: ID26-1124-01 (prefix, yy, issue mmdd, count that day). */
+  numberStyle: "year" | "date";
+  /** Days from issue to due for new invoices; null = due on receipt (no due date). */
+  defaultDueDays: number | null;
+  /** Off: no bank details on any invoice (no picker in the editor, nothing in the PDF). */
+  showBankDetails: boolean;
   accounts: BankAccount[];
 }

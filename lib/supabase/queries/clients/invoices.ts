@@ -146,6 +146,9 @@ export function readBilling(raw: unknown): BillingSettings {
     website: text("website"),
     terms: text("terms"),
     invoicePrefix: text("invoicePrefix") || "INV",
+    numberStyle: input.numberStyle === "date" ? "date" : "year",
+    defaultDueDays: input.defaultDueDays === null ? null : typeof input.defaultDueDays === "number" && Number.isFinite(input.defaultDueDays) ? Math.min(365, Math.max(0, Math.round(input.defaultDueDays))) : 14,
+    showBankDetails: input.showBankDetails !== false,
     accounts,
   };
 }
