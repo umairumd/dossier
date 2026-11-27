@@ -6,6 +6,21 @@ import type { Profile } from "@/types/profile";
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 /**
+ * Release switch for the whole client side (Clients, Invoices, Proposals,
+ * Vault). Until CLIENTS_ENABLED=true only owners see it, whatever access
+ * they were granted, so it can be tried on the live site before staff get
+ * it. Every page, query, action, export and the palette go through
+ * clientContext() or hasClientAccess() below, so this is the one gate.
+ */
+export function clientsReleased(): boolean {
+  return process.env.CLIENTS_ENABLED === "true";
+}
+
+function passesRelease(role: string): boolean {
+  return clientsReleased() || role === "owner";
+}
+
+/**
  * Who is asking and what they may do on the client side. Every client
  * query and action starts here; RLS mirrors the same rules for reads.
  */
@@ -24,6 +39,7 @@ export interface ClientContext {
 export async function clientContext(): Promise<ClientContext | null> {
   const me = await getCurrentProfile();
   if (!me || !me.is_active || !me.organization_id) return null;
+  if (!passesRelease(me.role)) return null;
   const leader = isLeader(me.role);
   const access = leader ? "all" : me.client_access;
   if (access === "none") return null;
@@ -40,6 +56,7 @@ export async function clientContext(): Promise<ClientContext | null> {
 
 /** Client access decides whether the Clients group shows at all. */
 export function hasClientAccess(profile: Pick<Profile, "role" | "client_access">): boolean {
+  if (!passesRelease(profile.role)) return false;
   return isLeader(profile.role) || profile.client_access !== "none";
 }
 

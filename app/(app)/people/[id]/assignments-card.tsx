@@ -33,6 +33,8 @@ type EditableAssignmentsProps = {
   templateInfo: TemplateInfo;
   currentShift: ShiftAssignment | null;
   orgId: string;
+  /** The Clients row: owners until the client side is released (CLIENTS_ENABLED). */
+  showClients?: boolean;
 };
 
 // Reports To is omitted in read-only mode: member_supervisors RLS only
@@ -157,6 +159,8 @@ export function AssignmentsCard(
                 <EditButton onClick={() => setAssignManagedOpen(true)} />
               </div>
 
+              {editable.showClients ? (
+              <>
               <Separator />
 
               <div className="flex items-start justify-between gap-4">
@@ -176,6 +180,8 @@ export function AssignmentsCard(
                 </div>
                 <EditButton onClick={() => setAssignClientsOpen(true)} />
               </div>
+              </>
+              ) : null}
             </>
           )}
 

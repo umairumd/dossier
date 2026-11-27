@@ -39,6 +39,7 @@ import { createClient } from "@/lib/supabase/server";
 import { LeaveBalanceCard } from "@/components/attendance/leave-balance-card";
 import type { LeaveBalance } from "@/types/attendance";
 import type { Profile } from "@/types/profile";
+import { clientsReleased } from "@/lib/clients/access";
 
 export async function AdminEmployeeProfile({
   id,
@@ -175,6 +176,7 @@ export async function AdminEmployeeProfile({
             templateInfo={resolution}
             currentShift={currentShift}
             orgId={profile?.organization_id ?? employee.organization_id ?? ""}
+            showClients={clientsReleased() || profile?.role === "owner"}
           />
         </div>
         <div className="lg:col-span-1">
