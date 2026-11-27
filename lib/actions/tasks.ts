@@ -1,9 +1,9 @@
 "use server";
 
-import { canManageClients, clientContext, gateClient } from "@/lib/clients/access";
-import { statusToStage } from "@/lib/clients/deliverables";
+import { canManageClients, clientContext, gateClient, peopleWhoSeeClient, whoHearsAboutClients } from "@/lib/clients/access";
+import { isPeriod, stageToStatus, statusToStage } from "@/lib/clients/deliverables";
 import { recordClientEvent } from "@/lib/clients/events";
-import type { DeliverableStage } from "@/lib/clients/model";
+import { DELIVERABLE_STAGES, type DeliverableStage } from "@/lib/clients/model";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/helpers/activity-log";
 import { isValidDateString } from "@/lib/helpers/dates";
@@ -159,6 +159,12 @@ export type CreateTaskInput = {
   /** A board, null for none (a personal task), left out to pick one automatically. */
   departmentId?: string | null;
   steps?: string[];
+  /**
+   * Work for a client: it shows on the client's Work board (in its month and
+   * stage) as well as on the assignee's Tasks. Assignees must be able to see
+   * the client (its crew, or owners, admins and "all clients" people).
+   */
+  client?: { id: string; serviceId?: string | null; period?: string | null; stage?: DeliverableStage | null } | null;
 };
 
 export async function createTask(input: CreateTaskInput): Promise<Result<{ ids: string[] }>> {
@@ -193,9 +199,33 @@ export async function createTask(input: CreateTaskInput): Promise<Result<{ ids: 
   if (assigneeIds.length === 0 && openTo.length === 0) {
     return { success: false, error: "Choose who it's for." };
   }
-  for (const id of assigneeIds) {
-    if (!canAssignTo(rights, id)) {
-      return { success: false, error: "You can give tasks to yourself and your own team." };
+
+  // A client task: the client must be visible to the person creating it,
+  // and the work goes to people who can see the client.
+  let client: { id: string; name: string; serviceId: string | null; period: string; stage: DeliverableStage } | null = null;
+  if (input.client) {
+    const clientCtx = await clientContext();
+    const gate = clientCtx && isId(input.client.id) ? await gateClient(clientCtx, input.client.id) : null;
+    if (!gate) return { success: false, error: "Client not found." };
+    let serviceId: string | null = null;
+    if (input.client.serviceId) {
+      const { data: service } = isId(input.client.serviceId)
+        ? await admin.from("client_services").select("id").eq("id", input.client.serviceId).eq("client_id", gate.id).maybeSingle()
+        : { data: null };
+      if (!service) return { success: false, error: "Pick one of the client's services." };
+      serviceId = service.id as string;
+    }
+    const stage = DELIVERABLE_STAGES.some((s) => s.key === input.client?.stage) ? (input.client.stage as DeliverableStage) : "todo";
+    const period = isPeriod(input.client.period) ? input.client.period : (dueDate ?? new Date().toISOString()).slice(0, 7);
+    client = { id: gate.id, name: gate.name, serviceId, period, stage };
+    const allowed = await peopleWhoSeeClient(admin, orgId, gate.id, assigneeIds);
+    const outside = assigneeIds.filter((id) => !allowed.has(id));
+    if (outside.length) return { success: false, error: "Put them on the client's crew first, then give them the task." };
+  } else {
+    for (const id of assigneeIds) {
+      if (!canAssignTo(rights, id)) {
+        return { success: false, error: "You can give tasks to yourself and your own team." };
+      }
     }
   }
   if (!rights.all) {
@@ -229,6 +259,9 @@ export async function createTask(input: CreateTaskInput): Promise<Result<{ ids: 
     due_date: dueDate,
     created_by: me.id,
     position,
+    ...(client
+      ? { client_id: client.id, service_id: client.serviceId, period: client.period, stage: client.stage, status: stageToStatus(client.stage) }
+      : {}),
   };
 
   // Rows to create: one open task, one per person, or one led task.
@@ -293,8 +326,25 @@ export async function createTask(input: CreateTaskInput): Promise<Result<{ ids: 
     await Promise.all(writes);
 
     const author = me.full_name?.trim() || "Someone";
-    await notify(ctx, [plan.owner], "task_assigned", inserted.id, `${author} gave you a task`, title);
-    await notify(ctx, plan.helpers, "task_assigned", inserted.id, `${author} asked you to help with a task`, title);
+    // Until the client side is released, only owners hear about client work.
+    const hear = async (list: (string | null)[]) => {
+      const ids = list.filter((id): id is string => Boolean(id));
+      return client ? await whoHearsAboutClients(admin, ids) : ids;
+    };
+    await notify(ctx, await hear([plan.owner]), "task_assigned", inserted.id, `${author} gave you a task`, client ? `${title} · ${client.name}` : title);
+    await notify(ctx, await hear(plan.helpers), "task_assigned", inserted.id, `${author} asked you to help with a task`, client ? `${title} · ${client.name}` : title);
+  }
+
+  if (client) {
+    await recordClientEvent({
+      orgId,
+      clientId: client.id,
+      type: "deliverables.created",
+      actor: { id: me.id, name: me.full_name },
+      entity: { type: "task", id: ids[0] },
+      data: { period: client.period, count: ids.length, title },
+    });
+    revalidatePath(`/clients/${client.id}`, "layout");
   }
 
   const singleOwner = plans.length === 1 && plans[0].owner && plans[0].owner !== me.id ? plans[0].owner : null;
@@ -388,7 +438,10 @@ export async function updateTask(taskId: string, patch: TaskPatch): Promise<Resu
   let newOwner: string | null | undefined;
   if (patch.ownerId !== undefined) {
     newOwner = isId(patch.ownerId) ? patch.ownerId : null;
-    if (newOwner && !canAssignTo(ctx.rights, newOwner)) {
+    if (newOwner && task.client_id) {
+      const allowed = await peopleWhoSeeClient(ctx.admin, ctx.orgId, task.client_id, [newOwner]);
+      if (!allowed.has(newOwner)) return { success: false, error: "Put them on the client's crew first." };
+    } else if (newOwner && !canAssignTo(ctx.rights, newOwner)) {
       return { success: false, error: "You can give tasks to yourself and your own team." };
     }
     if (newOwner !== task.owner_id) {
@@ -404,8 +457,13 @@ export async function updateTask(taskId: string, patch: TaskPatch): Promise<Resu
 
   if (patch.helperIds !== undefined) {
     const helperIds = [...new Set(patch.helperIds.filter(isId))].filter((id) => id !== (newOwner ?? task.owner_id));
-    for (const id of helperIds) {
-      if (!canAssignTo(ctx.rights, id)) return { success: false, error: "Helpers must be on your team." };
+    if (task.client_id) {
+      const allowed = await peopleWhoSeeClient(ctx.admin, ctx.orgId, task.client_id, helperIds);
+      if (helperIds.some((id) => !allowed.has(id))) return { success: false, error: "Helpers must be on the client's crew." };
+    } else {
+      for (const id of helperIds) {
+        if (!canAssignTo(ctx.rights, id)) return { success: false, error: "Helpers must be on your team." };
+      }
     }
     const added = helperIds.filter((id) => !loaded.helperIds.includes(id));
     const removed = loaded.helperIds.filter((id) => !helperIds.includes(id));
@@ -429,8 +487,10 @@ export async function updateTask(taskId: string, patch: TaskPatch): Promise<Resu
   for (const body of events) await addEvent(ctx, taskId, body);
   if (newOwner) {
     const author = ctx.me.full_name?.trim() || "Someone";
-    await notify(ctx, [newOwner], "task_assigned", taskId, `${author} gave you a task`, String(update.title ?? task.title));
+    const recipients = task.client_id ? await whoHearsAboutClients(ctx.admin, [newOwner]) : [newOwner];
+    await notify(ctx, recipients, "task_assigned", taskId, `${author} gave you a task`, String(update.title ?? task.title));
   }
+  if (task.client_id) revalidatePath(`/clients/${task.client_id}`, "layout");
   revalidateTasks();
   return { success: true };
 }

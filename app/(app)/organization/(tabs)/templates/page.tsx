@@ -1,3 +1,4 @@
+import { leaderOnlyPage } from "@/lib/helpers/page-guards";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getOrgTemplates } from "@/lib/supabase/queries/templates";
@@ -66,6 +67,7 @@ function TemplateRow({
 export const metadata = { title: "Report templates" };
 
 export default async function TemplatesPage() {
+  await leaderOnlyPage();
   const templates = await getOrgTemplates();
   const activeTemplates = templates.filter((template) => !template.archivedAt);
   const archivedTemplates = templates.filter((template) => template.archivedAt);

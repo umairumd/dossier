@@ -17,7 +17,7 @@ import type {
 } from "@/types/task";
 
 const TASK_SELECT =
-  "id, organization_id, title, status, priority, labels, owner_id, department_id, group_id, client_id, due_date, blocked_reason, position, created_by, done_at, archived_at, created_at, updated_at";
+  "id, organization_id, title, status, priority, labels, owner_id, department_id, group_id, client_id, stage, due_date, blocked_reason, position, created_by, done_at, archived_at, created_at, updated_at";
 
 export type TaskRowFull = {
   id: string;
@@ -30,6 +30,7 @@ export type TaskRowFull = {
   department_id: string | null;
   group_id: string | null;
   client_id: string | null;
+  stage: string | null;
   due_date: string | null;
   blocked_reason: string | null;
   position: number;
@@ -126,6 +127,7 @@ async function summarise(supabase: Supabase, rows: TaskRowFull[]): Promise<TaskS
       groupId: row.group_id,
       clientId: row.client_id,
       clientName: row.client_id ? (clients.get(row.client_id) ?? null) : null,
+      stage: row.client_id ? (row.stage as TaskSummary["stage"]) : null,
       dueDate: row.due_date,
       blockedReason: row.blocked_reason,
       position: row.position,

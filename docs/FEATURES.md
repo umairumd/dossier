@@ -35,7 +35,7 @@ the isolation rules: `docs/ORGANIZATIONS.md`.
 | Employee profile | `/people/[id]` | owner, admin, managers and supervisors (scoped) |
 | Attendance | `/attendance` | everyone (members their own month; managers and supervisors also their team) |
 | Clients: Active · Prospects · Paused · Archived | `/clients`, `/clients/prospects`, `/clients/paused`, `/clients/archived` | owner, admin; members with Clients "all", and anyone on a client's crew |
-| Client: Overview · Intake · Files · Feedback · Invoices · Proposals · Vault · Activity | `/clients/[id]`, `/clients/[id]/intake`, … | whoever can see the client; Invoices: leaders, Finance, or the crew's invoices switch; Vault: leaders or the crew's vault switch |
+| Client: Overview · Work · Guide · Activity · Money · Files · Vault | `/clients/[id]`, `/clients/[id]/work`, `/guide`, `/activity` (`?view=feedback`), `/money` (`?view=proposals`), `/files`, `/vault`; old `/brand`, `/profile`, `/intake`, `/invoices`, `/documents`, `/feedback` redirect | whoever can see the client; Invoices: leaders, Finance, or the crew's invoices switch; Vault: leaders or the crew's vault switch |
 | Invoices: Open · Drafts · Paid · Void, editor | `/invoices`, `/invoices/drafts`, `/invoices/paid`, `/invoices/void`, `/invoices/new`, `/invoices/[id]` | leaders, Finance, and crew members with the invoices switch (their clients) |
 | Proposals (and agreements): In progress · Accepted · Archived, editor | `/documents`, `/documents/accepted`, `/documents/archived`, `/documents/[id]` | everyone who sees a client (their clients) |
 | Organization: General · Departments · Report templates · Handbook · Storage · System log | `/organization`, `/organization/departments`, `/organization/files`, `/organization/system-log`, `/organization/templates` | owner, admin |
@@ -174,45 +174,39 @@ managers: pricing, internal notes, the vault).
   every login they may open, grouped by client, one search; same two-step
   and logging as the client's tab.
 - **Client page** (rebuilt Dec 2026, plan in the vault's CLIENTS-PLAN.md):
-  header (status, health, contact pills, crew), then tabs.
-  *Overview*: pinned updates; Needs attention (overdue invoices, late
-  deliverables, stale feedback, no service, proposals waiting, profile gaps,
-  no lead); the **Briefing** for the viewer's discipline (pinned and
-  discipline rules, brand, voice, channels, technical or audience facts,
-  their deliverables this month) with "I've read it", asked again whenever
-  the brand kit or a pinned rule changes (`clients.briefing_updated_at`);
-  This month's progress per plan; Recent activity with a quick update box.
-  Rail: Money, Crew (with who has read the briefing), Profile completeness
-  (11 checks), Contacts.
-  *Work*: the month's deliverables (stage To do → In progress → Internal
-  review → With the client → Changes asked → Approved → Delivered, owner,
-  due date, revision count; "Changes asked" counts a round), month
-  switcher, "Make N from the plans", one-off deliverables; Services and
-  plans (type, status, dates, lead, price for billers; each plan: what, how
-  many a week/month/once, discipline, channels, specs, who does it).
-  Deliverables are tasks (`tasks.client_id/service_id/plan_id/period/
-  plan_seq/stage/revisions`), made from the plans by the nightly cron on
-  the org's month and on demand, never twice (unique plan slot); moving a
-  task on a Tasks board moves its stage and the other way round.
-  *Brand*: logos and files (`client_brand` storage owner, 40 max), colour
-  swatches (click to copy), typography, voice (do/don't), imagery, links;
-  one versioned document (`client_brand`, `client_brand_versions`), saves
-  refused when someone saved in between, any version restorable.
-  *Profile*: Rules and preferences (per discipline, pinnable, people with
-  that discipline notified), Contacts (role, reach by, what they approve,
-  main contact synced to the client's fields for invoices), Channels
-  (platform, handle, link, posting, the vault login by name), and the
-  profile sections (`lib/clients/sections.ts`: business, engagement,
-  audience, competitors, content, technical, pricing, internal; versioned,
-  concurrent edits refused). Visual brand, social profiles, contacts and
-  services moved out of the sections in migration 20261201000002.
-  *Activity*: the client's timeline (`client_events`, always written, also
-  for owners who muted the org feed): day groups, milestones, repeated
-  edits folded with their diff, filters by kind, person and date, cursor
-  paging. Updates (`client_notes`: general, meeting, client feedback,
-  strategy, branding, scope change) with files, @mentions (notified) and
-  "notify the crew"; pin to Overview; save a line as a rule.
-  *Files*, *Feedback*, *Vault* as before; *Intake* redirects to Profile.
+  header (status, health, contact pills, crew), then tabs grouped by job.
+  *Overview* (feed first): the wide column is the timeline with pinned
+  updates and the update box; beside it Needs attention (overdue invoices,
+  late or unassigned work, stale feedback, no service, proposals waiting,
+  guide gaps, no lead), the short **Briefing** for the viewer's discipline
+  (rules, brand colours, voice; "I've read it", asked again when the brand
+  kit or a pinned rule changes; crew faces greyed until they've read it),
+  the month's open work, and Health · Guide · Money figures.
+  *Work*: a board per month, five columns over the seven stages (To do,
+  In progress, Review, With the client = client review + changes asked,
+  Done = approved + delivered); drag a card or use its menu; people chips
+  with open counts filter by person, plus Unassigned; "Take it" on an
+  unassigned card; quick add at the foot of a column; **New task** opens
+  the full task composer (people, due, priority, service) for this client;
+  cards open the full task window. Every card is a task
+  (`tasks.client_id/service_id/plan_id/period/plan_seq/stage/revisions`):
+  it is on the owner's Tasks with the client's name and finer stage, the
+  task window shows a stage picker instead of the status, and moving it in
+  either place moves both. Approved shows as Done on Tasks. Tasks' New task
+  also has a Client picker. Client tasks go only to people who can see the
+  client (`peopleWhoSeeClient`). Services and plans below the board.
+  *Guide*: everything to know, with a Grid or Index layout (remembered in
+  the `guide_layout` cookie): Rules, Contacts and Channels, the brand kit
+  (labelled upload slots, colours, type, voice, versioned), the profile
+  sections (a "to fill" badge; empty ones collapse into a row of "+"
+  buttons in Grid), and Pricing and Internal notes in an Owners only zone.
+  Completeness is one list (`lib/clients/completeness.ts`) shared with the
+  Overview.
+  *Activity*: Timeline (`client_events`: day groups, milestones, folded
+  edits, filters, paging; updates with files, @mentions, pin, save as
+  rule) and Feedback (entries, questions, health) behind one switch.
+  *Money*: Invoices and Proposals behind one switch (each shown to whoever
+  may see it). *Files* and *Vault* as before.
 - **Search** (⌘K) also finds clients by contact name or email, channel
   handle and rule text.
 - **Invoices** (finance): "From services" adds the client's priced

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-// The intake sections now live on the Profile tab, with rules, contacts and channels.
-export default async function ClientIntakePage({ params }: { params: Promise<{ id: string }> }) {
+/** Moved into the Guide tab. */
+export default async function Moved({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  redirect(`/clients/${id}/profile`);
+  redirect(`/clients/${id}/guide`);
 }

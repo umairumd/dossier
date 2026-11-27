@@ -8,7 +8,6 @@ import { DataList, DataListRow } from "@/components/shared/data-list";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSearchInput } from "@/components/shared/filter-toolbar";
 import { ListToolbar } from "@/components/shared/list-toolbar";
-import { MemberAvatar } from "@/components/shared/member-avatar";
 import { undoToast } from "@/components/shared/undo-toast";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -16,6 +15,7 @@ import { setClientStatus } from "@/lib/actions/clients/clients";
 import { formatDaysAgoShort } from "@/lib/helpers/dates";
 import type { ClientRow, ClientStatus } from "@/lib/clients/types";
 import { HealthScore } from "./badges";
+import { CrewStack } from "./crew-stack";
 
 const COLUMNS = "minmax(0,1.6fr) minmax(0,1.2fr) minmax(5.5rem,1fr) 7rem 6rem 2.5rem";
 
@@ -39,7 +39,7 @@ export function ClientList({ clients, status, canManage, phoneAction }: { client
           description={query ? "Try another word." : status === "active" ? "A client moves here when its status is set to Active." : undefined}
         />
       ) : (
-        <DataList columns={COLUMNS} header={["Client", "Services", "Crew", "Health", "Last activity", ""]}>
+        <DataList columns={COLUMNS} header={["Client", "Services", "Crew", "Health", <span key="last" className="block text-center">Last activity</span>, ""]}>
           {rows.map((client) => (
             <DataListRow key={client.id} href={`/clients/${client.id}`} label={`Open ${client.name}`}>
               <span className="flex min-w-0 flex-col">
@@ -47,17 +47,13 @@ export function ClientList({ clients, status, canManage, phoneAction }: { client
                 {client.contactName ? <span className="truncate text-[13px] text-muted-foreground">{client.contactName}</span> : null}
               </span>
               <span className="truncate text-[13px] text-muted-foreground max-md:hidden">{client.services.join(", ") || "—"}</span>
-              <span className="hidden items-center -space-x-1.5 overflow-hidden md:flex">
-                {client.crew.length === 0 ? (
-                  <span className="text-[13px] text-muted-foreground">Unassigned</span>
-                ) : (
-                  client.crew.slice(0, 4).map((m) => <MemberAvatar key={m.id} userId={m.id} name={m.full_name} avatar={m.avatar} size="sm" />)
-                )}
+              <span className="hidden items-center md:flex">
+                <CrewStack crew={client.crew} />
               </span>
               <span className="flex justify-end md:justify-start">
                 <HealthScore status={client.healthStatus} score={client.healthScore} />
               </span>
-              <span className="hidden text-[13px] text-muted-foreground md:block">
+              <span className="hidden text-center text-[13px] text-muted-foreground md:block">
                 {client.overdueInvoices > 0 ? <span className="text-danger">{client.overdueInvoices} overdue</span> : (formatDaysAgoShort(client.lastActivityAt) ?? "—")}
               </span>
               <span className="relative z-10 hidden justify-end md:flex">{canManage ? <ClientRowMenu client={client} /> : null}</span>

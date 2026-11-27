@@ -3,7 +3,7 @@
 import { firstName } from "@/lib/helpers/text";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Star, UserRound, Users, X } from "lucide-react";
+import { Briefcase, Layers, Star, UserRound, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { MemberAvatar } from "@/components/mascot/member-avatar";
 import { RichEditor } from "@/components/shared/rich-editor";
@@ -19,7 +19,9 @@ import {
 } from "@/components/tasks/task-pickers";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { PickerPopover } from "@/components/shared/picker";
 import { createTask } from "@/lib/actions/tasks";
+import type { DeliverableStage } from "@/lib/clients/model";
 import { cn } from "@/lib/utils";
 import type { TaskPriority } from "@/types/task";
 
@@ -32,6 +34,18 @@ export type TaskComposeData = {
   isTeamLead: boolean;
   /** Boards this person can put tasks on. */
   boards: { id: string; name: string }[];
+  /** Clients this person can file tasks under (empty or missing hides the picker). */
+  clients?: { id: string; name: string }[];
+};
+
+/** A task made from a client's Work board: fixed client, its services, the month and column it lands in. */
+export type TaskClientContext = {
+  id: string;
+  name: string;
+  services: { id: string; name: string }[];
+  period: string;
+  stage?: DeliverableStage;
+  serviceId?: string | null;
 };
 
 /**
@@ -47,6 +61,7 @@ export function NewTaskDialog({
   today,
   defaultDepartmentId,
   onCreated,
+  client: fixedClient,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -55,12 +70,17 @@ export function NewTaskDialog({
   today: string;
   defaultDepartmentId?: string | null;
   onCreated?: (ids: string[]) => void;
+  /** Make it a client task on this client (from the client's Work board). */
+  client?: TaskClientContext;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
-  const [assignees, setAssignees] = useState<string[]>([viewerId]);
+  const startWith = () => (fixedClient && !data.people.some((p) => p.id === viewerId) ? [] : [viewerId]);
+  const [assignees, setAssignees] = useState<string[]>(startWith);
+  const [clientId, setClientId] = useState<string | null>(fixedClient?.id ?? null);
+  const [serviceId, setServiceId] = useState<string | null>(fixedClient?.serviceId ?? fixedClient?.services[0]?.id ?? null);
   const [openTo, setOpenTo] = useState<OpenRule[]>([]);
   const [mode, setMode] = useState<"each" | "lead">("each");
   const [dueDate, setDueDate] = useState<string | null>(null);
@@ -89,7 +109,9 @@ export function NewTaskDialog({
     setTitle("");
     setDetails("");
     setEditorKey((key) => key + 1);
-    setAssignees([viewerId]);
+    setAssignees(startWith());
+    setClientId(fixedClient?.id ?? null);
+    setServiceId(fixedClient?.serviceId ?? fixedClient?.services[0]?.id ?? null);
     setOpenTo([]);
     setMode("each");
     setDueDate(null);
@@ -110,12 +132,18 @@ export function NewTaskDialog({
         dueDate,
         priority,
         departmentId: board === "auto" ? undefined : board,
+        client: clientId
+          ? { id: clientId, serviceId: fixedClient ? serviceId : null, period: fixedClient?.period ?? null, stage: fixedClient?.stage ?? null }
+          : null,
       });
       if (!result.success) {
         toast.error(result.error);
         return;
       }
-      toast.success(result.ids.length > 1 ? `Created ${result.ids.length} tasks.` : "Task created.");
+      const clientName = fixedClient?.name ?? data.clients?.find((c) => c.id === clientId)?.name;
+      toast.success(
+        `${result.ids.length > 1 ? `Created ${result.ids.length} tasks` : "Task created"}${clientName ? ` for ${clientName}. It's on their Work board and the assignee's Tasks.` : "."}`,
+      );
       reset();
       router.refresh();
       onOpenChange(false);
@@ -159,7 +187,7 @@ export function NewTaskDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="gap-0 overflow-hidden p-0 sm:max-w-2xl">
         <div className="flex items-center justify-between px-5 pt-4">
-          <DialogTitle className="text-[13px] font-medium text-muted-foreground">New task</DialogTitle>
+          <DialogTitle className="text-[13px] font-medium text-muted-foreground">{fixedClient ? `New task · ${fixedClient.name}` : "New task"}</DialogTitle>
           <DialogDescription className="sr-only">Give the task a title, then choose who it is for.</DialogDescription>
           <Button variant="ghost" size="icon" className="size-8" aria-label="Close" onClick={() => onOpenChange(false)}>
             <X className="size-4" />
@@ -203,6 +231,25 @@ export function NewTaskDialog({
             />
             <DuePicker value={dueDate} onChange={setDueDate} today={today} />
             <PriorityPicker value={priority} onChange={setPriority} />
+            {fixedClient && fixedClient.services.length ? (
+              <PickerPopover
+                width="w-64"
+                trigger={<PropertyChip icon={<Layers />} muted={!serviceId}>{fixedClient.services.find((sv) => sv.id === serviceId)?.name ?? "No service"}</PropertyChip>}
+                selected={[serviceId ?? "none"]}
+                sections={[{ options: [{ value: "none", label: "No service" }, ...fixedClient.services.map((sv) => ({ value: sv.id, label: sv.name }))] }]}
+                onSelect={(next) => setServiceId(next === "none" ? null : next)}
+              />
+            ) : null}
+            {!fixedClient && data.clients?.length ? (
+              <PickerPopover
+                width="w-64"
+                trigger={<PropertyChip icon={<Briefcase />} muted={!clientId}>{data.clients.find((c) => c.id === clientId)?.name ?? "Client"}</PropertyChip>}
+                selected={[clientId ?? "none"]}
+                searchPlaceholder={data.clients.length > 6 ? "Search clients…" : undefined}
+                sections={[{ options: [{ value: "none", label: "No client", description: "A normal task." }, ...data.clients.map((c) => ({ value: c.id, label: c.name }))] }]}
+                onSelect={(next) => setClientId(next === "none" ? null : next)}
+              />
+            ) : null}
             {data.boards.length ? <BoardPicker value={board} onChange={setBoard} boards={data.boards} allowAuto /> : null}
           </div>
 
@@ -264,6 +311,11 @@ export function NewTaskDialog({
                   : `One task with one status. ${firstNameOf(assignees[0]).replace(/^./, (c) => c.toUpperCase())} ${assignees[0] === viewerId ? "lead" : "leads"}, the others help and get updates. Star someone to make them the lead.`}
               </p>
             </div>
+          ) : null}
+          {clientId && !fixedClient ? (
+            <p className="text-xs text-muted-foreground">
+              It also goes on the client&apos;s Work board for its month. Only people on the client&apos;s crew can take it.
+            </p>
           ) : null}
           {openTo.length > 0 ? (
             <p className="text-xs text-muted-foreground">

@@ -331,13 +331,14 @@ export async function setDeliverableDue(clientId: string, taskId: string, dueDat
 }
 
 /** An extra deliverable outside the plans (a one-off request). */
-export async function addDeliverable(clientId: string, input: { title: string; serviceId: string | null; period: string; dueDate: string | null; ownerId: string | null }): Promise<ActionResult<{ id: string }>> {
+export async function addDeliverable(clientId: string, input: { title: string; serviceId: string | null; period: string; dueDate: string | null; ownerId: string | null; stage?: DeliverableStage }): Promise<ActionResult<{ id: string }>> {
   const gated = await gateFor(clientId);
   if ("error" in gated) return { ok: false, error: gated.error };
-  const { ctx, gate } = gated;
+  const { ctx } = gated;
   const title = text(input.title, 200);
   if (!title) return { ok: false, error: "Name the deliverable." };
   if (!isPeriod(input.period)) return { ok: false, error: "Pick a month." };
+  const stage: DeliverableStage = input.stage && STAGES.has(input.stage) ? input.stage : "todo";
   let serviceId: string | null = null;
   if (input.serviceId) {
     const { data: service } = UUID.test(input.serviceId) ? await ctx.admin.from("client_services").select("id").eq("id", input.serviceId).eq("client_id", clientId).maybeSingle() : { data: null };
@@ -349,16 +350,16 @@ export async function addDeliverable(clientId: string, input: { title: string; s
     .insert({
       organization_id: ctx.orgId,
       title,
-      status: "todo",
+      status: stageToStatus(stage),
       priority: "normal",
-      labels: [gate.name.slice(0, 30)],
+      labels: [],
       owner_id: null,
       due_date: isDate(input.dueDate) ? input.dueDate : null,
       created_by: ctx.me.id,
       client_id: clientId,
       service_id: serviceId,
       period: input.period,
-      stage: "todo",
+      stage,
       position: Date.now() / 1000,
     })
     .select("id")

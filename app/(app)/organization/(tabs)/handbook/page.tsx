@@ -1,3 +1,4 @@
+import { leaderOnlyPage } from "@/lib/helpers/page-guards";
 import Link from "next/link";
 import { BookOpen, Plus } from "lucide-react";
 import { HandbookAdminList, type HandbookAdminRow } from "@/components/admin/handbook-admin-list";
@@ -19,6 +20,7 @@ import { designationOptions, pickerPeople } from "../../handbook/editor-data";
 export const metadata = { title: "Handbook documents" };
 
 export default async function HandbookAdminPage() {
+  await leaderOnlyPage();
   const [docs, people, acks, departments, settings] = await Promise.all([
     getOrgHandbookDocs(),
     getHandbookPeoplePool(),

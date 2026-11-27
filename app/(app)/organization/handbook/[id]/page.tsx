@@ -1,3 +1,4 @@
+import { leaderOnlyPage } from "@/lib/helpers/page-guards";
 import { notFound } from "next/navigation";
 import { HandbookEditor } from "@/components/admin/handbook-editor";
 import { HandbookReadProgress } from "@/components/admin/handbook-read-progress";
@@ -21,6 +22,7 @@ export default async function EditHandbookDocPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await leaderOnlyPage();
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 

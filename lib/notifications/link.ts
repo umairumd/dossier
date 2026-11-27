@@ -8,8 +8,8 @@ export function resolveNotificationUrl(
   if (entityType === "client" && entityId) return `/clients/${entityId}`;
   if (entityType === "client_activity" && entityId) return `/clients/${entityId}/activity`;
   if (entityType === "client_work" && entityId) return `/clients/${entityId}/work`;
-  if (entityType === "client_profile" && entityId) return `/clients/${entityId}/profile`;
-  if (entityType === "client_brand" && entityId) return `/clients/${entityId}/brand`;
+  if (entityType === "client_profile" && entityId) return `/clients/${entityId}/guide`;
+  if (entityType === "client_brand" && entityId) return `/clients/${entityId}/guide#brand`;
   if (entityType === "leave_request" && entityId) return `/attendance`;
   if (entityType === "report" && entityId) return `/reports?view=${entityId}`;
   if (entityType === "handbook_doc" && entityId) return `/handbook/${entityId}`;

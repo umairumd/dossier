@@ -1,3 +1,4 @@
+import type { TaskStatus } from "@/types/task";
 import type { ClientEventImportance, ClientEventKind, ClientEventType } from "./events";
 import type { Discipline, RuleAudience } from "./disciplines";
 
@@ -217,6 +218,14 @@ export const DELIVERABLE_STAGES: { key: DeliverableStage; label: string; short: 
   { key: "delivered", label: "Delivered", short: "Done" },
 ];
 
+/** The task status a stage shows as on task boards. */
+export function stageToStatus(stage: DeliverableStage): TaskStatus {
+  if (stage === "todo") return "todo";
+  // Approved is finished work for the person doing it; posting it is the account side's.
+  if (stage === "delivered" || stage === "approved") return "done";
+  return "in_progress";
+}
+
 export interface Deliverable {
   id: string;
   title: string;
@@ -229,6 +238,8 @@ export interface Deliverable {
   revisions: number;
   commentCount: number;
   fileCount: number;
+  stepsDone: number;
+  stepsTotal: number;
 }
 
 export interface BriefingStatus {

@@ -132,7 +132,25 @@ function Assets({ clientId, brand, version, onVersion }: { clientId: string; bra
         <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => { const picked = [...(e.target.files ?? [])]; e.target.value = ""; void add(picked); }} />
         <UploadProgressList uploads={uploads.list} />
         {assets.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No files yet. Upload the logo (every version: colour, white, icon), the brand guide and a few reference images, so nobody has to ask for them.</p>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(["logo", "icon", "guide", "reference"] as const).map((k) => (
+              <li key={k}>
+                <button
+                  type="button"
+                  disabled={uploads.busy}
+                  onClick={() => {
+                    setKind(k);
+                    // Let the kind settle, then open the picker.
+                    setTimeout(() => input.current?.click(), 0);
+                  }}
+                  className="flex h-24 w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong text-center text-xs text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
+                >
+                  <Upload className="size-4" aria-hidden />
+                  {BRAND_ASSET_KINDS.find((x) => x.key === k)?.label}
+                </button>
+              </li>
+            ))}
+          </ul>
         ) : (
           groups.map((group) => (
             <section key={group.key} className="flex flex-col gap-2">
@@ -273,7 +291,7 @@ function Swatch({ color }: { color: { hex: string; name: string | null; role: st
   );
 }
 
-export function BrandKitView({ clientId, brand }: { clientId: string; brand: ClientBrand }) {
+export function BrandKitView({ clientId, brand, split = false }: { clientId: string; brand: ClientBrand; /** Files and colours side by side on wide screens. */ split?: boolean }) {
   const router = useRouter();
   const [version, setVersion] = useState(brand.version);
   const [seen, setSeen] = useState(brand.version);
@@ -322,10 +340,10 @@ export function BrandKitView({ clientId, brand }: { clientId: string; brand: Cli
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => (d ? { ...d, [key]: value } : d));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={split ? "grid items-start gap-4 lg:grid-cols-2" : "flex flex-col gap-4"}>
       <Assets clientId={clientId} brand={brand} version={version} onVersion={setVersion} />
 
-      <Card>
+      <Card className={cn(split && draft && "lg:col-span-2")}>
         <CardTitleHeader
           title="Colours, type and voice"
           aside={

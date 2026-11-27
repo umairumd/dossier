@@ -73,7 +73,18 @@ function Display({ field, value }: { field: SectionField; value: unknown }) {
  * Filled: only the answers. Setting up and editing happen in one modal; every
  * save keeps the previous version.
  */
-export function IntakeSectionCard({ clientId, definition, section }: { clientId: string; definition: SectionDefinition; section: ClientSection | null }) {
+export function IntakeSectionCard({
+  clientId,
+  definition,
+  section,
+  emptyAs = "card",
+}: {
+  clientId: string;
+  definition: SectionDefinition;
+  section: ClientSection | null;
+  /** How an empty section shows: a full card, or a small "+ Title" button for a row of them. */
+  emptyAs?: "card" | "chip";
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Values>(() => toValues(definition, section?.content));
@@ -108,7 +119,19 @@ export function IntakeSectionCard({ clientId, definition, section }: { clientId:
 
   return (
     <>
-      {empty ? (
+      {empty && emptyAs === "chip" ? (
+        <button
+          type="button"
+          id={definition.key}
+          onClick={start}
+          title={definition.empty.text}
+          className="inline-flex h-8 scroll-mt-24 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-muted-foreground ring-1 ring-inset ring-line-strong transition-colors outline-none hover:bg-fill-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <Plus className="size-3.5" />
+          {definition.title}
+          {lock}
+        </button>
+      ) : empty ? (
         <button
           type="button"
           id={definition.key}
@@ -139,10 +162,23 @@ export function IntakeSectionCard({ clientId, definition, section }: { clientId:
               </span>
             }
             aside={
-              <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={start}>
-                <Pencil data-icon="inline-start" />
-                Edit
-              </Button>
+              <span className="flex items-center gap-1.5">
+                {missing > 0 ? (
+                  <button type="button" onClick={start} className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] text-warn ring-1 ring-inset ring-warn/25 hover:bg-warn/15">
+                    {missing} to fill
+                  </button>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={start}
+                  title={section?.updatedAt ? `Last edited by ${section.updatedByName ?? "someone"}, ${formatDaysAgoShort(section.updatedAt.slice(0, 10))?.toLowerCase()}` : undefined}
+                >
+                  <Pencil data-icon="inline-start" />
+                  Edit
+                </Button>
+              </span>
             }
           />
           <CardContent className="flex flex-1 flex-col gap-4">
@@ -154,18 +190,6 @@ export function IntakeSectionCard({ clientId, definition, section }: { clientId:
                 </div>
               ))}
             </dl>
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3 text-xs text-muted-foreground">
-              <span>
-                {section?.updatedAt ? `${section.updatedByName ?? "Someone"}, ${formatDaysAgoShort(section.updatedAt.slice(0, 10))?.toLowerCase()}` : ""}
-              </span>
-              {missing > 0 ? (
-                <button type="button" onClick={start} className="font-medium text-foreground/80 hover:text-foreground">
-                  {missing === 1 ? "1 more to fill" : `${missing} more to fill`}
-                </button>
-              ) : (
-                <span>Complete</span>
-              )}
-            </div>
           </CardContent>
         </Card>
       )}

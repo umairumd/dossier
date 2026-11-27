@@ -4,7 +4,9 @@ import type { TaskStatus } from "@/types/task";
 import { whoHearsAboutClients } from "./access";
 import { recordClientEvent } from "./events";
 import { DISCIPLINE_LABEL } from "./disciplines";
-import type { DeliverableStage, PlanCadence } from "./model";
+import { stageToStatus, type DeliverableStage, type PlanCadence } from "./model";
+
+export { stageToStatus };
 
 // Deliverables are tasks attached to a client (tasks.client_id). This file
 // makes them from the client's deliverable plans, month by month, and keeps
@@ -12,16 +14,10 @@ import type { DeliverableStage, PlanCadence } from "./model";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-/** The task status a stage shows as on task boards. */
-export function stageToStatus(stage: DeliverableStage): TaskStatus {
-  if (stage === "todo") return "todo";
-  if (stage === "delivered") return "done";
-  return "in_progress";
-}
 
 /** The stage after someone moved the task on a task board. */
 export function statusToStage(status: TaskStatus, current: DeliverableStage | null): DeliverableStage {
-  if (status === "done") return "delivered";
+  if (status === "done") return current === "approved" ? "approved" : "delivered";
   if (status === "todo") return "todo";
   if (status === "in_progress") return !current || current === "todo" || current === "delivered" ? "in_progress" : current;
   return current ?? "in_progress";

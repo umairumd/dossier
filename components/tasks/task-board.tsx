@@ -8,6 +8,7 @@ import { DueLabel, PersonChip, PriorityMark, StepsBar } from "@/components/tasks
 import { prefetchTask } from "@/components/tasks/task-cache";
 import { SegmentedFilter } from "@/components/shared/segmented-filter";
 import { moveTask } from "@/lib/actions/tasks";
+import { DELIVERABLE_STAGES } from "@/lib/clients/model";
 import { cn } from "@/lib/utils";
 import { TASK_STATUSES, TASK_STATUS_LABELS, type TaskStatus, type TaskSummary } from "@/types/task";
 
@@ -50,6 +51,16 @@ export function TaskCard({
       <span className={cn("text-sm leading-snug font-medium", task.status === "done" && "line-through")}>
         {task.title}
       </span>
+      {task.clientName ? (
+        <span className="-mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="truncate">{task.clientName}</span>
+          {task.stage && !["todo", "in_progress", "delivered"].includes(task.stage) ? (
+            <span className="shrink-0 rounded-full bg-fill-active px-1.5 text-[11px] text-foreground">
+              {DELIVERABLE_STAGES.find((s) => s.key === task.stage)?.short}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
       <StepsBar done={task.stepsDone} total={task.stepsTotal} />
       {task.status === "blocked" && task.blockedReason ? (
         <span className="text-xs text-danger">{task.blockedReason}</span>

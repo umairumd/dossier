@@ -1,5 +1,6 @@
 "use client";
 
+import { DELIVERABLE_STAGES } from "@/lib/clients/model";
 import { firstName } from "@/lib/helpers/text";
 import { Fragment, useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -50,6 +51,12 @@ function GroupLabel({ title, count }: { title: string; count: number }) {
   );
 }
 
+/** A client task's finer stage, when it says more than the status does. */
+function stageNote(task: TaskSummary): string | null {
+  if (!task.stage || task.stage === "todo" || task.stage === "in_progress" || task.stage === "delivered") return null;
+  return DELIVERABLE_STAGES.find((s) => s.key === task.stage)?.label ?? null;
+}
+
 function TaskRow({
   task,
   today,
@@ -70,6 +77,7 @@ function TaskRow({
   const mine = task.owner?.id === viewerId;
   const subtitle = [
     task.createdBy && task.createdBy.id !== viewerId ? `From ${firstName(task.createdBy.name)}` : null,
+    task.clientName ? [task.clientName, stageNote(task)].filter(Boolean).join(" · ") : null,
     task.departmentName,
     task.stepsTotal ? `${task.stepsDone}/${task.stepsTotal} subtasks` : null,
     task.commentCount ? `${task.commentCount} ${task.commentCount === 1 ? "comment" : "comments"}` : null,

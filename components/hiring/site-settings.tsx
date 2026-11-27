@@ -149,8 +149,8 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
       />
 
       {/* The parts of the site as tabs, with saving on the right; it stays in view while you scroll. */}
-      <div className="sticky top-0 z-20 -mx-1 flex items-end gap-3 border-b border-line bg-background/95 px-1 pt-1 backdrop-blur">
-        <nav role="tablist" aria-label="Part of the site" className="-mb-px flex min-w-0 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+      <div className="sticky top-0 z-20 -mx-1 flex items-center gap-3 bg-background/95 px-1 py-1.5 backdrop-blur">
+        <nav role="tablist" aria-label="Part of the site" className="tab-group min-w-0">
           {TABS.map((item) => (
             <button
               key={item.key}
@@ -158,13 +158,13 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
               role="tab"
               aria-selected={tab === item.key}
               onClick={() => setTab(item.key)}
-              className="tab-underline"
+              className="tab-item"
             >
               {item.label}
             </button>
           ))}
         </nav>
-        <div className="ml-auto flex shrink-0 items-center gap-2 pb-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {dirty ? (
             <>
               <Button variant="ghost" size="sm" onClick={() => setSite(saved)} disabled={pending}>

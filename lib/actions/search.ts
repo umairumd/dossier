@@ -70,11 +70,11 @@ async function searchClients(supabase: Supabase, pattern: string): Promise<Searc
     supabase.from("client_rules").select("id, client_id, body, client:clients!client_rules_client_id_fkey(name)").ilike("body", pattern).is("archived_at", null).limit(4),
   ]);
   const hits: SearchHit[] = (byName.data ?? []).map((row) => ({ id: row.id, title: row.name, detail: clientStatus[row.status] ?? row.status, href: `/clients/${row.id}` }));
-  for (const c of contacts.data ?? []) hits.push({ id: `contact-${c.id}`, title: c.name as string, detail: [c.role, `Contact at ${nameOf(c.client as ClientName)}`].filter(Boolean).join(" · "), href: `/clients/${c.client_id}/profile` });
-  for (const c of channels.data ?? []) hits.push({ id: `channel-${c.id}`, title: `@${String(c.handle).replace(/^@/, "")}`, detail: `${String(c.platform).replace("_", " ")} · ${nameOf(c.client as ClientName)}`, href: `/clients/${c.client_id}/profile` });
+  for (const c of contacts.data ?? []) hits.push({ id: `contact-${c.id}`, title: c.name as string, detail: [c.role, `Contact at ${nameOf(c.client as ClientName)}`].filter(Boolean).join(" · "), href: `/clients/${c.client_id}/guide#people` });
+  for (const c of channels.data ?? []) hits.push({ id: `channel-${c.id}`, title: `@${String(c.handle).replace(/^@/, "")}`, detail: `${String(c.platform).replace("_", " ")} · ${nameOf(c.client as ClientName)}`, href: `/clients/${c.client_id}/guide#people` });
   for (const r of rules.data ?? []) {
     const body = String(r.body);
-    hits.push({ id: `rule-${r.id}`, title: body.length > 70 ? `${body.slice(0, 67)}…` : body, detail: `Rule · ${nameOf(r.client as ClientName)}`, href: `/clients/${r.client_id}/profile` });
+    hits.push({ id: `rule-${r.id}`, title: body.length > 70 ? `${body.slice(0, 67)}…` : body, detail: `Rule · ${nameOf(r.client as ClientName)}`, href: `/clients/${r.client_id}/guide#rules` });
   }
   return hits.slice(0, LIMIT * 2);
 }

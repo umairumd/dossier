@@ -2,6 +2,7 @@
 
 import { firstName } from "@/lib/helpers/text";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNowStrict } from "date-fns";
 import { Check, CircleDot, Link2, MoreHorizontal, Plus, Tag, Trash2, UserPlus, X } from "lucide-react";
@@ -47,6 +48,8 @@ import {
   updateTaskStep,
 } from "@/lib/actions/tasks";
 import { STATUS_TONE_CLASS } from "@/lib/tasks/format";
+import { setDeliverableStage } from "@/lib/actions/clients/work";
+import { DELIVERABLE_STAGES, stageToStatus, type DeliverableStage } from "@/lib/clients/model";
 import { cn } from "@/lib/utils";
 import {
   TASK_STATUSES,
@@ -209,6 +212,36 @@ function StatusPicker({ value, onChange, disabled }: { value: TaskStatus; onChan
         },
       ]}
       onSelect={(next) => onChange(next as TaskStatus)}
+    />
+  );
+}
+
+const STAGE_TONE: Record<DeliverableStage, string> = {
+  todo: "bg-fill-active text-foreground",
+  in_progress: "bg-info/12 text-info",
+  internal_review: "bg-leave/12 text-leave",
+  client_review: "bg-warn/12 text-warn",
+  changes: "bg-danger/12 text-danger",
+  approved: "bg-ok/12 text-ok",
+  delivered: "bg-ok/20 text-ok",
+};
+
+/** A client task moves through the client's stages; its status follows. */
+function StagePicker({ value, onChange, disabled }: { value: DeliverableStage; onChange: (s: DeliverableStage) => void; disabled?: boolean }) {
+  const label = DELIVERABLE_STAGES.find((s) => s.key === value)?.label ?? value;
+  const chip = (
+    <PropertyChip icon={<CircleDot />} disabled={disabled} className={cn("ring-0", STAGE_TONE[value])}>
+      {label}
+    </PropertyChip>
+  );
+  if (disabled) return chip;
+  return (
+    <PickerPopover
+      width="w-52"
+      trigger={chip}
+      selected={[value]}
+      sections={[{ options: DELIVERABLE_STAGES.map((s) => ({ value: s.key, label: s.label, icon: <span className={cn("size-2 rounded-full", STAGE_TONE[s.key].split(" ")[0])} /> })) }]}
+      onSelect={(next) => onChange(next as DeliverableStage)}
     />
   );
 }
@@ -438,8 +471,13 @@ export function TaskWindow({
         <div className="flex flex-col lg:min-h-0 lg:overflow-y-auto">
           <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-popover/95 px-5 py-3 backdrop-blur md:px-7">
             <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-              {(task ?? preview)?.departmentName ??
-                ((task ?? preview)?.clientName ? `Client work · ${(task ?? preview)?.clientName}` : "Personal task")}
+              {(task ?? preview)?.clientId && (task ?? preview)?.clientName ? (
+                <Link href={`/clients/${(task ?? preview)?.clientId}/work`} className="hover:text-foreground hover:underline underline-offset-4" onClick={() => onClose()}>
+                  Client work · {(task ?? preview)?.clientName}
+                </Link>
+              ) : (
+                ((task ?? preview)?.departmentName ?? "Personal task")
+              )}
               {task?.groupId ? " · one of a group" : ""}
             </p>
             {task && can.claim ? (
@@ -553,11 +591,27 @@ export function TaskWindow({
 
                   {task ? (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <StatusPicker
-                        value={task.status}
-                        disabled={!can.work}
-                        onChange={(status) => run(() => setTaskStatus(taskId, status), (current) => ({ ...current, status }))}
-                      />
+                      {task.clientId && task.stage ? (
+                        <StagePicker
+                          value={task.stage}
+                          disabled={!can.work}
+                          onChange={(stage) =>
+                            run(
+                              async () => {
+                                const result = await setDeliverableStage(task.clientId as string, taskId, stage);
+                                return result.ok ? { success: true } : { success: false, error: result.error };
+                              },
+                              (current) => ({ ...current, stage, status: stageToStatus(stage) }),
+                            )
+                          }
+                        />
+                      ) : (
+                        <StatusPicker
+                          value={task.status}
+                          disabled={!can.work}
+                          onChange={(status) => run(() => setTaskStatus(taskId, status), (current) => ({ ...current, status }))}
+                        />
+                      )}
                       {task.owner ? (
                         <AssigneePicker
                           people={people}

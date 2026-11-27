@@ -1,3 +1,4 @@
+import { leaderOnlyPage } from "@/lib/helpers/page-guards";
 import {
   getAllDepartments,
   getManagerCandidates,
@@ -11,6 +12,7 @@ import { TabPage } from "@/components/shared/tab-page";
 export const metadata = { title: "Organization · Departments" };
 
 export default async function DepartmentsPage() {
+  await leaderOnlyPage();
   const [departments, managerCandidates, completion, day] = await Promise.all([
     getAllDepartments(),
     getManagerCandidates(),

@@ -54,7 +54,7 @@ export function SharedSetsEditor({ sets, usage }: { sets: SharedSet[]; usage: Re
   const shown = sets.filter((item) => item.key !== "part_time" || (usage.part_time ?? 0) > 0 || item.key === active);
   return (
     <div className="flex flex-col gap-5">
-      <div role="tablist" className="flex flex-wrap gap-1 border-b border-edge">
+      <div role="tablist" className="tab-group">
         {shown.map((item) => (
           <button
             key={item.key}
@@ -62,7 +62,7 @@ export function SharedSetsEditor({ sets, usage }: { sets: SharedSet[]; usage: Re
             role="tab"
             aria-selected={item.key === active}
             onClick={() => setActive(item.key)}
-            className="tab-underline"
+            className="tab-item"
           >
             {item.title} <span className="text-muted-foreground tabular-nums">{item.questions.length}</span>
           </button>

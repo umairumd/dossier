@@ -435,7 +435,7 @@ export function ApplicantsTable({
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Stage" className="-mb-1 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-edge [scrollbar-width:none]">
+      <div role="tablist" aria-label="Stage" className="tab-group w-full sm:w-fit">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -443,7 +443,7 @@ export function ApplicantsTable({
             role="tab"
             aria-selected={stage === tab.key}
             onClick={() => setStageFilter(tab.key)}
-            className={cn("tab-underline", tab.key === "archived" && "ml-auto")}
+            className={cn("tab-item", tab.key === "archived" && "sm:ml-3")}
           >
             {tab.label}
             <span className={cn("tabular-nums", tab.count === 0 && "opacity-50")}>{tab.count}</span>

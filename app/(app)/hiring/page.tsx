@@ -46,7 +46,7 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
           </div>
         }
       />
-      <nav aria-label="Hiring views" className="flex gap-1 border-b border-edge">
+      <nav aria-label="Hiring views" className="tab-group">
         <Tab href="/hiring" active={!showAll}>
           Roles
         </Tab>
@@ -63,7 +63,7 @@ export default async function HiringPage({ searchParams }: { searchParams: Promi
 
 function Tab({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} aria-current={active ? "page" : undefined} className="tab-underline">
+    <Link href={href} aria-current={active ? "page" : undefined} className="tab-item">
       {children}
     </Link>
   );

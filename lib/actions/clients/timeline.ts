@@ -147,7 +147,7 @@ export async function saveNoteAsRule(clientId: string, noteId: string, input: { 
   const recipients = await crewIds(ctx, clientId, discipline, [ctx.me.id]);
   await notifyPeople(ctx, { recipientIds: recipients, type: "client_rule", entityType: "client_profile", clientId, title: `New rule on ${gate.name}`, body });
   revalidateClient(clientId);
-  revalidatePath(`/clients/${clientId}/profile`);
+  revalidatePath(`/clients/${clientId}/guide`);
   return { ok: true, id: rule.id };
 }
 

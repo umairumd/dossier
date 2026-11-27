@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Plus, Receipt, X } from "lucide-react";
+import { KeyRound, Plus, Receipt, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import { MemberAvatar } from "@/components/shared/member-avatar";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,8 @@ import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { saveClientCrew } from "@/lib/actions/clients/clients";
-import type { ClientManager, ClientRow, CrewMember, CrewRole } from "@/lib/clients/types";
+import type { ClientManager, ClientRow, CrewMember } from "@/lib/clients/types";
 import { DISCIPLINES, DISCIPLINE_LABEL, type Discipline } from "@/lib/clients/disciplines";
 
 /** A first guess from the job title; changed in the dialog. */
@@ -87,19 +86,68 @@ export function CrewDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{client.name} · Crew</DialogTitle>
-          <DialogDescription>Who works on this client and what each person may open. Being on the crew is enough to see the client.</DialogDescription>
+          <DialogTitle>Crew</DialogTitle>
+          <DialogDescription>Who works on {client.name}. Being on the crew is enough to see the client.</DialogDescription>
         </DialogHeader>
-        <DialogBody className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto">
+        <DialogBody className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto">
+          {crew.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-line-strong px-4 py-6 text-center text-sm text-muted-foreground">
+              Nobody on this crew yet.{canManage ? " Add the people who work on this client." : ""}
+            </p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-edge">
+              {crew.map((m) => {
+                const lead = m.crewRole === "lead";
+                return (
+                  <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+                    <MemberAvatar userId={m.id} name={m.full_name} avatar={m.avatar} size="sm" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex items-center gap-1.5 truncate text-sm font-medium">
+                        {m.full_name}
+                        {lead ? <span className="rounded-full bg-warn/12 px-1.5 text-[11px] font-normal text-warn">Lead</span> : null}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">{m.designation ?? (m.leader ? "Owner or admin" : "")}</span>
+                    </span>
+                    <span className="flex items-center gap-1 max-sm:w-full max-sm:pl-10">
+                      <Select value={m.discipline ?? "none"} disabled={!canManage} onValueChange={(v) => patch(m.id, { discipline: v === "none" ? null : (v as Discipline) })}>
+                        <SelectTrigger size="sm" className="w-32 border-transparent bg-transparent shadow-none hover:bg-fill-hover dark:bg-transparent" aria-label={`What ${m.full_name} does on this client`}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No discipline</SelectItem>
+                          {DISCIPLINES.map((d) => <SelectItem key={d} value={d}>{DISCIPLINE_LABEL[d]}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <IconToggle label={lead ? "Lead (click to make a member)" : "Make lead"} pressed={lead} disabled={!canManage} onChange={(v) => patch(m.id, { crewRole: v ? "lead" : "member" })}>
+                        <Star className={cn(lead && "fill-current text-warn")} />
+                      </IconToggle>
+                      {m.leader ? (
+                        <span className="px-1.5 text-xs text-muted-foreground" title="Owners and admins see the Vault and invoices of every client">Full access</span>
+                      ) : (
+                        <>
+                          <IconToggle label={m.vault ? "Can open the Vault" : "No Vault"} pressed={m.vault} disabled={!canManage} onChange={(v) => patch(m.id, { vault: v })}>
+                            <KeyRound />
+                          </IconToggle>
+                          <IconToggle label={m.invoices ? "Can see invoices" : "No invoices"} pressed={m.invoices} disabled={!canManage} onChange={(v) => patch(m.id, { invoices: v })}>
+                            <Receipt />
+                          </IconToggle>
+                        </>
+                      )}
+                      {canManage ? <RemoveButton name={m.full_name} onClick={() => setCrew((list) => list.filter((x) => x.id !== m.id))} /> : null}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
           {canManage ? (
             <Popover open={adding} onOpenChange={setAdding}>
               <PopoverTrigger asChild>
-                <Button type="button" variant="outline" className="self-start" disabled={available.length === 0}>
-                  <Plus data-icon="inline-start" />
+                <button type="button" disabled={available.length === 0} className="flex h-10 items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-sm text-muted-foreground hover:bg-fill-hover hover:text-foreground disabled:opacity-50">
+                  <Plus className="size-4" />
                   Add someone
-                </Button>
+                </button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-72 p-0">
                 <Command>
@@ -121,53 +169,17 @@ export function CrewDialog({
             </Popover>
           ) : null}
 
-          {crew.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line-strong px-4 py-6 text-center text-sm text-muted-foreground">
-              Nobody on this crew yet.{canManage ? " Add the people who work on this client." : ""}
-            </p>
-          ) : (
-            <ul className="flex flex-col divide-y divide-edge rounded-lg ring-1 ring-inset ring-edge">
-              {crew.map((m) => (
-                <li key={m.id} className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:gap-4">
-                  <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <MemberAvatar userId={m.id} name={m.full_name} avatar={m.avatar} size="sm" />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium">{m.full_name}</span>
-                      <span className="truncate text-xs text-muted-foreground">{m.leader ? "Owner or admin · has everything" : (m.designation ?? "")}</span>
-                    </span>
-                    {canManage ? <RemoveButton name={m.full_name} className="sm:hidden" onClick={() => setCrew((list) => list.filter((x) => x.id !== m.id))} /> : null}
-                  </span>
-                  <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Select value={m.crewRole} disabled={!canManage} onValueChange={(v) => patch(m.id, { crewRole: v as CrewRole })}>
-                      <SelectTrigger size="sm" className="w-28" aria-label={`${m.full_name}'s role`}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="lead">Lead</SelectItem>
-                        <SelectItem value="member">Member</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Select value={m.discipline ?? "none"} disabled={!canManage} onValueChange={(v) => patch(m.id, { discipline: v === "none" ? null : (v as Discipline) })}>
-                      <SelectTrigger size="sm" className="w-32" aria-label={`What ${m.full_name} does on this client`}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No discipline</SelectItem>
-                        {DISCIPLINES.map((d) => <SelectItem key={d} value={d}>{DISCIPLINE_LABEL[d]}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                    <Permission label="Vault" icon={<KeyRound className="size-3.5" />} checked={m.vault} locked={m.leader || !canManage} onChange={(v) => patch(m.id, { vault: v })} />
-                    <Permission label="Invoices" icon={<Receipt className="size-3.5" />} checked={m.invoices} locked={m.leader || !canManage} onChange={(v) => patch(m.id, { invoices: v })} />
-                    {canManage ? <RemoveButton name={m.full_name} className="max-sm:hidden" onClick={() => setCrew((list) => list.filter((x) => x.id !== m.id))} /> : null}
-                  </span>
-                </li>
-              ))}
+          <details className="group text-xs text-muted-foreground">
+            <summary className="cursor-pointer list-none select-none hover:text-foreground">
+              <span className="underline decoration-dotted underline-offset-4">What the icons mean</span>
+            </summary>
+            <ul className="mt-2 flex flex-col gap-1.5">
+              <li className="flex gap-2"><Star className="mt-0.5 size-3.5 shrink-0" />Lead: the client&apos;s main people, shown first.</li>
+              <li className="flex gap-2"><KeyRound className="mt-0.5 size-3.5 shrink-0" />Vault: the client&apos;s logins, Pricing and Internal notes.</li>
+              <li className="flex gap-2"><Receipt className="mt-0.5 size-3.5 shrink-0" />Invoices: sees and creates this client&apos;s invoices.</li>
+              <li className="pl-5.5">The discipline picks their briefing, the rules they&apos;re told about and the plans they do.</li>
             </ul>
-          )}
-
-          <dl className="grid gap-x-6 gap-y-2 text-xs text-muted-foreground sm:grid-cols-2">
-            <div><dt className="inline font-medium text-foreground">Lead · </dt><dd className="inline">the client&apos;s main people, shown first. Any number.</dd></div>
-            <div><dt className="inline font-medium text-foreground">Member · </dt><dd className="inline">sees the client: overview, work, brand, profile, files, feedback, proposals and activity.</dd></div>
-            <div><dt className="inline font-medium text-foreground">Discipline · </dt><dd className="inline">what they do here. Picks their briefing, the rules they&apos;re told about and the plans they do.</dd></div>
-            <div><dt className="inline font-medium text-foreground">Vault · </dt><dd className="inline">the client&apos;s logins (with two-step sign-in), Pricing and Internal notes.</dd></div>
-            <div><dt className="inline font-medium text-foreground">Invoices · </dt><dd className="inline">sees and creates this client&apos;s invoices and its money.</dd></div>
-          </dl>
+          </details>
         </DialogBody>
         <DialogFooter>
           {canManage ? (
@@ -192,11 +204,22 @@ function RemoveButton({ name, className, onClick }: { name: string; className?: 
   );
 }
 
-function Permission({ label, icon, checked, locked, onChange }: { label: string; icon: React.ReactNode; checked: boolean; locked: boolean; onChange: (value: boolean) => void }) {
+/** A small on/off icon button with a tooltip-style title. */
+function IconToggle({ label, pressed, disabled, onChange, children }: { label: string; pressed: boolean; disabled?: boolean; onChange: (value: boolean) => void; children: React.ReactNode }) {
   return (
-    <label className={cn("flex items-center gap-1.5 text-xs", checked ? "text-foreground" : "text-muted-foreground", locked && "cursor-default")}>
-      <Switch checked={checked} disabled={locked} onCheckedChange={(v) => onChange(v === true)} aria-label={label} />
-      <span className="flex items-center gap-1">{icon}{label}</span>
-    </label>
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={() => onChange(!pressed)}
+      className={cn(
+        "grid size-8 place-items-center rounded-md transition-colors [&_svg]:size-4 disabled:cursor-default",
+        pressed ? "bg-fill-active text-foreground ring-1 ring-inset ring-line-strong" : "text-muted-foreground/60 hover:bg-fill-hover hover:text-foreground",
+      )}
+    >
+      {children}
+    </button>
   );
 }

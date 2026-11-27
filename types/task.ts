@@ -46,6 +46,8 @@ export interface TaskSummary {
   /** Set when the task is a client deliverable. */
   clientId: string | null;
   clientName: string | null;
+  /** A client task's stage on the client's Work board (finer than status). */
+  stage: import("@/lib/clients/model").DeliverableStage | null;
   dueDate: string | null;
   blockedReason: string | null;
   position: number;

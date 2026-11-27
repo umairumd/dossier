@@ -1,3 +1,4 @@
+import { leaderOnlyPage } from "@/lib/helpers/page-guards";
 import { firstName } from "@/lib/helpers/text";
 import { notFound } from "next/navigation";
 import {
@@ -40,6 +41,7 @@ export default async function DepartmentDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await leaderOnlyPage();
   const { id } = await params;
 
   const [detail, allManagers, employees, settings, templates, boardTasks] = await Promise.all([

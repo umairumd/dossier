@@ -16,18 +16,15 @@ export default async function ClientLayout({ params, children }: { params: Promi
   const candidates = canManage ? await getManagerCandidates() : [];
 
   const base = `/clients/${id}`;
-  // Knowledge and work first (what the crew opens every day), then money and records.
+  // Grouped by job: the client today, the work, what to know, what happened, money, records.
   const tabs: PageTab[] = [
     { key: "overview", label: "Overview", href: base },
     { key: "work", label: "Work", href: `${base}/work` },
-    { key: "brand", label: "Brand", href: `${base}/brand` },
-    { key: "profile", label: "Profile", href: `${base}/profile` },
+    { key: "guide", label: "Guide", href: `${base}/guide` },
     { key: "activity", label: "Activity", href: `${base}/activity` },
-    { key: "files", label: "Files", href: `${base}/files` },
-    { key: "feedback", label: "Feedback", href: `${base}/feedback` },
   ];
-  if (canBill(ctx, id)) tabs.push({ key: "invoices", label: "Invoices", href: `${base}/invoices` });
-  if (ctx.documents) tabs.push({ key: "documents", label: "Proposals", href: `${base}/documents` });
+  if (canBill(ctx, id) || ctx.documents) tabs.push({ key: "money", label: "Money", href: `${base}/money` });
+  tabs.push({ key: "files", label: "Files", href: `${base}/files` });
   if (client.sensitive) tabs.push({ key: "vault", label: "Vault", href: `${base}/vault` });
 
   return (

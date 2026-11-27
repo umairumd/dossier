@@ -33,6 +33,20 @@ export async function whoHearsAboutClients(admin: AdminClient, ids: string[]): P
   return (data ?? []).map((row) => row.id as string);
 }
 
+/**
+ * Which of these people can see one client, so a client task can be given
+ * to them: anyone on its crew, plus owners, admins and "all clients" people.
+ */
+export async function peopleWhoSeeClient(admin: AdminClient, orgId: string, clientId: string, ids: string[]): Promise<Set<string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Set();
+  const [{ data: seats }, { data: wide }] = await Promise.all([
+    admin.from("client_managers").select("profile_id").eq("client_id", clientId).in("profile_id", unique),
+    admin.from("profiles").select("id").in("id", unique).eq("organization_id", orgId).eq("is_active", true).or("role.in.(owner,admin),client_access.eq.all"),
+  ]);
+  return new Set([...(seats ?? []).map((r) => r.profile_id as string), ...(wide ?? []).map((r) => r.id as string)]);
+}
+
 /** A person's seat on one client's crew. */
 export interface CrewSeat {
   role: "lead" | "member";

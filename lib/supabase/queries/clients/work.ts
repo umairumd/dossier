@@ -106,13 +106,21 @@ export async function getClientDeliverables(clientId: string, period: string): P
     .limit(500);
   const rows = (data ?? []) as TaskRow[];
   const ids = rows.map((r) => r.id);
-  const [people, { data: comments }, files] = await Promise.all([
+  const [people, { data: comments }, files, { data: steps }] = await Promise.all([
     loadPeople(ctx.admin, rows.map((r) => r.owner_id)),
     ids.length ? ctx.admin.from("task_updates").select("task_id").eq("kind", "comment").in("task_id", ids) : Promise.resolve({ data: [] as { task_id: string }[] }),
     listFilesFor(ctx.admin, "task", ids),
+    ids.length ? ctx.admin.from("task_steps").select("task_id, done").in("task_id", ids) : Promise.resolve({ data: [] as { task_id: string; done: boolean }[] }),
   ]);
   const commentCount = new Map<string, number>();
   for (const c of comments ?? []) commentCount.set(c.task_id as string, (commentCount.get(c.task_id as string) ?? 0) + 1);
+  const stepCount = new Map<string, { done: number; total: number }>();
+  for (const st of steps ?? []) {
+    const line = stepCount.get(st.task_id as string) ?? { done: 0, total: 0 };
+    line.total += 1;
+    if (st.done) line.done += 1;
+    stepCount.set(st.task_id as string, line);
+  }
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
@@ -125,6 +133,8 @@ export async function getClientDeliverables(clientId: string, period: string): P
     revisions: r.revisions ?? 0,
     commentCount: commentCount.get(r.id) ?? 0,
     fileCount: (files.get(r.id) ?? []).length,
+    stepsDone: stepCount.get(r.id)?.done ?? 0,
+    stepsTotal: stepCount.get(r.id)?.total ?? 0,
   }));
 }
 

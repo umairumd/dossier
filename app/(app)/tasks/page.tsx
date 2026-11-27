@@ -2,6 +2,7 @@ import { TasksView, type TasksViewMode } from "@/components/tasks/tasks-view";
 import { todayInTimezone } from "@/lib/helpers/dates";
 import { loadAudiencePool } from "@/lib/notices/server";
 import { getTaskRights } from "@/lib/tasks/rights";
+import { listClients } from "@/lib/supabase/queries/clients/clients";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -120,6 +121,10 @@ export default async function TasksPage({
         canOpenToGroups: rights.all || rights.managedDepartmentIds.size > 0,
         isTeamLead: rights.all || rights.assignableIds.size > 1,
         boards,
+        // Clients this person can see (none before release for everyone but owners).
+        clients: (await listClients())
+          .filter((c) => c.status === "active" || c.status === "prospect")
+          .map((c) => ({ id: c.id, name: c.name })),
       }}
     />
   );

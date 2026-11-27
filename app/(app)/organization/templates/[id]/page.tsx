@@ -1,3 +1,4 @@
+import { leaderOnlyPage } from "@/lib/helpers/page-guards";
 import { notFound } from "next/navigation";
 import { getTemplateWithFields } from "@/lib/supabase/queries/templates";
 import { TemplateEditor } from "@/components/admin/template-editor";
@@ -10,6 +11,7 @@ export default async function EditTemplatePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await leaderOnlyPage();
   const { id } = await params;
   const template = await getTemplateWithFields(id);
 
