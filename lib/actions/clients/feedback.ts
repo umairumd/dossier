@@ -1,10 +1,10 @@
 "use server";
 
+import { logClientActivity } from "@/lib/clients/client-activity";
 import { revalidatePath } from "next/cache";
 import { clientContext, gateClient } from "@/lib/clients/access";
 import type { FeedbackQuestion, HealthStatus } from "@/lib/clients/types";
 import { DEFAULT_FEEDBACK_QUESTIONS } from "@/lib/supabase/queries/clients/clients";
-import { logActivity } from "@/lib/helpers/activity-log";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -79,7 +79,7 @@ export async function addFeedback(clientId: string, input: { entryDate: string; 
     .from("clients")
     .update({ health_score: health?.score ?? null, health_status: health?.status ?? null, health_updated_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq("id", clientId);
-  void logActivity({ orgId: ctx.orgId, eventType: "client_feedback_added", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: clientId, entityName: gate.name, metadata: { health: health?.status ?? null } });
+  await logClientActivity({ orgId: ctx.orgId, eventType: "client_feedback_added", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: clientId, entityName: gate.name, metadata: { health: health?.status ?? null } });
   revalidatePath(`/clients/${clientId}`, "layout");
   revalidatePath("/clients");
   return { ok: true };

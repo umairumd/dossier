@@ -299,7 +299,7 @@ header → Crew, `saveClientCrew`) or a person-level grant:
 
 | Per client (crew seat) | Opens |
 |---|---|
-| on the crew (Lead or Member) | the client: overview, intake (not Pricing/Internal), files, feedback, proposals, activity |
+| on the crew (Lead or Member) | the client: overview and briefing, work (services, plans, deliverables; no prices), brand kit, profile (rules, contacts, channels, sections except Pricing/Internal), activity, files, feedback, proposals |
 | `vault` switch | the client's logins, Pricing and Internal notes; the Vault page in the sidebar |
 | `invoices` switch | the client's invoices and money; Invoices in the sidebar |
 
@@ -314,6 +314,28 @@ anything: proposals follow the client. RLS: `can_see_client(uuid)` (crew
 counts), `can_bill_client(uuid)`, and the `client_vault` policy (vault
 switch); the server re-checks through `clientContext()` / `gateClient()`
 (`canBill`, `canOpenVault`) before using the service role.
+
+Each crew seat also has a **discipline** (Design, Social, Development, Ads,
+Content, Account/PM). It grants nothing: it picks the person's briefing,
+the rules they are notified about and who plans default to.
+
+The client's own knowledge and work (`client_events`, `client_notes`,
+`client_rules`, `client_contacts`, `client_channels`, `client_brand`,
+`client_services`, `client_deliverable_plans`) is read and written by
+anyone who can see the client: shared knowledge is the point. Exceptions:
+
+- **Prices** live in `client_service_prices`, readable only through
+  `can_bill_client` and shown only to people who bill the client.
+- **Money events** (invoice sent/paid/void) are left out of the timeline
+  for people without invoices on the client.
+- **Vault events** (`sensitive`) only for people who may open the vault
+  (`can_open_client_vault`), which now also guards the Pricing and Internal
+  sections in RLS.
+- Removing a service: leaders and "all clients" people only.
+- Editing or deleting an update: its author, or an owner/admin.
+- Deliverables are tasks with `client_id`: `can_read_task` lets everyone
+  who sees the client read them; they work on them (stage, comments) and
+  the crew's leads, leaders and "all clients" people edit them.
 
 ## Future Role Expansion
 

@@ -4,6 +4,8 @@ import { runSafetyCopy } from "@/lib/storage/backup";
 import { cleanUpStorage } from "@/lib/storage/files";
 import { sendTaskReminders } from "@/lib/tasks/reminders";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { generateAllDeliverables } from "@/lib/clients/deliverables";
+import { todayInTimezone } from "@/lib/helpers/dates";
 
 // The safety copy reads every table; give the nightly run room to finish.
 export const maxDuration = 60;
@@ -27,6 +29,19 @@ async function handle(request: Request): Promise<NextResponse> {
   for (const org of orgs ?? []) {
     results.push(await sendTaskReminders(org.id));
   }
+  // This month's client deliverables, from each client's plans (in the
+  // organisation's own time zone; slots that exist are left alone).
+  const deliverables: Record<string, number> = {};
+  const { data: zones } = await createAdminClient().from("organization_settings").select("organization_id, timezone");
+  const zoneOf = new Map((zones ?? []).map((z) => [z.organization_id as string, (z.timezone as string | null) ?? "UTC"]));
+  for (const org of orgs ?? []) {
+    try {
+      const period = todayInTimezone(zoneOf.get(org.id as string) ?? "UTC").slice(0, 7);
+      deliverables[org.id as string] = await generateAllDeliverables(createAdminClient(), org.id as string, period);
+    } catch (error) {
+      console.error("[cron/tasks] Deliverables failed for", org.id, error);
+    }
+  }
   // The same nightly run tidies file storage: uploads nobody attached and
   // deletes that could not reach the bucket. Does nothing until R2 is set up.
   const storage = await cleanUpStorage(createAdminClient());
@@ -37,6 +52,7 @@ async function handle(request: Request): Promise<NextResponse> {
   return NextResponse.json({
     ok: true,
     results,
+    deliverables,
     storage,
     storageWarnings: warned,
     safetyCopy: copy ? { complete: copy.complete, tables: copy.tables.length, bytes: copy.totalBytes } : null,

@@ -2,34 +2,7 @@
 
 import { useState, useTransition, type ComponentType } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Archive,
-  Briefcase,
-  Award,
-  Bell,
-  BookOpen,
-  BookOpenCheck,
-  Cake,
-  CalendarClock,
-  CheckCircle,
-  Clock,
-  FileText,
-  ListTodo,
-  Megaphone,
-  MessageSquare,
-  MessagesSquare,
-  PartyPopper,
-  Scale,
-  ThumbsUp,
-  UserCheck,
-  UserPen,
-  UserPlus,
-  UserX,
-  Users,
-  X,
-  XCircle,
-} from "lucide-react";
+import { AlertTriangle, Archive, Briefcase, Award, Bell, BookOpen, BookOpenCheck, Cake, CalendarClock, CheckCircle, Clock, FileText, ListTodo, Megaphone, MessageSquare, MessagesSquare, PartyPopper, Scale, ThumbsUp, UserCheck, UserPen, UserPlus, UserX, Users, X, XCircle, AtSign, Pin } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import {
   Popover,
@@ -81,6 +54,9 @@ export const TYPE_ICONS: Record<
   task_done: { Icon: CheckCircle, className: "text-ok" },
   task_due: { Icon: Clock, className: "text-warn" },
   client_assigned: { Icon: Briefcase, className: "text-info" },
+  client_mention: { Icon: AtSign, className: "text-info" },
+  client_rule: { Icon: Pin, className: "text-info" },
+  client_briefing: { Icon: BookOpenCheck, className: "text-warn" },
 };
 
 export function NotificationBell({

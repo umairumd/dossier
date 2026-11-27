@@ -21,6 +21,18 @@ function passesRelease(role: string): boolean {
   return clientsReleased() || role === "owner";
 }
 
+/**
+ * Of these people, the ones who may hear about clients: everyone once the
+ * client side is released, only owners before. Every client notification
+ * goes through this, so nobody is told about a page they can't open.
+ */
+export async function whoHearsAboutClients(admin: AdminClient, ids: string[]): Promise<string[]> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0 || clientsReleased()) return unique;
+  const { data } = await admin.from("profiles").select("id").in("id", unique).eq("role", "owner");
+  return (data ?? []).map((row) => row.id as string);
+}
+
 /** A person's seat on one client's crew. */
 export interface CrewSeat {
   role: "lead" | "member";
@@ -148,7 +160,9 @@ export interface ClientGate {
 }
 
 /** The client if it is in this organization and this person may see it; else null. */
-export async function gateClient(ctx: ClientContext, clientId: string): Promise<ClientGate | null> {
+// Cached per request: one client page asks this a dozen times (every
+// query and card gates the client), so it is one database read.
+export const gateClient = cache(async (ctx: ClientContext, clientId: string): Promise<ClientGate | null> => {
   if (!/^[0-9a-f-]{36}$/i.test(clientId)) return null;
   const { data: client } = await ctx.admin.from("clients").select("id, name, status, currency, organization_id").eq("id", clientId).maybeSingle();
   if (!client || client.organization_id !== ctx.orgId) return null;
@@ -164,7 +178,7 @@ export async function gateClient(ctx: ClientContext, clientId: string): Promise<
     vault: canOpenVault(ctx, clientId),
     invoices: canBill(ctx, clientId),
   };
-}
+});
 
 /** Sensitive sections and the vault: leaders and crew members with the vault switch. */
 export function canSeeSensitive(_ctx: ClientContext, client: ClientGate): boolean {

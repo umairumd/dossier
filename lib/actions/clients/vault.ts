@@ -1,9 +1,11 @@
 "use server";
 
+import { recordClientEvent } from "@/lib/clients/events";
+
+import { logClientActivity } from "@/lib/clients/client-activity";
 import { revalidatePath } from "next/cache";
 import { canSeeSensitive, clientContext, gateClient } from "@/lib/clients/access";
 import { decryptSecret, encryptSecret, isVaultConfigured } from "@/lib/clients/vault-crypto";
-import { logActivity } from "@/lib/helpers/activity-log";
 import { getAuthAssurance } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/security/rate-limit";
 
@@ -47,6 +49,7 @@ export async function addVaultEntry(clientId: string, input: { label: string; us
     created_by: v.ctx.me.id,
   });
   if (error) return { ok: false, error: "Couldn't save the entry." };
+  await recordClientEvent({ orgId: v.ctx.orgId, clientId, type: "vault.changed", actor: { id: v.ctx.me.id, name: v.ctx.me.full_name }, data: { action: "added", label } });
   revalidatePath(`/clients/${clientId}/vault`);
   revalidatePath("/vault");
   return { ok: true };
@@ -70,6 +73,7 @@ export async function updateVaultEntry(clientId: string, entryId: string, input:
   }
   const { error } = await v.ctx.admin.from("client_vault").update(patch).eq("id", entryId).eq("client_id", clientId);
   if (error) return { ok: false, error: "Couldn't save the entry." };
+  await recordClientEvent({ orgId: v.ctx.orgId, clientId, type: "vault.changed", actor: { id: v.ctx.me.id, name: v.ctx.me.full_name }, data: { action: patch.secret_enc ? "secret changed" : "edited", label } });
   revalidatePath(`/clients/${clientId}/vault`);
   revalidatePath("/vault");
   return { ok: true };
@@ -78,7 +82,8 @@ export async function updateVaultEntry(clientId: string, entryId: string, input:
 export async function deleteVaultEntry(clientId: string, entryId: string): Promise<Result> {
   const v = await vaultGate(clientId);
   if ("error" in v) return { ok: false, error: v.error };
-  await v.ctx.admin.from("client_vault").delete().eq("id", entryId).eq("client_id", clientId);
+  const { data: removed } = await v.ctx.admin.from("client_vault").delete().eq("id", entryId).eq("client_id", clientId).select("label").maybeSingle();
+  if (removed) await recordClientEvent({ orgId: v.ctx.orgId, clientId, type: "vault.changed", actor: { id: v.ctx.me.id, name: v.ctx.me.full_name }, data: { action: "removed", label: removed.label } });
   revalidatePath(`/clients/${clientId}/vault`);
   revalidatePath("/vault");
   return { ok: true };
@@ -99,6 +104,6 @@ export async function revealVaultEntry(clientId: string, entryId: string): Promi
   } catch {
     return { ok: false, error: "This entry can't be read with the current VAULT_KEY." };
   }
-  void logActivity({ orgId: v.ctx.orgId, eventType: "client_vault_revealed", actorId: v.ctx.me.id, actorName: v.ctx.me.full_name, entityType: "client", entityId: clientId, entityName: v.gate.name, metadata: { label: data.label, entryId } });
+  await logClientActivity({ orgId: v.ctx.orgId, eventType: "client_vault_revealed", actorId: v.ctx.me.id, actorName: v.ctx.me.full_name, entityType: "client", entityId: clientId, entityName: v.gate.name, metadata: { label: data.label, entryId } });
   return { ok: true, secret };
 }

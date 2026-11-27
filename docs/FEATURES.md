@@ -173,21 +173,50 @@ managers: pricing, internal notes, the vault).
 - **Vault page** `/vault` (sidebar, for anyone with Vault on a client):
   every login they may open, grouped by client, one search; same two-step
   and logging as the client's tab.
-- **Client page**: header (status, health, contact facts, crew), tabs.
-  *Overview*: Needs attention (overdue invoices, stale or missing feedback,
-  proposals waiting, empty intake sections, no lead), About, Recent
-  activity; rail with Money, Crew, Intake progress and Contact.
-  *Intake*: ten sections (`lib/clients/sections.ts`), each a card edited in
-  place; every save keeps the previous content in `client_section_versions`.
-  *Files*: R2 files owned by the client (`FILE_OWNERS.client`, 40 max).
-  *Feedback*: organization-wide questions (leaders edit them), entries with
-  1–5 scores; the last five entries set `health_score` / `health_status`
-  (70+ healthy, 45+ watch, else at risk). *Vault*: logins encrypted with
-  AES-256-GCM under `VAULT_KEY` (`lib/clients/vault-crypto.ts`); reveal and
-  copy are logged as `client_vault_revealed`. *Activity*: the client's own
-  log. Invoice and document events are logged on the client with the item
-  id in metadata.
-- **Invoices** (finance): multi-currency (`lib/clients/money.ts`), numbered
+- **Client page** (rebuilt Dec 2026, plan in the vault's CLIENTS-PLAN.md):
+  header (status, health, contact pills, crew), then tabs.
+  *Overview*: pinned updates; Needs attention (overdue invoices, late
+  deliverables, stale feedback, no service, proposals waiting, profile gaps,
+  no lead); the **Briefing** for the viewer's discipline (pinned and
+  discipline rules, brand, voice, channels, technical or audience facts,
+  their deliverables this month) with "I've read it", asked again whenever
+  the brand kit or a pinned rule changes (`clients.briefing_updated_at`);
+  This month's progress per plan; Recent activity with a quick update box.
+  Rail: Money, Crew (with who has read the briefing), Profile completeness
+  (11 checks), Contacts.
+  *Work*: the month's deliverables (stage To do → In progress → Internal
+  review → With the client → Changes asked → Approved → Delivered, owner,
+  due date, revision count; "Changes asked" counts a round), month
+  switcher, "Make N from the plans", one-off deliverables; Services and
+  plans (type, status, dates, lead, price for billers; each plan: what, how
+  many a week/month/once, discipline, channels, specs, who does it).
+  Deliverables are tasks (`tasks.client_id/service_id/plan_id/period/
+  plan_seq/stage/revisions`), made from the plans by the nightly cron on
+  the org's month and on demand, never twice (unique plan slot); moving a
+  task on a Tasks board moves its stage and the other way round.
+  *Brand*: logos and files (`client_brand` storage owner, 40 max), colour
+  swatches (click to copy), typography, voice (do/don't), imagery, links;
+  one versioned document (`client_brand`, `client_brand_versions`), saves
+  refused when someone saved in between, any version restorable.
+  *Profile*: Rules and preferences (per discipline, pinnable, people with
+  that discipline notified), Contacts (role, reach by, what they approve,
+  main contact synced to the client's fields for invoices), Channels
+  (platform, handle, link, posting, the vault login by name), and the
+  profile sections (`lib/clients/sections.ts`: business, engagement,
+  audience, competitors, content, technical, pricing, internal; versioned,
+  concurrent edits refused). Visual brand, social profiles, contacts and
+  services moved out of the sections in migration 20261201000002.
+  *Activity*: the client's timeline (`client_events`, always written, also
+  for owners who muted the org feed): day groups, milestones, repeated
+  edits folded with their diff, filters by kind, person and date, cursor
+  paging. Updates (`client_notes`: general, meeting, client feedback,
+  strategy, branding, scope change) with files, @mentions (notified) and
+  "notify the crew"; pin to Overview; save a line as a rule.
+  *Files*, *Feedback*, *Vault* as before; *Intake* redirects to Profile.
+- **Search** (⌘K) also finds clients by contact name or email, channel
+  handle and rule text.
+- **Invoices** (finance): "From services" adds the client's priced
+  services as lines. Multi-currency (`lib/clients/money.ts`), numbered
   `PREFIX-YYYY-NNN` per year, lines, discount, tax, bank account per
   currency from Organization → General → Billing. Drafts are edited; sent,
   paid and void are read-only with reversible status moves. Send emails the

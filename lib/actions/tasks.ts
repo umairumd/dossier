@@ -1,5 +1,9 @@
 "use server";
 
+import { canManageClients, clientContext, gateClient } from "@/lib/clients/access";
+import { statusToStage } from "@/lib/clients/deliverables";
+import { recordClientEvent } from "@/lib/clients/events";
+import type { DeliverableStage } from "@/lib/clients/model";
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/helpers/activity-log";
 import { isValidDateString } from "@/lib/helpers/dates";
@@ -52,22 +56,34 @@ async function loadTask(ctx: Ctx, taskId: string) {
   if (!isId(taskId)) return null;
   const { data: task } = await ctx.admin
     .from("tasks")
-    .select("id, organization_id, title, status, owner_id, created_by, department_id, archived_at")
+    .select("id, organization_id, title, status, owner_id, created_by, department_id, archived_at, client_id, stage")
     .eq("id", taskId)
     .maybeSingle();
   if (!task || task.organization_id !== ctx.orgId || task.archived_at) return null;
+  // A client deliverable: whoever sees the client works on it; leaders,
+  // "all clients" people and the crew's leads also edit it.
+  let clientWork = false;
+  let clientEdit = false;
+  if (task.client_id) {
+    const clientCtx = await clientContext();
+    const gate = clientCtx ? await gateClient(clientCtx, task.client_id as string) : null;
+    if (clientCtx && gate) {
+      clientWork = true;
+      clientEdit = canManageClients(clientCtx) || clientCtx.crew.get(gate.id)?.role === "lead";
+    }
+  }
   const [{ data: helpers }, { data: steps }] = await Promise.all([
     ctx.admin.from("task_helpers").select("profile_id").eq("task_id", taskId),
     ctx.admin.from("task_steps").select("owner_id").eq("task_id", taskId),
   ]);
   const helperIds = (helpers ?? []).map((row) => row.profile_id as string);
   const stepOwnerIds = (steps ?? []).flatMap((row) => (row.owner_id ? [row.owner_id as string] : []));
-  const row = task as TaskRow & { title: string; status: TaskStatus };
+  const row = task as TaskRow & { title: string; status: TaskStatus; client_id: string | null; stage: DeliverableStage | null };
   return {
     task: row,
     helperIds,
-    edit: canEditTask(ctx.rights, ctx.me.id, row),
-    work: canWorkOnTask(ctx.rights, ctx.me.id, row, helperIds, stepOwnerIds),
+    edit: clientEdit || canEditTask(ctx.rights, ctx.me.id, row),
+    work: clientWork || canWorkOnTask(ctx.rights, ctx.me.id, row, helperIds, stepOwnerIds),
   };
 }
 
@@ -432,6 +448,8 @@ async function applyStatus(
   if (changed) {
     patch.status = status;
     patch.done_at = status === "done" ? new Date().toISOString() : null;
+    // A client deliverable keeps its stage in step with the board.
+    if (task.client_id) patch.stage = statusToStage(status, task.stage);
   }
   if (status === "blocked") patch.blocked_reason = options.reason?.trim().slice(0, 300) || null;
   else if (changed) patch.blocked_reason = null;
@@ -441,6 +459,17 @@ async function applyStatus(
 
   if (!options.silentEvent) {
     await addEvent(ctx, task.id, `moved it to ${TASK_STATUS_LABELS[status]}`, { event: "status", status, from: task.status });
+  }
+  if (task.client_id && patch.stage && patch.stage !== task.stage) {
+    await recordClientEvent({
+      orgId: ctx.orgId,
+      clientId: task.client_id,
+      type: patch.stage === "delivered" ? "deliverable.delivered" : "deliverable.stage",
+      actor: { id: ctx.me.id, name: ctx.me.full_name },
+      entity: { type: "task", id: task.id },
+      data: { title: task.title, from: task.stage, to: patch.stage },
+    });
+    revalidatePath(`/clients/${task.client_id}`, "layout");
   }
   if (status === "done") {
     const author = ctx.me.full_name?.trim() || "Someone";

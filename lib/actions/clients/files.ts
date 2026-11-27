@@ -1,5 +1,7 @@
 "use server";
 
+import { recordClientEvent } from "@/lib/clients/events";
+
 import { revalidatePath } from "next/cache";
 import { clientContext, gateClient } from "@/lib/clients/access";
 import { attachFiles, getFile, removeFiles } from "@/lib/storage/files";
@@ -16,6 +18,8 @@ export async function addClientFiles(clientId: string, fileIds: string[]): Promi
   const ids = (Array.isArray(fileIds) ? fileIds : []).filter((id) => typeof id === "string" && UUID.test(id)).slice(0, 20);
   if (ids.length === 0) return { ok: false, error: "No files to add." };
   await attachFiles(ctx.admin, { fileIds: ids, ownerType: "client", ownerId: clientId, uploadedBy: ctx.me.id, organizationId: ctx.orgId });
+  const { data: attached } = await ctx.admin.from("files").select("name").in("id", ids).eq("owner_type", "client").eq("owner_id", clientId).eq("status", "attached");
+  if (attached?.length) await recordClientEvent({ orgId: ctx.orgId, clientId, type: "files.added", actor: { id: ctx.me.id, name: ctx.me.full_name }, data: { count: attached.length, names: attached.slice(0, 5).map((f) => f.name) } });
   revalidatePath(`/clients/${clientId}/files`);
   return { ok: true };
 }
@@ -31,6 +35,7 @@ export async function removeClientFile(clientId: string, fileId: string): Promis
   if (!file || file.organizationId !== ctx.orgId || file.ownerType !== "client" || file.ownerId !== clientId) return { ok: false, error: "File not found." };
   if (!ctx.leader && file.uploadedBy !== ctx.me.id) return { ok: false, error: "You can only remove files you added." };
   await removeFiles(ctx.admin, [fileId]);
+  await recordClientEvent({ orgId: ctx.orgId, clientId, type: "files.removed", actor: { id: ctx.me.id, name: ctx.me.full_name }, data: { names: [file.name] } });
   revalidatePath(`/clients/${clientId}/files`);
   return { ok: true };
 }

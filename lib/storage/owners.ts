@@ -10,6 +10,7 @@ import { getTaskRights, canEditTask, type TaskRow } from "@/lib/tasks/rights";
 import type { Profile } from "@/types/profile";
 import { clientContext, gateClient } from "@/lib/clients/access";
 import { MAX_CLIENT_FILES } from "@/lib/clients/types";
+import { MAX_BRAND_ASSETS } from "@/lib/clients/brand";
 
 // What files can belong to, and who decides.
 //
@@ -34,7 +35,9 @@ export type FileOwnerType =
   | "staff_document"
   | "application"
   | "careers_site"
-  | "client";
+  | "client"
+  | "client_brand"
+  | "client_note";
 
 export interface FileOwner {
   /** Most files one item may have. */
@@ -156,7 +159,41 @@ async function visibleClient(clientId: string | null): Promise<boolean> {
   return Boolean(await gateClient(ctx, clientId));
 }
 
+/** The client an update (client_notes row) belongs to, with its author. */
+async function noteOwner(noteId: string | null): Promise<{ clientId: string; authorId: string | null } | null> {
+  if (!noteId) return null;
+  const { data } = await createAdminClient().from("client_notes").select("client_id, author_id").eq("id", noteId).is("deleted_at", null).maybeSingle();
+  return data ? { clientId: data.client_id as string, authorId: (data.author_id as string | null) ?? null } : null;
+}
+
 export const FILE_OWNERS: Partial<Record<FileOwnerType, FileOwner>> = {
+  // The brand kit's logos, references and guide: the whole crew keeps the kit
+  // up to date, so anyone who sees the client adds, opens and removes them.
+  client_brand: {
+    maxFiles: MAX_BRAND_ASSETS,
+    canAttach: async (me, clientId) => me.is_active && (await visibleClient(clientId)),
+    canRead: async (_me, clientId) => visibleClient(clientId),
+    canManage: async (_me, clientId) => visibleClient(clientId),
+  },
+  // Files on a client update. While the update is being written there is no
+  // id yet: anyone with client access may upload; the post attaches them.
+  client_note: {
+    maxFiles: 10,
+    canAttach: async (me, noteId) => {
+      if (!me.is_active) return false;
+      if (!noteId) return Boolean(await clientContext());
+      const note = await noteOwner(noteId);
+      return Boolean(note && note.authorId === me.id && (await visibleClient(note.clientId)));
+    },
+    canRead: async (_me, noteId) => {
+      const note = await noteOwner(noteId);
+      return Boolean(note && (await visibleClient(note.clientId)));
+    },
+    canManage: async (me, noteId) => {
+      const note = await noteOwner(noteId);
+      return Boolean(note && (isLeader(me) || note.authorId === me.id));
+    },
+  },
   // Client files (briefs, brand assets, signed papers): added and opened by
   // whoever can see the client; removed by leaders and the person who added it.
   client: {

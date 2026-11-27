@@ -53,6 +53,32 @@ const STAGE: Record<string, string> = Object.fromEntries(STAGES.map((stage) => [
  * what they can see; applicants come from the admin client and only for
  * owners and admins, who are the only ones with a Hiring page.
  */
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+type ClientName = { name: string } | { name: string }[] | null;
+const nameOf = (client: ClientName) => (Array.isArray(client) ? client[0]?.name : client?.name) ?? "Client";
+
+/**
+ * Clients by name, and by what is known about them: a contact's name or
+ * email, a channel handle, a rule. All through RLS (can_see_client).
+ */
+async function searchClients(supabase: Supabase, pattern: string): Promise<SearchHit[]> {
+  const clientStatus = Object.fromEntries(CLIENT_STATUSES.map((s) => [s.key, s.label]));
+  const [byName, contacts, channels, rules] = await Promise.all([
+    supabase.from("clients").select("id, name, status").ilike("name", pattern).order("name").limit(LIMIT),
+    supabase.from("client_contacts").select("id, client_id, name, role, client:clients!client_contacts_client_id_fkey(name)").or(`name.ilike.${pattern.replace(/[(),"]/g, " ")},email.ilike.${pattern.replace(/[(),"]/g, " ")}`).limit(LIMIT),
+    supabase.from("client_channels").select("id, client_id, platform, handle, client:clients!client_channels_client_id_fkey(name)").ilike("handle", pattern).limit(LIMIT),
+    supabase.from("client_rules").select("id, client_id, body, client:clients!client_rules_client_id_fkey(name)").ilike("body", pattern).is("archived_at", null).limit(4),
+  ]);
+  const hits: SearchHit[] = (byName.data ?? []).map((row) => ({ id: row.id, title: row.name, detail: clientStatus[row.status] ?? row.status, href: `/clients/${row.id}` }));
+  for (const c of contacts.data ?? []) hits.push({ id: `contact-${c.id}`, title: c.name as string, detail: [c.role, `Contact at ${nameOf(c.client as ClientName)}`].filter(Boolean).join(" · "), href: `/clients/${c.client_id}/profile` });
+  for (const c of channels.data ?? []) hits.push({ id: `channel-${c.id}`, title: `@${String(c.handle).replace(/^@/, "")}`, detail: `${String(c.platform).replace("_", " ")} · ${nameOf(c.client as ClientName)}`, href: `/clients/${c.client_id}/profile` });
+  for (const r of rules.data ?? []) {
+    const body = String(r.body);
+    hits.push({ id: `rule-${r.id}`, title: body.length > 70 ? `${body.slice(0, 67)}…` : body, detail: `Rule · ${nameOf(r.client as ClientName)}`, href: `/clients/${r.client_id}/profile` });
+  }
+  return hits.slice(0, LIMIT * 2);
+}
+
 export async function searchEverything(raw: string): Promise<SearchResults> {
   const query = raw.trim().slice(0, 80);
   if (query.length < 2) return EMPTY;
@@ -101,11 +127,8 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
           .limit(LIMIT)
       : Promise.resolve({ data: [] as { id: string; full_name: string; stage: string; opening: { title: string } | null }[] }),
     // Clients go through RLS too: can_see_client() knows about assignments.
-    (await clientNav()).clients
-      ? supabase.from("clients").select("id, name, status").ilike("name", pattern).order("name").limit(LIMIT)
-      : Promise.resolve({ data: [] as { id: string; name: string; status: string }[] }),
+    (await clientNav()).clients ? searchClients(supabase, pattern) : Promise.resolve([] as SearchHit[]),
   ]);
-  const clientStatus = Object.fromEntries(CLIENT_STATUSES.map((s) => [s.key, s.label]));
 
   return {
     people: (people.data ?? []).map((row) => ({
@@ -132,11 +155,6 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
       detail: [openingTitle(row.opening), STAGE[row.stage] ?? row.stage].filter(Boolean).join(" · "),
       href: `/hiring/applicants/${row.id}`,
     })),
-    clients: (clients.data ?? []).map((row) => ({
-      id: row.id,
-      title: row.name,
-      detail: clientStatus[row.status] ?? row.status,
-      href: `/clients/${row.id}`,
-    })),
+    clients,
   };
 }

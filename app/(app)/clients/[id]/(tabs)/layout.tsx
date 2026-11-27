@@ -16,16 +16,19 @@ export default async function ClientLayout({ params, children }: { params: Promi
   const candidates = canManage ? await getManagerCandidates() : [];
 
   const base = `/clients/${id}`;
+  // Knowledge and work first (what the crew opens every day), then money and records.
   const tabs: PageTab[] = [
     { key: "overview", label: "Overview", href: base },
-    { key: "intake", label: "Intake", href: `${base}/intake` },
+    { key: "work", label: "Work", href: `${base}/work` },
+    { key: "brand", label: "Brand", href: `${base}/brand` },
+    { key: "profile", label: "Profile", href: `${base}/profile` },
+    { key: "activity", label: "Activity", href: `${base}/activity` },
     { key: "files", label: "Files", href: `${base}/files` },
     { key: "feedback", label: "Feedback", href: `${base}/feedback` },
   ];
   if (canBill(ctx, id)) tabs.push({ key: "invoices", label: "Invoices", href: `${base}/invoices` });
   if (ctx.documents) tabs.push({ key: "documents", label: "Proposals", href: `${base}/documents` });
   if (client.sensitive) tabs.push({ key: "vault", label: "Vault", href: `${base}/vault` });
-  tabs.push({ key: "activity", label: "Activity", href: `${base}/activity` });
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/shared/form-field";
 import { Input } from "@/components/ui/input";
+import { TagInput } from "@/components/shared/tag-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CURRENCIES } from "@/lib/clients/money";
@@ -30,9 +31,13 @@ export const EMPTY_CLIENT: ClientFormValues = {
 export function toClientInput(values: ClientFormValues): ClientInput {
   return {
     ...values,
-    services: values.services.split(",").map((s) => s.trim()).filter(Boolean),
+    services: splitServices(values.services),
     startedOn: values.startedOn || null,
   };
+}
+
+function splitServices(text: string): string[] {
+  return text.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
 /**
@@ -77,8 +82,13 @@ export function ClientFields({ values, onChange, idPrefix, expanded = false }: {
         <Field label="Email" htmlFor={id("email")} hint="Invoices and documents are sent here.">
           <Input id={id("email")} type="email" value={values.email} onChange={(e) => set("email", e.target.value)} />
         </Field>
-        <Field label="Services" htmlFor={id("services")} hint="Comma separated: Social media, Web design, SEO" className="sm:col-span-2">
-          <Input id={id("services")} value={values.services} onChange={(e) => set("services", e.target.value)} />
+        <Field label="Services" htmlFor={id("services")} hint="Press Enter or a comma after each one." className="sm:col-span-2">
+          <TagInput
+            id={id("services")}
+            value={splitServices(values.services)}
+            onChange={(list) => set("services", list.join(", "))}
+            placeholder="Social media, Web design, SEO"
+          />
         </Field>
       </div>
       {more ? (
@@ -100,9 +110,9 @@ export function ClientFields({ values, onChange, idPrefix, expanded = false }: {
           </Field>
         </div>
       ) : (
-        <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => setMore(true)}>
-          <ChevronDown data-icon="inline-start" />
-          More details: phone, website, location, since, summary
+        <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setMore(true)}>
+          <Plus data-icon="inline-start" />
+          Add phone, website, location, start date and summary
         </Button>
       )}
     </div>

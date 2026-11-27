@@ -433,7 +433,7 @@ export function getHref(entry: ActivityLogEntry): string | undefined {
     if (documentId) return `/documents/${documentId}`;
     if (entry.event_type === "client_vault_revealed") return `/clients/${entry.entity_id}/vault`;
     if (entry.event_type === "client_feedback_added") return `/clients/${entry.entity_id}/feedback`;
-    if (entry.event_type === "client_section_saved") return `/clients/${entry.entity_id}/intake`;
+    if (entry.event_type === "client_section_saved") return `/clients/${entry.entity_id}/profile`;
     return `/clients/${entry.entity_id}`;
   }
   if (entry.target_id) {

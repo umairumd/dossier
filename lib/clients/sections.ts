@@ -25,25 +25,22 @@ export interface SectionDefinition {
 export const CLIENT_SECTIONS: SectionDefinition[] = [
   {
     key: "business",
-    title: "Business & brand",
-    description: "What the client does, who they are and how they talk.",
+    title: "Business",
+    description: "What the client does and what sets them apart. Voice and look live in the Brand tab.",
     empty: { title: "No business profile yet", text: "Capture what they sell, who they are and how they sound.", action: "Set up the business" },
     fields: [
       { key: "about", label: "About the business", kind: "textarea", rows: 4, placeholder: "What they sell, to whom, since when…" },
       { key: "industry", label: "Industry", kind: "text" },
       { key: "mission", label: "Mission and values", kind: "textarea", rows: 3 },
-      { key: "tone", label: "Brand voice", kind: "textarea", rows: 2, placeholder: "Formal, playful, premium…" },
       { key: "usp", label: "What sets them apart", kind: "list", placeholder: "One point per line" },
     ],
   },
   {
     key: "engagement",
-    title: "Services & engagement",
-    description: "What we do for them, how often, and what done looks like.",
-    empty: { title: "No engagement set yet", text: "Define what we deliver, how often, and what done looks like.", action: "Set up the engagement" },
+    title: "Engagement",
+    description: "Scope and reporting. Services and deliverables live in the Work tab.",
+    empty: { title: "No engagement notes yet", text: "Write down what is in and out of scope, and how we report.", action: "Set up the engagement" },
     fields: [
-      { key: "services", label: "Services", kind: "list", placeholder: "Social media management, SEO…" },
-      { key: "deliverables", label: "Monthly deliverables", kind: "list", placeholder: "12 posts, 4 reels, 1 blog…" },
       { key: "scope_notes", label: "Scope notes", kind: "textarea", rows: 3, placeholder: "What is in, what is out" },
       { key: "reporting", label: "Reporting cadence", kind: "choice", options: [
         { value: "weekly", label: "Weekly" }, { value: "fortnightly", label: "Fortnightly" }, { value: "monthly", label: "Monthly" }, { value: "none", label: "None" },
@@ -71,32 +68,6 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
       { key: "competitors", label: "Competitors", kind: "list", placeholder: "Name — what they do well" },
       { key: "positioning", label: "Positioning", kind: "textarea", rows: 3 },
       { key: "market_notes", label: "Market notes", kind: "textarea", rows: 3 },
-    ],
-  },
-  {
-    key: "visual",
-    title: "Visual brand",
-    description: "Logo, colours, type and the dos and don'ts.",
-    empty: { title: "No visual brand yet", text: "Keep the colours, type, assets and the dos and don'ts in one place.", action: "Set up the visual brand" },
-    fields: [
-      { key: "colors", label: "Colours", kind: "list", placeholder: "#1A1A1A — primary" },
-      { key: "fonts", label: "Typography", kind: "list" },
-      { key: "assets_url", label: "Brand assets link", kind: "url" },
-      { key: "dos_donts", label: "Do and don't", kind: "textarea", rows: 3 },
-    ],
-  },
-  {
-    key: "social",
-    title: "Social profiles",
-    description: "Where the client lives online.",
-    empty: { title: "No profiles yet", text: "Link the client's accounts so everyone works from the right ones.", action: "Add profiles" },
-    fields: [
-      { key: "instagram", label: "Instagram", kind: "url" },
-      { key: "facebook", label: "Facebook", kind: "url" },
-      { key: "linkedin", label: "LinkedIn", kind: "url" },
-      { key: "tiktok", label: "TikTok", kind: "url" },
-      { key: "youtube", label: "YouTube", kind: "url" },
-      { key: "other", label: "Other", kind: "list", placeholder: "Platform — link" },
     ],
   },
   {
@@ -146,7 +117,6 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     sensitive: true,
     fields: [
       { key: "notes", label: "Notes", kind: "textarea", rows: 6 },
-      { key: "contacts", label: "Other contacts", kind: "list", placeholder: "Name — role — email" },
     ],
   },
 ];

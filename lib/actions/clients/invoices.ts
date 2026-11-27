@@ -1,5 +1,8 @@
 "use server";
 
+import { recordClientEvent } from "@/lib/clients/events";
+
+import { logClientActivity } from "@/lib/clients/client-activity";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { clientContext, gateClient } from "@/lib/clients/access";
@@ -9,7 +12,6 @@ import { readBilling } from "@/lib/supabase/queries/clients/invoices";
 import { cleanInvoiceInput as cleanInput, type InvoiceInput } from "@/lib/clients/invoice-input";
 
 export type { InvoiceInput, InvoiceItemInput } from "@/lib/clients/invoice-input";
-import { logActivity } from "@/lib/helpers/activity-log";
 import { getSiteUrl } from "@/lib/helpers/site-url";
 import { sendMail } from "@/lib/email/mailer";
 
@@ -63,7 +65,7 @@ export async function createInvoice(input: InvoiceInput): Promise<Result<{ id: s
   }
   if (!id) return { ok: false, error: "Couldn't find a free invoice number." };
   await ctx.admin.from("invoice_items").insert(cleaned.items.map((item) => ({ invoice_id: id, ...item })));
-  void logActivity({ orgId: ctx.orgId, eventType: "invoice_created", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: input.clientId, entityName: gate.name, metadata: { invoiceId: id, number, total: formatMoney(cleaned.row.total, cleaned.row.currency) } });
+  await logClientActivity({ orgId: ctx.orgId, eventType: "invoice_created", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: input.clientId, entityName: gate.name, metadata: { invoiceId: id, number, total: formatMoney(cleaned.row.total, cleaned.row.currency) } });
   revalidate(input.clientId, id);
   return { ok: true, id };
 }
@@ -110,7 +112,10 @@ export async function setInvoiceStatus(invoiceId: string, status: InvoiceStatus)
   const { error } = await ctx.admin.from("invoices").update(patch).eq("id", invoiceId);
   if (error) return { ok: false, error: "Couldn't update the invoice." };
   if (status === "paid" || (status === "sent" && invoice.status === "draft")) {
-    void logActivity({ orgId: ctx.orgId, eventType: status === "paid" ? "invoice_paid" : "invoice_sent", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: invoice.client_id, entityName: gate.name, metadata: { invoiceId, number: invoice.number, total: formatMoney(Number(invoice.total), invoice.currency) } });
+    await logClientActivity({ orgId: ctx.orgId, eventType: status === "paid" ? "invoice_paid" : "invoice_sent", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: invoice.client_id, entityName: gate.name, metadata: { invoiceId, number: invoice.number, total: formatMoney(Number(invoice.total), invoice.currency) } });
+  }
+  if (status === "void") {
+    await recordClientEvent({ orgId: ctx.orgId, clientId: invoice.client_id, type: "invoice.void", actor: { id: ctx.me.id, name: ctx.me.full_name }, entity: { type: "invoice", id: invoiceId }, data: { number: invoice.number, total: formatMoney(Number(invoice.total), invoice.currency) } });
   }
   revalidate(invoice.client_id, invoiceId);
   return { ok: true };
@@ -150,7 +155,7 @@ export async function sendInvoice(invoiceId: string, input: { email: string; mes
     ),
   );
   if (invoice.status === "draft") {
-    void logActivity({ orgId: ctx.orgId, eventType: "invoice_sent", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: invoice.client_id, entityName: gate.name, metadata: { invoiceId, number: invoice.number, total: formatMoney(Number(invoice.total), invoice.currency), to: email } });
+    await logClientActivity({ orgId: ctx.orgId, eventType: "invoice_sent", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: invoice.client_id, entityName: gate.name, metadata: { invoiceId, number: invoice.number, total: formatMoney(Number(invoice.total), invoice.currency), to: email } });
   }
   revalidate(invoice.client_id, invoiceId);
   return { ok: true };

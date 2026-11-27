@@ -17,7 +17,7 @@ import type {
 } from "@/types/task";
 
 const TASK_SELECT =
-  "id, organization_id, title, status, priority, labels, owner_id, department_id, group_id, due_date, blocked_reason, position, created_by, done_at, archived_at, created_at, updated_at";
+  "id, organization_id, title, status, priority, labels, owner_id, department_id, group_id, client_id, due_date, blocked_reason, position, created_by, done_at, archived_at, created_at, updated_at";
 
 export type TaskRowFull = {
   id: string;
@@ -29,6 +29,7 @@ export type TaskRowFull = {
   owner_id: string | null;
   department_id: string | null;
   group_id: string | null;
+  client_id: string | null;
   due_date: string | null;
   blocked_reason: string | null;
   position: number;
@@ -65,6 +66,16 @@ async function loadDepartmentNames(): Promise<Map<string, string>> {
   return new Map((data ?? []).map((row) => [row.id as string, row.name as string]));
 }
 
+/** Client names for deliverables on visible tasks. Read with the service role
+ * because crew can read a deliverable without seeing every client row; only
+ * the name of a client already linked to a task the viewer can read. */
+async function loadClientNames(ids: (string | null)[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids.filter(Boolean))] as string[];
+  if (unique.length === 0) return new Map();
+  const { data } = await createAdminClient().from("clients").select("id, name").in("id", unique);
+  return new Map((data ?? []).map((row) => [row.id as string, row.name as string]));
+}
+
 async function summarise(supabase: Supabase, rows: TaskRowFull[]): Promise<TaskSummary[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.id);
@@ -76,7 +87,10 @@ async function summarise(supabase: Supabase, rows: TaskRowFull[]): Promise<TaskS
       supabase.from("task_updates").select("task_id").eq("kind", "comment").in("task_id", ids),
       loadDepartmentNames(),
     ]);
-  const people = await loadPeople(rows.flatMap((row) => [row.owner_id, row.created_by]));
+  const [people, clients] = await Promise.all([
+    loadPeople(rows.flatMap((row) => [row.owner_id, row.created_by])),
+    loadClientNames(rows.map((row) => row.client_id)),
+  ]);
 
   const group = <T extends { task_id: string }>(list: T[] | null) => {
     const map = new Map<string, T[]>();
@@ -110,6 +124,8 @@ async function summarise(supabase: Supabase, rows: TaskRowFull[]): Promise<TaskS
       departmentId: row.department_id,
       departmentName: row.department_id ? (departments.get(row.department_id) ?? null) : null,
       groupId: row.group_id,
+      clientId: row.client_id,
+      clientName: row.client_id ? (clients.get(row.client_id) ?? null) : null,
       dueDate: row.due_date,
       blockedReason: row.blocked_reason,
       position: row.position,

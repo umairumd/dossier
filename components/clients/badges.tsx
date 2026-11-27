@@ -18,3 +18,19 @@ export function HealthBadge({ status, score }: { status: HealthStatus | null; sc
     </Badge>
   );
 }
+
+const HEALTH_TEXT = { ok: "text-ok", warning: "text-warn", danger: "text-danger" } as const;
+
+/** Health as a number for lists: the score large in its colour, the word small beside it. */
+export function HealthScore({ status, score }: { status: HealthStatus | null; score?: number | null }) {
+  if (!status) return <span className="text-[13px] text-muted-foreground">No feedback yet</span>;
+  const meta = HEALTH[status];
+  return (
+    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+      {typeof score === "number" ? (
+        <span className={`text-lg leading-none font-semibold tabular-nums ${HEALTH_TEXT[meta.tone]}`}>{score}</span>
+      ) : null}
+      <span className={typeof score === "number" ? "text-xs text-muted-foreground" : `text-[13px] ${HEALTH_TEXT[meta.tone]}`}>{meta.label}</span>
+    </span>
+  );
+}

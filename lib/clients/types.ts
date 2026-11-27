@@ -1,3 +1,5 @@
+import type { Discipline } from "./disciplines";
+
 /** Files one client may keep. */
 export const MAX_CLIENT_FILES = 40;
 
@@ -37,6 +39,8 @@ export interface CrewMember extends ClientManager {
   vault: boolean;
   /** Invoices and money (always true for owners and admins). */
   invoices: boolean;
+  /** What they do on this client: design, social, dev … */
+  discipline: Discipline | null;
 }
 
 export interface ClientRow {

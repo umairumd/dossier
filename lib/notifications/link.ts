@@ -6,6 +6,10 @@ export function resolveNotificationUrl(
 ): string | null {
   if (entityType === "employee" && entityId) return `/people/${entityId}`;
   if (entityType === "client" && entityId) return `/clients/${entityId}`;
+  if (entityType === "client_activity" && entityId) return `/clients/${entityId}/activity`;
+  if (entityType === "client_work" && entityId) return `/clients/${entityId}/work`;
+  if (entityType === "client_profile" && entityId) return `/clients/${entityId}/profile`;
+  if (entityType === "client_brand" && entityId) return `/clients/${entityId}/brand`;
   if (entityType === "leave_request" && entityId) return `/attendance`;
   if (entityType === "report" && entityId) return `/reports?view=${entityId}`;
   if (entityType === "handbook_doc" && entityId) return `/handbook/${entityId}`;
@@ -65,7 +69,8 @@ export function notificationActionLabel(type: string): string {
   if (type === "birthday") return "Send wishes";
   if (type === "item_awarded") return "Try it on";
   if (type === "notice_posted") return "Read";
-  if (type === "task_commented") return "Reply";
+  if (type === "task_commented" || type === "client_mention") return "Reply";
+  if (type === "client_rule" || type === "client_briefing") return "Read";
   if (type.startsWith("task_")) return "Open task";
   if (type === "handbook_published" || type === "handbook_reminder") return "Read";
   return "Open";

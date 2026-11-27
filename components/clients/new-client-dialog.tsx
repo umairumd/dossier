@@ -87,7 +87,6 @@ export function NewClientDialog({ candidates, canAdd }: { candidates: ClientMana
                 })}
               </div>
             )}
-            <p className="text-xs text-muted-foreground">Optional now. They join as leads and are told; give Vault and Invoices per person under Crew afterwards.</p>
           </div>
         </DialogBody>
         <DialogFooter>

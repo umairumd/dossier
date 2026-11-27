@@ -15,9 +15,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { setClientStatus } from "@/lib/actions/clients/clients";
 import { formatDaysAgoShort } from "@/lib/helpers/dates";
 import type { ClientRow, ClientStatus } from "@/lib/clients/types";
-import { HealthBadge } from "./badges";
+import { HealthScore } from "./badges";
 
-const COLUMNS = "minmax(0,1.6fr) minmax(0,1.2fr) minmax(0,1fr) 7rem 6rem 2.5rem";
+const COLUMNS = "minmax(0,1.6fr) minmax(0,1.2fr) minmax(5.5rem,1fr) 7rem 6rem 2.5rem";
 
 export function ClientList({ clients, status, canManage, phoneAction }: { clients: ClientRow[]; status: ClientStatus; canManage: boolean; phoneAction?: ReactNode }) {
   const [query, setQuery] = useState("");
@@ -44,12 +44,10 @@ export function ClientList({ clients, status, canManage, phoneAction }: { client
             <DataListRow key={client.id} href={`/clients/${client.id}`} label={`Open ${client.name}`}>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-medium">{client.name}</span>
-                <span className="truncate text-[13px] text-muted-foreground">
-                  {[client.contactName, client.location].filter(Boolean).join(" · ") || client.currency}
-                </span>
+                {client.contactName ? <span className="truncate text-[13px] text-muted-foreground">{client.contactName}</span> : null}
               </span>
               <span className="truncate text-[13px] text-muted-foreground max-md:hidden">{client.services.join(", ") || "—"}</span>
-              <span className="hidden items-center gap-1 md:flex">
+              <span className="hidden items-center -space-x-1.5 overflow-hidden md:flex">
                 {client.crew.length === 0 ? (
                   <span className="text-[13px] text-muted-foreground">Unassigned</span>
                 ) : (
@@ -57,7 +55,7 @@ export function ClientList({ clients, status, canManage, phoneAction }: { client
                 )}
               </span>
               <span className="flex justify-end md:justify-start">
-                <HealthBadge status={client.healthStatus} score={client.healthScore} />
+                <HealthScore status={client.healthStatus} score={client.healthScore} />
               </span>
               <span className="hidden text-[13px] text-muted-foreground md:block">
                 {client.overdueInvoices > 0 ? <span className="text-danger">{client.overdueInvoices} overdue</span> : (formatDaysAgoShort(client.lastActivityAt) ?? "—")}

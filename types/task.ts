@@ -43,6 +43,9 @@ export interface TaskSummary {
   departmentId: string | null;
   departmentName: string | null;
   groupId: string | null;
+  /** Set when the task is a client deliverable. */
+  clientId: string | null;
+  clientName: string | null;
   dueDate: string | null;
   blockedReason: string | null;
   position: number;

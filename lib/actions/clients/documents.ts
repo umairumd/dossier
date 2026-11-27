@@ -1,5 +1,9 @@
 "use server";
 
+import { cleanBrand } from "@/lib/clients/brand";
+import { recordClientEvent } from "@/lib/clients/events";
+
+import { logClientActivity } from "@/lib/clients/client-activity";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { canSeeSensitive, clientContext, gateClient } from "@/lib/clients/access";
@@ -8,7 +12,6 @@ import { sectionsAsText } from "@/lib/clients/sections";
 import type { DocumentBlock, DocumentKind, DocumentStatus } from "@/lib/clients/types";
 import { readBlocks } from "@/lib/supabase/queries/clients/documents";
 import { isAiConfigured, isQuotaError, runModel } from "@/lib/ai/cloudflare";
-import { logActivity } from "@/lib/helpers/activity-log";
 import { getSiteUrl } from "@/lib/helpers/site-url";
 import { sendMail } from "@/lib/email/mailer";
 
@@ -72,7 +75,7 @@ export async function createDocument(input: { clientId: string; kind: DocumentKi
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: "Couldn't create the document." };
-  void logActivity({ orgId: ctx.orgId, eventType: "document_created", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: input.clientId, entityName: gate.name, metadata: { documentId: data.id, kind: KIND_LABEL[kind], title } });
+  await logClientActivity({ orgId: ctx.orgId, eventType: "document_created", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: input.clientId, entityName: gate.name, metadata: { documentId: data.id, kind: KIND_LABEL[kind], title } });
   revalidate(input.clientId, data.id);
   return { ok: true, id: data.id };
 }
@@ -116,7 +119,10 @@ export async function setDocumentStatus(documentId: string, status: DocumentStat
   const { error } = await ctx.admin.from("client_documents").update(patch).eq("id", documentId);
   if (error) return { ok: false, error: "Couldn't update the document." };
   if (status === "accepted") {
-    void logActivity({ orgId: ctx.orgId, eventType: "document_accepted", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: doc.row.client_id, entityName: doc.gate.name, metadata: { documentId, kind: KIND_LABEL[doc.row.kind as DocumentKind], title: doc.row.title } });
+    await logClientActivity({ orgId: ctx.orgId, eventType: "document_accepted", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: doc.row.client_id, entityName: doc.gate.name, metadata: { documentId, kind: KIND_LABEL[doc.row.kind as DocumentKind], title: doc.row.title } });
+  }
+  if (status === "declined") {
+    await recordClientEvent({ orgId: ctx.orgId, clientId: doc.row.client_id, type: "document.declined", actor: { id: ctx.me.id, name: ctx.me.full_name }, entity: { type: "document", id: documentId }, data: { kind: KIND_LABEL[doc.row.kind as DocumentKind], title: doc.row.title } });
   }
   revalidate(doc.row.client_id, documentId);
   return { ok: true };
@@ -147,7 +153,7 @@ export async function sendDocument(documentId: string, input: { email: string; m
     ),
   );
   if (doc.row.status === "draft") {
-    void logActivity({ orgId: ctx.orgId, eventType: "document_sent", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: doc.row.client_id, entityName: doc.gate.name, metadata: { documentId, kind, title: doc.row.title, to: email } });
+    await logClientActivity({ orgId: ctx.orgId, eventType: "document_sent", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: doc.row.client_id, entityName: doc.gate.name, metadata: { documentId, kind, title: doc.row.title, to: email } });
   }
   revalidate(doc.row.client_id, documentId);
   return { ok: true };
@@ -168,7 +174,7 @@ export async function duplicateDocument(documentId: string, asKind?: DocumentKin
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: "Couldn't create the document." };
-  void logActivity({ orgId: ctx.orgId, eventType: "document_created", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: doc.row.client_id, entityName: doc.gate.name, metadata: { documentId: data.id, kind: KIND_LABEL[kind], title, from: doc.row.title } });
+  await logClientActivity({ orgId: ctx.orgId, eventType: "document_created", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: doc.row.client_id, entityName: doc.gate.name, metadata: { documentId: data.id, kind: KIND_LABEL[kind], title, from: doc.row.title } });
   revalidate(doc.row.client_id, data.id);
   return { ok: true, id: data.id };
 }
@@ -217,11 +223,31 @@ export async function draftDocumentWithAi(documentId: string, brief: string): Pr
   if (doc.row.status !== "draft") return { ok: false, error: "Only drafts can be redrafted." };
   const { data: sections } = await ctx.admin.from("client_sections").select("section, content").eq("client_id", doc.row.client_id);
   const intake = sectionsAsText(((sections ?? []) as { section: string; content: Record<string, unknown> }[]), canSeeSensitive(ctx, doc.gate));
+  // The structured knowledge too: brand voice, services and what they deliver, rules.
+  const [{ data: brandRow }, { data: services }, { data: rules }] = await Promise.all([
+    ctx.admin.from("client_brand").select("data").eq("client_id", doc.row.client_id).maybeSingle(),
+    ctx.admin.from("client_services").select("name, status, plans:client_deliverable_plans!client_deliverable_plans_service_id_fkey(title, quantity, cadence, active)").eq("client_id", doc.row.client_id),
+    ctx.admin.from("client_rules").select("body").eq("client_id", doc.row.client_id).is("archived_at", null).limit(30),
+  ]);
+  const kit = cleanBrand(brandRow?.data ?? {});
+  const known = [
+    kit.voice.summary ? `Brand voice: ${kit.voice.summary}` : "",
+    kit.voice.do.length ? `Do: ${kit.voice.do.join("; ")}` : "",
+    kit.voice.dont.length ? `Don't: ${kit.voice.dont.join("; ")}` : "",
+    (services ?? []).length
+      ? `Services now:\n${(services ?? []).map((sv) => {
+          const plans = (Array.isArray(sv.plans) ? sv.plans : []) as { title: string; quantity: number; cadence: string; active: boolean }[];
+          return `- ${sv.name} (${sv.status})${plans.filter((p) => p.active).map((p) => `; ${p.quantity} ${p.title} ${p.cadence === "weekly" ? "a week" : p.cadence === "one_off" ? "once" : "a month"}`).join("")}`;
+        }).join("\n")}`
+      : "",
+    (rules ?? []).length ? `Rules and preferences:\n${(rules ?? []).map((r) => `- ${r.body}`).join("\n")}` : "",
+  ].filter(Boolean).join("\n\n");
   const kind = KIND_LABEL[doc.row.kind as DocumentKind];
   const user = [
     `Document: ${kind} titled "${doc.row.title}" for ${doc.client?.name ?? "the client"}. Invoice currency: ${doc.client?.currency ?? "PKR"}.`,
     `Brief from the account manager:\n${(brief ?? "").trim().slice(0, 3000) || "(none given)"}`,
     intake ? `Client intake notes:\n${intake.slice(0, 12000)}` : "Client intake notes: none filled in yet.",
+    known ? `What we know about the client:\n${known.slice(0, 6000)}` : "",
   ].join("\n\n");
   let last = "";
   for (let attempt = 0; attempt < 2; attempt += 1) {

@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { ActivityLogEntry } from "@/types/activity";
 import { canBill, clientContext, gateClient, managedClientIds, canSeeSensitive, vaultClientIds, type ClientContext } from "@/lib/clients/access";
 import { CLIENT_SECTIONS, sectionFilled } from "@/lib/clients/sections";
+import { isDiscipline } from "@/lib/clients/disciplines";
 import type {
   ClientManager,
   CrewMember,
@@ -15,10 +16,11 @@ import type {
 } from "@/lib/clients/types";
 
 const CLIENT_COLUMNS =
-  "id, name, status, contact_name, email, phone, website, location, currency, services, summary, health_score, health_status, health_updated_at, started_on, created_at, updated_at, archived_at";
+  "id, name, status, contact_name, email, phone, website, location, currency, services, summary, health_score, health_status, health_updated_at, started_on, created_at, updated_at, archived_at, last_activity_at";
 
 type ClientDbRow = {
   id: string;
+  last_activity_at: string | null;
   name: string;
   status: ClientStatus;
   contact_name: string | null;
@@ -69,10 +71,10 @@ async function managersFor(ctx: ClientContext, clientIds: string[]): Promise<Map
   if (clientIds.length === 0) return out;
   const { data } = await ctx.admin
     .from("client_managers")
-    .select("client_id, role, vault, invoices, profiles(id, full_name, avatar, designation, role, is_active, archived_at)")
+    .select("client_id, role, vault, invoices, discipline, profiles(id, full_name, avatar, designation, role, is_active, archived_at)")
     .in("client_id", clientIds);
   type P = { id: string; full_name: string; avatar: unknown | null; designation: string | null; role: string; is_active: boolean; archived_at: string | null };
-  for (const row of (data ?? []) as unknown as { client_id: string; role: string | null; vault: boolean | null; invoices: boolean | null; profiles: P | P[] | null }[]) {
+  for (const row of (data ?? []) as unknown as { client_id: string; role: string | null; vault: boolean | null; invoices: boolean | null; discipline: string | null; profiles: P | P[] | null }[]) {
     const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
     if (!profile || !profile.is_active || profile.archived_at) continue;
     const leader = profile.role === "owner" || profile.role === "admin";
@@ -86,6 +88,7 @@ async function managersFor(ctx: ClientContext, clientIds: string[]): Promise<Map
       crewRole: row.role === "lead" ? "lead" : "member",
       vault: leader || Boolean(row.vault),
       invoices: leader || Boolean(row.invoices),
+      discipline: isDiscipline(row.discipline) ? row.discipline : null,
     });
     out.set(row.client_id, list);
   }
@@ -108,14 +111,11 @@ export const listClients = cache(async (): Promise<ClientRow[]> => {
   const rows = (data ?? []) as unknown as ClientDbRow[];
   const ids = rows.map((row) => row.id);
   const today = new Date().toISOString().slice(0, 10);
-  const [managers, { data: invoices }, { data: activity }] = await Promise.all([
+  const [managers, { data: invoices }] = await Promise.all([
     managersFor(ctx, ids),
     ids.some((id) => canBill(ctx, id))
       ? ctx.admin.from("invoices").select("client_id, status, due_date").in("client_id", ids.filter((id) => canBill(ctx, id))).eq("status", "sent")
       : Promise.resolve({ data: [] as { client_id: string; status: string; due_date: string | null }[] }),
-    ids.length
-      ? ctx.admin.from("activity_log").select("entity_id, created_at").eq("entity_type", "client").in("entity_id", ids).order("created_at", { ascending: false }).limit(500)
-      : Promise.resolve({ data: [] as { entity_id: string; created_at: string }[] }),
   ]);
   const open = new Map<string, number>();
   const overdue = new Map<string, number>();
@@ -123,11 +123,9 @@ export const listClients = cache(async (): Promise<ClientRow[]> => {
     open.set(row.client_id, (open.get(row.client_id) ?? 0) + 1);
     if (row.due_date && row.due_date < today) overdue.set(row.client_id, (overdue.get(row.client_id) ?? 0) + 1);
   }
-  const last = new Map<string, string>();
-  for (const row of activity ?? []) if (row.entity_id && !last.has(row.entity_id)) last.set(row.entity_id, row.created_at);
   return rows.map((row) =>
     toRow(row, managers.get(row.id) ?? [], {
-      lastActivityAt: last.get(row.id) ?? row.updated_at,
+      lastActivityAt: row.last_activity_at ?? row.updated_at,
       openInvoices: open.get(row.id) ?? 0,
       overdueInvoices: overdue.get(row.id) ?? 0,
     }),

@@ -438,7 +438,8 @@ export function TaskWindow({
         <div className="flex flex-col lg:min-h-0 lg:overflow-y-auto">
           <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-popover/95 px-5 py-3 backdrop-blur md:px-7">
             <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-              {(task ?? preview)?.departmentName ?? "Personal task"}
+              {(task ?? preview)?.departmentName ??
+                ((task ?? preview)?.clientName ? `Client work · ${(task ?? preview)?.clientName}` : "Personal task")}
               {task?.groupId ? " · one of a group" : ""}
             </p>
             {task && can.claim ? (

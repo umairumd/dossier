@@ -13,9 +13,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { saveClientCrew } from "@/lib/actions/clients/clients";
 import type { ClientManager, ClientRow, CrewMember, CrewRole } from "@/lib/clients/types";
+import { DISCIPLINES, DISCIPLINE_LABEL, type Discipline } from "@/lib/clients/disciplines";
+
+/** A first guess from the job title; changed in the dialog. */
+function guessDiscipline(designation: string | null | undefined): Discipline | null {
+  const t = (designation ?? "").toLowerCase();
+  if (/design/.test(t)) return "design";
+  if (/social|community/.test(t)) return "social";
+  if (/develop|engineer/.test(t)) return "dev";
+  if (/ads|media buy|performance/.test(t)) return "ads";
+  if (/content|writer|copy/.test(t)) return "content";
+  if (/manager|account|project/.test(t)) return "account";
+  return null;
+}
 import { cn } from "@/lib/utils";
 
-type Draft = Pick<CrewMember, "id" | "full_name" | "avatar" | "designation" | "leader" | "crewRole" | "vault" | "invoices">;
+type Draft = Pick<CrewMember, "id" | "full_name" | "avatar" | "designation" | "leader" | "crewRole" | "vault" | "invoices" | "discipline">;
 
 const toDraft = (crew: CrewMember[]): Draft[] => crew.map((m) => ({ ...m }));
 
@@ -54,6 +67,7 @@ export function CrewDialog({
         // The first person on an empty crew leads it.
         crewRole: list.length === 0 ? "lead" : "member",
         vault: Boolean(person.leader), invoices: Boolean(person.leader),
+        discipline: guessDiscipline(person.designation),
       },
     ]);
     setAdding(false);
@@ -61,7 +75,7 @@ export function CrewDialog({
 
   const save = () =>
     startTransition(async () => {
-      const result = await saveClientCrew(client.id, crew.map((m) => ({ profileId: m.id, role: m.crewRole, vault: m.vault, invoices: m.invoices })));
+      const result = await saveClientCrew(client.id, crew.map((m) => ({ profileId: m.id, role: m.crewRole, vault: m.vault, invoices: m.invoices, discipline: m.discipline })));
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -73,7 +87,7 @@ export function CrewDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{client.name} · Crew</DialogTitle>
           <DialogDescription>Who works on this client and what each person may open. Being on the crew is enough to see the client.</DialogDescription>
@@ -131,6 +145,13 @@ export function CrewDialog({
                         <SelectItem value="member">Member</SelectItem>
                       </SelectContent>
                     </Select>
+                    <Select value={m.discipline ?? "none"} disabled={!canManage} onValueChange={(v) => patch(m.id, { discipline: v === "none" ? null : (v as Discipline) })}>
+                      <SelectTrigger size="sm" className="w-32" aria-label={`What ${m.full_name} does on this client`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No discipline</SelectItem>
+                        {DISCIPLINES.map((d) => <SelectItem key={d} value={d}>{DISCIPLINE_LABEL[d]}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                     <Permission label="Vault" icon={<KeyRound className="size-3.5" />} checked={m.vault} locked={m.leader || !canManage} onChange={(v) => patch(m.id, { vault: v })} />
                     <Permission label="Invoices" icon={<Receipt className="size-3.5" />} checked={m.invoices} locked={m.leader || !canManage} onChange={(v) => patch(m.id, { invoices: v })} />
                     {canManage ? <RemoveButton name={m.full_name} className="max-sm:hidden" onClick={() => setCrew((list) => list.filter((x) => x.id !== m.id))} /> : null}
@@ -142,7 +163,8 @@ export function CrewDialog({
 
           <dl className="grid gap-x-6 gap-y-2 text-xs text-muted-foreground sm:grid-cols-2">
             <div><dt className="inline font-medium text-foreground">Lead · </dt><dd className="inline">the client&apos;s main people, shown first. Any number.</dd></div>
-            <div><dt className="inline font-medium text-foreground">Member · </dt><dd className="inline">sees the client, intake, files, feedback, proposals and activity.</dd></div>
+            <div><dt className="inline font-medium text-foreground">Member · </dt><dd className="inline">sees the client: overview, work, brand, profile, files, feedback, proposals and activity.</dd></div>
+            <div><dt className="inline font-medium text-foreground">Discipline · </dt><dd className="inline">what they do here. Picks their briefing, the rules they&apos;re told about and the plans they do.</dd></div>
             <div><dt className="inline font-medium text-foreground">Vault · </dt><dd className="inline">the client&apos;s logins (with two-step sign-in), Pricing and Internal notes.</dd></div>
             <div><dt className="inline font-medium text-foreground">Invoices · </dt><dd className="inline">sees and creates this client&apos;s invoices and its money.</dd></div>
           </dl>

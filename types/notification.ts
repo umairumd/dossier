@@ -27,7 +27,10 @@ export type NotificationType =
   | "task_commented"
   | "task_done"
   | "task_due"
-  | "client_assigned";
+  | "client_assigned"
+  | "client_mention"
+  | "client_rule"
+  | "client_briefing";
 
 export interface Notification {
   id: string;

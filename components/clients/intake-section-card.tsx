@@ -78,6 +78,8 @@ export function IntakeSectionCard({ clientId, definition, section }: { clientId:
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Values>(() => toValues(definition, section?.content));
   const [pending, startTransition] = useTransition();
+  // The version it was opened at: saving over someone else's newer save is refused.
+  const [openedVersion, setOpenedVersion] = useState(section?.version ?? 0);
   const Icon = ICONS[definition.key] ?? NotebookPen;
 
   const filledFields = definition.fields.filter((f) => hasValue(section?.content?.[f.key]));
@@ -85,13 +87,14 @@ export function IntakeSectionCard({ clientId, definition, section }: { clientId:
   const empty = filledFields.length === 0;
 
   const start = () => {
+    setOpenedVersion(section?.version ?? 0);
     setValues(toValues(definition, section?.content));
     setOpen(true);
   };
 
   const save = () =>
     startTransition(async () => {
-      const result = await saveClientSection(clientId, definition.key, values);
+      const result = await saveClientSection(clientId, definition.key, values, openedVersion);
       if (!result.ok) {
         toast.error(result.error);
         return;

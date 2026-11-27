@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Plus, Save, Trash2 } from "lucide-react";
+import { Check, Layers, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Field } from "@/components/shared/form-field";
 import { PageHeader } from "@/components/shared/page-header";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { createInvoice, updateInvoice, type InvoiceInput } from "@/lib/actions/clients/invoices";
+import { getServiceInvoiceLines } from "@/lib/actions/clients/work";
 import { CURRENCIES, formatMoney, invoiceTotals } from "@/lib/clients/money";
 import type { BillingSettings, Invoice } from "@/lib/clients/types";
 import { InvoiceActions } from "./invoice-actions";
@@ -74,6 +75,26 @@ export function InvoiceEditor({
     setClientId(id);
     const c = clients.find((x) => x.id === id);
     if (c && !invoice) setCurrency(c.currency);
+  };
+
+  /** The client's active, priced services as lines (the empty first line is replaced). */
+  const addFromServices = async () => {
+    const result = await getServiceInvoiceLines(clientId);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    const usable = result.lines.filter((l) => l.currency === currency);
+    if (usable.length === 0) {
+      toast.error(result.lines.length ? `None of the services is priced in ${currency}.` : "No active service has a price yet. Set prices on the client's Work tab.");
+      return;
+    }
+    setLines((ls) => {
+      const kept = ls.filter((l) => l.description.trim() || l.unitPrice.trim());
+      const added = usable.map((l) => ({ ...newLine(), description: l.description, unitPrice: String(l.unitPrice) }));
+      return [...kept, ...added].slice(0, 60);
+    });
+    toast.success(`${usable.length} line${usable.length === 1 ? "" : "s"} added from the services.`);
   };
 
   const setLine = (key: string, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -265,10 +286,16 @@ export function InvoiceEditor({
                 </div>
               );
             })}
-            <Button type="button" variant="outline" className="self-start" disabled={lines.length >= 60} onClick={() => setLines((ls) => [...ls, newLine()])}>
-              <Plus data-icon="inline-start" />
-              Add line
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" disabled={lines.length >= 60} onClick={() => setLines((ls) => [...ls, newLine()])}>
+                <Plus data-icon="inline-start" />
+                Add line
+              </Button>
+              <Button type="button" variant="ghost" disabled={!clientId || lines.length >= 60 || pending} onClick={() => void addFromServices()}>
+                <Layers data-icon="inline-start" />
+                From services
+              </Button>
+            </div>
             <div className="mt-2 flex flex-col gap-2 border-t border-edge pt-4 text-sm sm:ml-auto sm:w-80">
               <div className="flex items-center justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{formatMoney(totals.subtotal, currency)}</span></div>
               <div className="flex items-center justify-between gap-3">
