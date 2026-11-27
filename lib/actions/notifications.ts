@@ -1,13 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 
 export async function markNotificationRead(id: string): Promise<void> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) return;
 
   await supabase
@@ -22,9 +20,7 @@ export async function markNotificationRead(id: string): Promise<void> {
 /** Hide one For you row. Sets cleared_at, and read_at only when it is still null. */
 export async function clearNotification(id: string): Promise<void> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) return;
 
   const now = new Date().toISOString();
@@ -46,9 +42,7 @@ export async function clearNotification(id: string): Promise<void> {
 // Mark all notifications as read for current user
 export async function markAllNotificationsRead(): Promise<void> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) return;
 
   await supabase
@@ -62,9 +56,7 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 export async function deleteNotification(id: string): Promise<void> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) return;
 
   await supabase.from("notifications").delete().eq("id", id);
@@ -74,9 +66,7 @@ export async function deleteNotification(id: string): Promise<void> {
 
 export async function clearAllNotifications(): Promise<void> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) return;
 
   await supabase.from("notifications").delete().eq("profile_id", user.id);

@@ -1,6 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronsUpDown, LogOut } from "lucide-react";
+import { OrganizationMenuItems } from "@/components/layout/organization-switcher";
+import { NewOrganizationDialog } from "@/components/layout/new-organization-dialog";
+import type { Membership } from "@/lib/organizations/active";
 import { cn } from "@/lib/utils";
 import { SignOutForm } from "@/components/auth/sign-out-form";
 import { MemberAvatar } from "@/components/shared/member-avatar";
@@ -14,8 +18,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Profile } from "@/types/profile";
 
-export function UserMenu({ profile }: { profile: Profile }) {
+export function UserMenu({ profile, memberships = [] }: { profile: Profile; memberships?: Membership[] }) {
+  const [newOrgOpen, setNewOrgOpen] = useState(false);
   return (
+    <>
+    <NewOrganizationDialog open={newOrgOpen} onOpenChange={setNewOrgOpen} />
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
@@ -39,6 +46,7 @@ export function UserMenu({ profile }: { profile: Profile }) {
           </p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <OrganizationMenuItems memberships={memberships} activeOrganizationId={profile.organization_id} onCreate={() => setNewOrgOpen(true)} />
         <DropdownMenuItem asChild variant="destructive">
           <SignOutForm className="w-full">
             <button type="submit" className="flex w-full items-center gap-1.5">
@@ -49,6 +57,7 @@ export function UserMenu({ profile }: { profile: Profile }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }
 
@@ -60,11 +69,16 @@ function roleLabel(profile: Profile): string {
 export function SidebarAccount({
   profile,
   collapsed,
+  memberships = [],
 }: {
   profile: Profile;
   collapsed: boolean;
+  memberships?: Membership[];
 }) {
+  const [newOrgOpen, setNewOrgOpen] = useState(false);
   return (
+    <>
+    <NewOrganizationDialog open={newOrgOpen} onOpenChange={setNewOrgOpen} />
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
@@ -98,7 +112,7 @@ export function SidebarAccount({
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-56">
+      <DropdownMenuContent side="top" align="start" className="w-64">
         <DropdownMenuLabel>
           <p className="font-medium">{profile.full_name}</p>
           <p className="text-xs font-normal text-muted-foreground capitalize">
@@ -106,6 +120,7 @@ export function SidebarAccount({
           </p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <OrganizationMenuItems memberships={memberships} activeOrganizationId={profile.organization_id} onCreate={() => setNewOrgOpen(true)} />
         <DropdownMenuItem asChild variant="destructive">
           <SignOutForm className="w-full">
             <button type="submit" className="flex w-full items-center gap-1.5">
@@ -116,5 +131,6 @@ export function SidebarAccount({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    </>
   );
 }

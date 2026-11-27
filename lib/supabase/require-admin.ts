@@ -27,7 +27,24 @@ export async function requireAdminUser() {
     throw new Error("Not authorized.");
   }
 
-  return user;
+  // Service-role reads must be scoped by hand: this is the organization.
+  return { ...user, organizationId: profile.organization_id as string };
+}
+
+/**
+ * Owner or admin, and `profileId` is a person of their organization. The
+ * guard for actions that take a profile id from the browser and then use
+ * the service role: a leader of one organization must not reach another's
+ * people by guessing ids.
+ */
+export async function requireAdminOver(profileId: string): Promise<{ id: string; userId: string; email: string | null; organizationId: string }> {
+  const admin = await requireAdminUser();
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const { data } = await createAdminClient().from("profiles").select("organization_id").eq("id", profileId).maybeSingle();
+  if (!data || data.organization_id !== admin.organizationId) {
+    throw new Error("Not authorized.");
+  }
+  return admin;
 }
 
 export async function requireOwnerUser() {

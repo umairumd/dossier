@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { careersBase } from "@/lib/hiring/links";
+import { careersUrlFor } from "@/lib/hiring/careers-org";
 import { POSITION_TYPES } from "@/lib/hiring/schema";
 import { copyText } from "@/lib/hiring/site";
 import type { OpeningSummary } from "@/lib/hiring/types";
@@ -54,7 +54,7 @@ export default async function CareersPreviewPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <CareersFrame address={careersBase() ?? "careers.inomadigital.com"} site={site} roles={roles} current={null} liveUrl={careersBase()} hero={hero}>
+      <CareersFrame address={careersUrlFor(profile.organization_id) ?? "careers.yourcompany.com"} site={site} roles={roles} current={null} liveUrl={careersUrlFor(profile.organization_id)} hero={hero}>
         <div className="flex flex-col gap-12">
           {site.perks.length > 0 && (
             <section className="flex flex-col gap-4">

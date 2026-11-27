@@ -31,7 +31,7 @@ export async function sendBirthdayNotifications(
   const { data: settings } = await adminClient
     .from("organization_settings")
     .select("timezone")
-    .eq("id", true)
+    .eq("organization_id", orgId)
     .maybeSingle();
 
   const timezone = settings?.timezone ?? "UTC";

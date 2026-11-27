@@ -1,5 +1,6 @@
 "use server";
 
+import { forgetOrganization } from "@/lib/organizations/session-org";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -35,6 +36,9 @@ export async function login(
   if (error) {
     return { error: friendlyAuthErrorMessage(error.message) };
   }
+  // A choice left by an earlier account on this browser does not carry over:
+  // the next request pins the organization this account signed in to.
+  await forgetOrganization();
 
   revalidatePath("/", "layout");
   redirect("/");
@@ -64,7 +68,9 @@ export async function acceptInvite(formData: FormData): Promise<void> {
       redirect(`/accept-invite?token=${encodeURIComponent(token)}${why}`);
     }
     revalidatePath("/", "layout");
-    redirect("/onboarding");
+    // An account that already exists joins the new organization with nothing
+    // to set up; a new account chooses its password first.
+    redirect(outcome.joinedExistingAccount ? "/" : "/onboarding");
   }
 
   // A link sent before invitations had their own codes: a Supabase one-time
@@ -330,6 +336,8 @@ export async function markOnboarded(): Promise<{
 
 export async function logout() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // This device only. Supabase's default is every device on the account.
+  await supabase.auth.signOut({ scope: "local" });
+  await forgetOrganization();
   redirect("/login");
 }

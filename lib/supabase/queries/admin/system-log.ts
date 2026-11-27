@@ -1,4 +1,5 @@
 import { requireAdminUser } from "@/lib/supabase/require-admin";
+import { isPlatformOperator } from "@/lib/platform/operators";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import {
@@ -27,11 +28,14 @@ export interface SystemLog {
   summary: SystemLogSummary;
   /** False until the system_events migration has been run. */
   errorsRecorded: boolean;
+  /** Server errors, platform emails and the shared allowance are shown only to platform operators. */
+  platformView: boolean;
   windowDays: number;
 }
 
 export async function getSystemLog(): Promise<SystemLog> {
-  await requireAdminUser();
+  const user = await requireAdminUser();
+  const platformView = isPlatformOperator(user.email);
   const me = await getCurrentProfile();
   const organizationId = me?.organization_id ?? null;
   const admin = createAdminClient();
@@ -47,16 +51,24 @@ export async function getSystemLog(): Promise<SystemLog> {
     .limit(300);
 
   const [emails, errors, invitations, resets] = await Promise.all([
-    // This organization's emails, plus ones that belong to no organization (error alerts, tests).
+    // This organization's emails. Ones that belong to no organization (error
+    // alerts, tests) and server errors are the platform's, not any one
+    // organization's: only platform operators see them.
     organizationId
-      ? emailsQuery.or(`organization_id.eq.${organizationId},organization_id.is.null`)
-      : emailsQuery.is("organization_id", null),
-    admin
-      .from("system_events")
-      .select("id, source, method, route_type, message, digest, count, first_seen_at, last_seen_at")
-      .gte("last_seen_at", since)
-      .order("last_seen_at", { ascending: false })
-      .limit(150),
+      ? platformView
+        ? emailsQuery.or(`organization_id.eq.${organizationId},organization_id.is.null`)
+        : emailsQuery.eq("organization_id", organizationId)
+      : platformView
+        ? emailsQuery.is("organization_id", null)
+        : Promise.resolve({ data: [], error: null }),
+    platformView
+      ? admin
+          .from("system_events")
+          .select("id, source, method, route_type, message, digest, count, first_seen_at, last_seen_at")
+          .gte("last_seen_at", since)
+          .order("last_seen_at", { ascending: false })
+          .limit(150)
+      : Promise.resolve({ data: [], error: null }),
     organizationId
       ? admin
           .from("invitations")
@@ -132,6 +144,7 @@ export async function getSystemLog(): Promise<SystemLog> {
       allowance: Number.isFinite(cap) && cap > 0 ? cap : DEFAULT_DAILY_CAP,
     },
     errorsRecorded: !errors.error,
+    platformView,
     windowDays: WINDOW_DAYS,
   };
 }

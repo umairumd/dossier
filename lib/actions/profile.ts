@@ -1,15 +1,12 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** Fire-and-forget activity heartbeat. No revalidatePath. */
 export async function updateLastSeen(profileId: string): Promise<void> {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user || user.id !== profileId) return;
 

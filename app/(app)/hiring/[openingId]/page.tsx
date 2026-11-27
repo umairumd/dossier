@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { notFound } from "next/navigation";
 import { ApplicantsTable } from "@/components/hiring/applicants-table";
 import { OpeningActions } from "@/components/hiring/opening-actions";
+import { careersUrlFor } from "@/lib/hiring/careers-org";
 import { RoleBriefButton } from "@/components/hiring/role-brief";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,6 +52,7 @@ export default async function OpeningPage({ params }: { params: Promise<{ openin
             <RoleBriefButton openingId={opening.id} title={opening.title} positionTypes={opening.positionTypes} brief={opening.aiBrief} updatedAt={opening.aiBriefUpdatedAt} docIds={opening.aiDocIds} />
           </Suspense>
           <OpeningActions
+            careersUrl={careersUrlFor(profile.organization_id)}
             openingId={opening.id}
             slug={opening.slug}
             status={opening.status}

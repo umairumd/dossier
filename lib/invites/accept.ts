@@ -1,8 +1,10 @@
+import { rememberOrganization } from "@/lib/organizations/session-org";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { withinContinueLimit, type InvitationState } from "@/lib/invites/state";
 import { lookupInvitation } from "@/lib/invites/tokens";
 import { nextWindow } from "@/lib/links/limit";
 import { startSessionFor } from "@/lib/links/session";
+import { setActiveOrganization } from "@/lib/organizations/active";
 
 // Pressing Continue on an invitation. Server only.
 //
@@ -12,7 +14,7 @@ import { startSessionFor } from "@/lib/links/session";
 // finishes setup.
 
 export type AcceptOutcome =
-  | { ok: true }
+  | { ok: true; joinedExistingAccount: boolean }
   | { ok: false; reason: Exclude<InvitationState, "valid"> | "unknown" | "busy" | "failed" };
 
 export async function acceptInvitation(code: string): Promise<AcceptOutcome> {
@@ -30,6 +32,12 @@ export async function acceptInvitation(code: string): Promise<AcceptOutcome> {
   const next = nextWindow(window, now);
   const counted = { window_started_at: next.startedAt, window_count: next.count };
 
+  // The session that starts here acts in the invitation's organization (an
+  // account may belong to others): the claims go in before the token is made.
+  if (invitation.organizationId) {
+    await setActiveOrganization(admin, invitation.userId, invitation.organizationId, invitation.profileId);
+    await rememberOrganization(invitation.organizationId);
+  }
   const session = await startSessionFor(admin, invitation.profileId);
   if (!session.ok) {
     console.error("[invite] Continue failed:", session.error);
@@ -47,7 +55,9 @@ export async function acceptInvitation(code: string): Promise<AcceptOutcome> {
       continue_count: invitation.continueCount + 1,
       last_continued_at: now.toISOString(),
       last_failure: null,
+      // An existing account has nothing to set up: Continue is the acceptance.
+      ...(invitation.joinsExistingAccount ? { accepted_at: now.toISOString() } : {}),
     })
     .eq("id", invitation.id);
-  return { ok: true };
+  return { ok: true, joinedExistingAccount: invitation.joinsExistingAccount };
 }

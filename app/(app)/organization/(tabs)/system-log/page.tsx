@@ -31,6 +31,7 @@ async function SystemLogSection() {
       entries={log.entries}
       summary={log.summary}
       errorsRecorded={log.errorsRecorded}
+      platformView={log.platformView}
       windowDays={log.windowDays}
       timeZone={settings.timezone}
     />

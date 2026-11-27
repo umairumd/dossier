@@ -285,6 +285,12 @@ Admins cannot perform destructive actions on themselves:
 
 ---
 
+## Organizations
+
+Every policy is scoped to the active organization (see `docs/ORGANIZATIONS.md`):
+a role applies inside one organization, and an account that belongs to
+several has a separate profile, with its own role, in each.
+
 ## Client Grants (not roles)
 
 Clients, invoices and documents are opened by grants on a member's profile,

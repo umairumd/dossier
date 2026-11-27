@@ -13,8 +13,11 @@ type AdminClient = ReturnType<typeof createAdminClient>;
 
 export async function startSessionFor(
   admin: AdminClient,
-  userId: string,
+  profileId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  // The link names a profile; the session belongs to the account behind it.
+  const { data: profile } = await admin.from("profiles").select("user_id").eq("id", profileId).maybeSingle();
+  const userId = (profile?.user_id as string | undefined) ?? profileId;
   const { data: account, error: accountError } = await admin.auth.admin.getUserById(userId);
   const email = account?.user?.email;
   if (accountError || !email) {

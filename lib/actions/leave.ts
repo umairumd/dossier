@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/lib/notifications/create";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   LEAVE_REQUEST_TYPE_LABELS,
@@ -26,9 +26,7 @@ export async function submitLeaveRequestAction(input: {
   notes?: string;
 }): Promise<SubmitLeaveRequestResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) {
     return { success: false, error: "Not authenticated." };
   }

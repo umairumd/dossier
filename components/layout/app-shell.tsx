@@ -12,6 +12,8 @@ import {
 } from "@/lib/supabase/queries/notifications";
 import { getOrganizationName } from "@/lib/supabase/queries/organization";
 import type { Profile } from "@/types/profile";
+import { membershipsOf } from "@/lib/organizations/active";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function AppShell({
   profile,
@@ -49,10 +51,12 @@ export async function AppShell({
     }))
     .filter((section) => section.items.length > 0);
 
-  const [orgName, unreadCount, notifications] = await Promise.all([
+  const [orgName, unreadCount, notifications, memberships] = await Promise.all([
     getOrganizationName(),
     getUnreadNotificationCount(),
     getMyNotifications(),
+    // Every organization this account belongs to, for the switcher.
+    membershipsOf(createAdminClient(), profile.user_id),
   ]);
 
   const mainSections = sections.filter((section) => !section.pinToBottom);
@@ -67,6 +71,7 @@ export async function AppShell({
         accountSections={accountSections}
         orgName={orgName ?? undefined}
         profile={profile}
+        memberships={memberships}
       />
       <div className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2">
         {/* relative: absolutely positioned bits inside the page (screen-reader
@@ -84,6 +89,7 @@ export async function AppShell({
           profile={profile}
           notificationCount={unreadCount}
           notifications={notifications}
+          memberships={memberships}
         />
         <main className="isolate flex-1 p-4 md:p-6">
           {/* A page that needs the room (the attendance grid) marks its root

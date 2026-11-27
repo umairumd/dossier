@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApplyPreview } from "@/components/hiring/apply-preview";
 import { composeForm } from "@/lib/hiring/compose";
-import { careersBase, careersPath } from "@/lib/hiring/links";
+import { careersPath } from "@/lib/hiring/links";
+import { careersUrlFor } from "@/lib/hiring/careers-org";
 import { isPositionType, optionsOf, positionFromText } from "@/lib/hiring/schema";
 import { getHiringOverview, getOpening, getSharedSets, getSiteSettings } from "@/lib/supabase/queries/admin/hiring";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -41,7 +42,8 @@ export default async function CareersRolePreviewPage({ params, searchParams }: {
     preset.channel = optionsOf(channel).find((option) => option.toLowerCase() === source.toLowerCase()) ?? source;
   }
 
-  const address = `${careersBase() ?? "careers.inomadigital.com"}${careersPath(slug, { position, source: source || null })}`;
+  const base = careersUrlFor(profile.organization_id);
+  const address = `${base ?? "careers.yourcompany.com"}${careersPath(slug, { position, source: source || null })}`;
   const notTaking = opening.status !== "open" || opening.version === null;
   const roles = openings
     .filter((item) => item.status !== "closed")
@@ -49,7 +51,7 @@ export default async function CareersRolePreviewPage({ params, searchParams }: {
     .map((item) => ({ slug: item.slug, title: item.title, live: item.status === "open" && item.version !== null }));
 
   return (
-    <CareersFrame address={address} site={site} roles={roles} current={slug} liveUrl={careersBase() ? `${careersBase()}${careersPath(slug)}` : null}>
+    <CareersFrame address={address} site={site} roles={roles} current={slug} liveUrl={base ? `${base}${careersPath(slug)}` : null}>
       <div className="flex flex-col gap-6">
         {notTaking && (
           <p className="mx-auto max-w-xl rounded-lg px-3 py-2 text-center text-[13px]" style={{ background: "color-mix(in oklab, var(--site-primary) 10%, var(--site-surface))", color: "var(--site-text)" }}>

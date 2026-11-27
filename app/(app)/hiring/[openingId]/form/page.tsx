@@ -2,6 +2,7 @@ import { BreadcrumbLabel } from "@/components/layout/breadcrumb-label";
 import { PageHeader } from "@/components/shared/page-header";
 import { notFound } from "next/navigation";
 import { FormBuilder } from "@/components/hiring/form-builder";
+import { careersUrlFor } from "@/lib/hiring/careers-org";
 import { UseImportedBanner } from "@/components/hiring/use-imported-banner";
 import { getOpening, getSharedSets } from "@/lib/supabase/queries/admin/hiring";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -25,7 +26,7 @@ export default async function OpeningFormPage({ params }: { params: Promise<{ op
         <UseImportedBanner openingId={opening.id} versionId={opening.lastImport.versionId} count={opening.lastImport.questions} goToForm={false} />
       )}
       {/* Keyed so the builder starts again from the saved questions when they change from outside it. */}
-      <FormBuilder key={opening.draftQuestions.map((question) => question.id).join(",")} opening={opening} sharedSets={sharedSets} />
+      <FormBuilder key={opening.draftQuestions.map((question) => question.id).join(",")} opening={opening} sharedSets={sharedSets} careersUrl={careersUrlFor(profile.organization_id)} />
     </div>
   );
 }

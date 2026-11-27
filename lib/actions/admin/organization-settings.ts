@@ -53,7 +53,7 @@ export async function updateReportDeadline(
       updated_at: new Date().toISOString(),
       updated_by: admin.id,
     })
-    .eq("id", true);
+    .eq("organization_id", admin.organizationId);
 
   if (error) {
     return { success: false, error: "Failed to update the report deadline." };
@@ -103,7 +103,7 @@ export async function updateOrgName(
   const { error } = await supabase
     .from("organization_settings")
     .update({ org_name: trimmed, updated_at: new Date().toISOString() })
-    .eq("id", true);
+    .eq("organization_id", admin.organizationId);
 
   if (error) {
     return { success: false, error: "Failed to update organization name." };
@@ -140,7 +140,7 @@ export async function updateTimezone(
   const { error } = await supabase
     .from("organization_settings")
     .update({ timezone, updated_at: new Date().toISOString() })
-    .eq("id", true);
+    .eq("organization_id", admin.organizationId);
 
   if (error) {
     return { success: false, error: "Failed to update timezone." };
@@ -174,7 +174,7 @@ export async function updateWorkingDays(
       working_days: days,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", true);
+    .eq("organization_id", admin.organizationId);
 
   if (error) {
     return { success: false, error: "Failed to update working days." };
@@ -202,7 +202,7 @@ export async function updateReportDeadlineLocal(
       report_deadline_hour_local: hourLocal,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", true);
+    .eq("organization_id", admin.organizationId);
 
   if (error) {
     return { success: false, error: "Failed to update the report deadline." };
@@ -294,7 +294,7 @@ export async function updateAttendanceSettings(settings: {
       shift_evening_end: settings.shiftEveningEnd + ":00",
       updated_at: new Date().toISOString(),
     })
-    .eq("id", true);
+    .eq("organization_id", admin.organizationId);
 
   if (error) {
     return { success: false, error: "Failed to update attendance settings." };

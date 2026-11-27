@@ -4,7 +4,7 @@ import { isLeader, managesTeam } from "@/lib/helpers/access";
 import { revalidatePath } from "next/cache";
 import { requireAdminUser } from "@/lib/supabase/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import {
   getActorLogContext,
@@ -30,9 +30,7 @@ export type TemplateFieldInput = {
 
 async function getCurrentOrganizationId(): Promise<string | null> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   if (!user) {
     return null;
@@ -74,9 +72,7 @@ export async function createTemplate(input: {
   fields: TemplateFieldInput[];
 }): Promise<{ success: boolean; id?: string; error?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) {
     return { success: false, error: "Not authenticated." };
   }
@@ -479,9 +475,7 @@ export async function assignDepartmentTemplate(input: {
   templateId: string | null;
 }): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) {
     return { success: false, error: "Not authenticated." };
   }
@@ -561,9 +555,7 @@ export async function assignProfileTemplate(input: {
   templateId: string | null;
 }): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
   if (!user) {
     return { success: false, error: "Not authenticated." };
   }

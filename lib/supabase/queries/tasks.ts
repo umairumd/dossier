@@ -59,7 +59,9 @@ async function loadPeople(ids: (string | null | undefined)[]): Promise<Map<strin
 }
 
 async function loadDepartmentNames(): Promise<Map<string, string>> {
-  const { data } = await createAdminClient().from("departments").select("id, name");
+  // Department names are readable by everyone in the organization (RLS).
+  const supabase = await createClient();
+  const { data } = await supabase.from("departments").select("id, name");
   return new Map((data ?? []).map((row) => [row.id as string, row.name as string]));
 }
 
@@ -220,7 +222,8 @@ export const getTaskBoards = cache(async (): Promise<{ id: string; name: string 
   const me = await getCurrentProfile();
   if (!me) return [];
   const rights = await getTaskRights(me);
-  const { data } = await createAdminClient()
+  const supabase = await createClient();
+  const { data } = await supabase
     .from("departments")
     .select("id, name")
     .is("archived_at", null)

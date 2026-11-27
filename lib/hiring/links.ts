@@ -26,7 +26,11 @@ export function careersPath(slug: string, options: { position?: PositionType | n
   return `/${slug}${query ? `?${query}` : ""}`;
 }
 
-export function careersLink(slug: string, options: { position?: PositionType | null; source?: string | null } = {}): string | null {
-  const base = careersBase();
+/** The full link on the careers site at `base` (from careersUrlFor on the server); null without one. */
+export function careersLink(
+  base: string | null,
+  slug: string,
+  options: { position?: PositionType | null; source?: string | null } = {},
+): string | null {
   return base ? `${base}${careersPath(slug, options)}` : null;
 }

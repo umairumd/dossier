@@ -7,6 +7,8 @@ export type UserRole = "owner" | "admin" | "member";
 
 export interface Profile {
   id: string;
+  /** The account (auth.users) behind this profile; one account can have a profile per organization. */
+  user_id: string;
   full_name: string;
   role: UserRole;
   organization_id: string | null;

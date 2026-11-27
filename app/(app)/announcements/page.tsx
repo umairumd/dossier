@@ -24,7 +24,7 @@ export default async function AnnouncementsPage() {
   if (canAnnounce || canSendPersonal) {
     const [pool, { data: departmentRows }] = await Promise.all([
       loadAudiencePool(me.organization_id),
-      createAdminClient().from("departments").select("id, name, archived_at").order("name"),
+      createAdminClient().from("departments").select("id, name, archived_at").eq("organization_id", me.organization_id).order("name"),
     ]);
     const departments = (departmentRows ?? [])
       .filter((row) => !row.archived_at && (rights.all || rights.departmentIds.includes(row.id)))
@@ -71,7 +71,7 @@ export default async function AnnouncementsPage() {
     ),
   ];
   const [{ data: allDepartments }, { data: namedPeople }, progress] = await Promise.all([
-    createAdminClient().from("departments").select("id, name"),
+    createAdminClient().from("departments").select("id, name").eq("organization_id", me.organization_id),
     namedIds.length > 0
       ? createAdminClient()
           .from("profiles")

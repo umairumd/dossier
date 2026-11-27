@@ -4,7 +4,7 @@ import { firstName } from "@/lib/helpers/text";
 import { cache } from "react";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { getCommentsForReports } from "@/lib/supabase/queries/report-comments";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getOrgAdminIds, notifyGrouped } from "@/lib/notifications/grouped";
@@ -52,9 +52,7 @@ export async function submitDailyReport(
 
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   if (!user) {
     return {
@@ -188,9 +186,7 @@ export async function updateDailyReport(
 ): Promise<SubmitReportResult> {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   if (!user) {
     return {
@@ -285,9 +281,7 @@ export async function addReportComment(
   body: string,
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   if (!user) {
     return { success: false, error: "You must be signed in to comment." };
@@ -421,9 +415,7 @@ export async function deleteReportComment(
   commentId: string,
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   if (!user) {
     return {

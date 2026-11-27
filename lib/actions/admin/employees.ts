@@ -13,6 +13,7 @@ import {
 import { randomBytes } from "node:crypto";
 import { sendInvitation } from "@/lib/invites/link";
 import { revokeInvitationsFor } from "@/lib/invites/tokens";
+import { accountFor, deleteProfileOrAccount, setAccountAccess } from "@/lib/organizations/accounts";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
 import { getOrganizationName } from "@/lib/supabase/queries/organization";
 import {
@@ -80,21 +81,15 @@ export async function inviteEmployee(
   // Resolve org before createUser so the invitee profile can be stamped
   // with organization_id (handle_new_user does not set it).
   const supabase = await createClient();
-  const {
-    data: { user: adminUser },
-  } = await supabase.auth.getUser();
+  const adminProfile = await getCurrentProfile();
+  // The inviter as a profile in this organization (an account can be in several).
+  const adminUser = adminProfile ? { id: adminProfile.id } : null;
 
-  if (!adminUser) {
+  if (!adminUser || !adminProfile) {
     return { success: false, error: "Not authenticated." };
   }
 
-  const { data: adminProfile } = await supabase
-    .from("profiles")
-    .select("organization_id, full_name")
-    .eq("id", adminUser.id)
-    .maybeSingle();
-
-  const orgId = adminProfile?.organization_id;
+  const orgId = adminProfile.organization_id;
   if (!orgId) {
     return {
       success: false,
@@ -112,23 +107,57 @@ export async function inviteEmployee(
     user_metadata: { full_name: fullName },
   });
 
+  // The id every table will reference: the new account's id, or a fresh
+  // profile id when the account already exists (a member of another
+  // organization on Dossier joining this one too).
+  let userId: string;
+  let existingAccount = false;
+
   if (error) {
     if (
       error.code === "email_exists" ||
       error.message?.toLowerCase().includes("already been registered")
     ) {
-      return {
-        success: false,
-        fieldErrors: { email: "An account with this email already exists." },
-      };
+      const { data: accountId } = await adminClient.rpc("account_id_for_email", { p_email: email });
+      if (typeof accountId !== "string") {
+        return { success: false, fieldErrors: { email: "An account with this email already exists." } };
+      }
+      const { data: already } = await adminClient
+        .from("profiles")
+        .select("id")
+        .eq("user_id", accountId)
+        .eq("organization_id", orgId)
+        .maybeSingle();
+      if (already) {
+        return { success: false, fieldErrors: { email: "This person is already in your organization (check Archived)." } };
+      }
+      const profileId = crypto.randomUUID();
+      const { error: profileInsertError } = await adminClient.from("profiles").insert({
+        id: profileId,
+        user_id: accountId,
+        full_name: fullName,
+        role: "member",
+        organization_id: orgId,
+        // They already have a password: no onboarding, just the invitation to accept.
+        has_onboarded: true,
+        onboarded_at: new Date().toISOString(),
+        contract_start: firstOfMonthContaining(new Date().toISOString().slice(0, 10)),
+      });
+      if (profileInsertError) {
+        console.error("[invite] Could not add the existing account to this organization:", profileInsertError.message);
+        return { success: false, error: "Failed to create the invitation." };
+      }
+      userId = profileId;
+      existingAccount = true;
+    } else {
+      // Keep the cause in the server logs: a database error here usually
+      // means the signup trigger (handle_new_user) could not insert the profile.
+      console.error("[invite] createUser failed:", error.code, error.message);
+      return { success: false, error: "Failed to create the invitation." };
     }
-    // Keep the cause in the server logs: a database error here usually
-    // means the signup trigger (handle_new_user) could not insert the profile.
-    console.error("[invite] createUser failed:", error.code, error.message);
-    return { success: false, error: "Failed to create the invitation." };
+  } else {
+    userId = data.user.id;
   }
-
-  const userId = data.user.id;
 
   // The signup trigger (handle_new_user) already created a baseline
   // profile (role='member'); this applies the role and name the admin
@@ -153,7 +182,7 @@ export async function inviteEmployee(
   }
 
   const createdDay =
-    data.user.created_at?.slice(0, 10) ??
+    (!existingAccount && data?.user?.created_at?.slice(0, 10)) ||
     new Date().toISOString().slice(0, 10);
   const contractStart = firstOfMonthContaining(createdDay);
 
@@ -304,7 +333,10 @@ export async function resendInvitation(
     return { success: false, error: "This account is deactivated." };
   }
 
-  const { data: account, error: accountError } = await adminClient.auth.admin.getUserById(employeeId);
+  const link = await accountFor(adminClient, employeeId);
+  const { data: account, error: accountError } = link
+    ? await adminClient.auth.admin.getUserById(link.userId)
+    : { data: null, error: new Error("No account") };
   const email = account?.user?.email;
   if (accountError || !email) {
     return { success: false, error: "Couldn't find their email address." };
@@ -418,13 +450,22 @@ export async function updateEmployee(
   // the new address a confirmation link first: the admin is making this
   // change deliberately, not the employee self-serving it.
   const adminClient = createAdminClient();
-  const { data: before } = await adminClient.auth.admin.getUserById(input.id);
+  const link = await accountFor(adminClient, input.id);
+  if (!link) return { success: false, error: "Employee not found." };
+  const { data: before } = await adminClient.auth.admin.getUserById(link.userId);
   const emailChanged =
     (before?.user?.email ?? "").toLowerCase() !== validation.value.email.toLowerCase();
-  const { error: authError } = await adminClient.auth.admin.updateUserById(
-    input.id,
-    { email: validation.value.email, email_confirm: true },
-  );
+  // The email belongs to the account; an account shared with another
+  // organization is changed by its owner, in their own Settings.
+  if (emailChanged && link.othersTotal > 0) {
+    return {
+      success: false,
+      fieldErrors: { email: "This person is also a member of another organization, so only they can change their email." },
+    };
+  }
+  const { error: authError } = emailChanged
+    ? await adminClient.auth.admin.updateUserById(link.userId, { email: validation.value.email, email_confirm: true })
+    : { error: null };
 
   if (authError) {
     if (authError.code === "email_exists") {
@@ -518,12 +559,8 @@ export async function setEmployeeActive(
   }
 
   const adminClient = createAdminClient();
-  const { error: authError } = await adminClient.auth.admin.updateUserById(
-    employeeId,
-    { ban_duration: isActive ? "none" : DEACTIVATION_BAN_DURATION },
-  );
-
-  if (authError) {
+  const access = await setAccountAccess(adminClient, employeeId, isActive, DEACTIVATION_BAN_DURATION);
+  if (!access.ok) {
     return { success: false, error: "Failed to update account access." };
   }
 
@@ -613,12 +650,8 @@ export async function archiveEmployee(
   }
 
   const adminClient = createAdminClient();
-  const { error: authError } = await adminClient.auth.admin.updateUserById(
-    employeeId,
-    { ban_duration: DEACTIVATION_BAN_DURATION },
-  );
-
-  if (authError) {
+  const access = await setAccountAccess(adminClient, employeeId, false, DEACTIVATION_BAN_DURATION);
+  if (!access.ok) {
     return { success: false, error: "Failed to archive employee account." };
   }
 
@@ -679,12 +712,8 @@ export async function restoreEmployee(
   const admin = await requireAdminUser();
 
   const adminClient = createAdminClient();
-  const { error: authError } = await adminClient.auth.admin.updateUserById(
-    employeeId,
-    { ban_duration: "none" },
-  );
-
-  if (authError) {
+  const access = await setAccountAccess(adminClient, employeeId, true, DEACTIVATION_BAN_DURATION);
+  if (!access.ok) {
     return { success: false, error: "Failed to restore employee account." };
   }
 
@@ -799,9 +828,9 @@ export async function permanentlyDeleteEmployee(
   }
 
   const adminClient = createAdminClient();
-  const { error } = await adminClient.auth.admin.deleteUser(employeeId);
-
-  if (error) {
+  // The account itself goes only when this was its last organization.
+  const removed = await deleteProfileOrAccount(adminClient, employeeId);
+  if (!removed.ok) {
     return { success: false, error: "Failed to permanently delete employee." };
   }
 

@@ -50,9 +50,9 @@ async function writeFlag(userId: string, enabled: boolean): Promise<boolean> {
 export async function syncTwoStepFlag(): Promise<Result> {
   const user = await getAuthUser();
   if (!user) return { success: false, error: "Not signed in." };
-  const enabled = await hasVerifiedFactor(user.id);
+  const enabled = await hasVerifiedFactor(user.userId);
   if (enabled === null) return { success: false, error: "Couldn't check two-step sign-in. Try again." };
-  if (!(await writeFlag(user.id, enabled))) {
+  if (!(await writeFlag(user.userId, enabled))) {
     return { success: false, error: "Couldn't save the change. Try again." };
   }
   revalidatePath("/settings");
@@ -76,7 +76,7 @@ export async function resetTwoStep(employeeId: string): Promise<Result> {
   const admin = createAdminClient();
   const { data: target } = await admin
     .from("profiles")
-    .select("id, role, organization_id")
+    .select("id, user_id, role, organization_id")
     .eq("id", employeeId)
     .maybeSingle();
   if (!target || target.organization_id !== me.organization_id) {
@@ -86,20 +86,22 @@ export async function resetTwoStep(employeeId: string): Promise<Result> {
     return { success: false, error: "Only an owner can do this for an owner." };
   }
 
-  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: employeeId });
+  // Two-step belongs to the account, which may also be a member elsewhere.
+  const accountId = target.user_id as string;
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: accountId });
   if (error) return { success: false, error: "Couldn't check their two-step sign-in." };
   const factors = data?.factors ?? [];
   for (const factor of factors) {
     const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({
       id: factor.id,
-      userId: employeeId,
+      userId: accountId,
     });
     if (deleteError) {
       console.error("[two-step] Could not remove a factor:", deleteError.message);
       return { success: false, error: "Couldn't switch it off. Try again." };
     }
   }
-  await writeFlag(employeeId, false);
+  await writeFlag(accountId, false);
   revalidatePath(`/people/${employeeId}`);
   return { success: true, enabled: factors.some((factor) => factor.status === "verified") };
 }

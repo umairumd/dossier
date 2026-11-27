@@ -15,6 +15,15 @@ Roles: owner > admin > manager > member. A member can also be a supervisor
 (`member_supervisors`), which unlocks the team pages for the people they
 supervise.
 
+## Organizations
+
+Dossier is multi-tenant: any company can sign up (`/signup`, when
+`SIGNUPS_OPEN=true`), a signed-in account can create more organizations and
+switch between them from the account menu, and an invitation to an email
+that already has an account adds that person to the organization without a
+second sign-up. Everything below is per organization. Details, claims and
+the isolation rules: `docs/ORGANIZATIONS.md`.
+
 ## Navigation by role
 
 | Page | Route | Who |

@@ -29,12 +29,19 @@ export async function sendPasswordReset(rawEmail: string): Promise<void> {
     }
     if (!accountId) return;
 
+    // An account can belong to several organizations: the reset is for the
+    // account, carried by its first membership that is still active.
     const { data: person } = await admin
       .from("profiles")
-      .select("id, full_name, organization_id, is_active, archived_at")
-      .eq("id", accountId as string)
+      .select("id, full_name, organization_id")
+      .eq("user_id", accountId as string)
+      .eq("is_active", true)
+      .is("archived_at", null)
+      .not("organization_id", "is", null)
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle();
-    if (!person || !person.is_active || person.archived_at) return;
+    if (!person) return;
 
     const recent = await countRecentResets(admin, person.id as string);
     if (recent === null) {

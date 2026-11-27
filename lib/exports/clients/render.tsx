@@ -12,7 +12,7 @@ import { ClientDocumentPdf } from "./document-pdf";
 async function letterhead(orgId: string) {
   const admin = createAdminClient();
   const [{ data: settings }, { data: org }] = await Promise.all([
-    admin.from("organization_settings").select("billing").eq("id", true).maybeSingle(),
+    admin.from("organization_settings").select("billing").eq("organization_id", orgId).maybeSingle(),
     admin.from("organizations").select("name").eq("id", orgId).maybeSingle(),
   ]);
   return { billing: readBilling(settings?.billing), orgName: (org?.name as string | undefined) ?? "" };

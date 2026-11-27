@@ -44,12 +44,14 @@ export function SystemLogView({
   entries,
   summary,
   errorsRecorded,
+  platformView,
   windowDays,
   timeZone,
 }: {
   entries: SystemLogEntry[];
   summary: SystemLogSummary;
   errorsRecorded: boolean;
+  platformView: boolean;
   windowDays: number;
   timeZone: string;
 }) {
@@ -115,18 +117,22 @@ export function SystemLogView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className={platformView ? "grid grid-cols-2 gap-3 lg:grid-cols-4" : "grid grid-cols-2 gap-3"}>
         <Stat label="Emails sent · 24h" value={String(summary.emailsSent)} />
         <Stat
           label="Emails not sent · 24h"
           value={String(summary.emailsNotSent)}
           tone={summary.emailsNotSent > 0 ? "bad" : undefined}
         />
-        <Stat label="Errors · 24h" value={errorsRecorded ? String(summary.errors) : "–"} tone={summary.errors > 0 ? "bad" : undefined} />
-        <Stat label="Daily email allowance" value={`${summary.allowanceUsed} of ${summary.allowance}`} />
+        {platformView ? (
+          <>
+            <Stat label="Errors · 24h" value={errorsRecorded ? String(summary.errors) : "–"} tone={summary.errors > 0 ? "bad" : undefined} />
+            <Stat label="Daily email allowance" value={`${summary.allowanceUsed} of ${summary.allowance}`} />
+          </>
+        ) : null}
       </div>
 
-      {!errorsRecorded ? (
+      {platformView && !errorsRecorded ? (
         <p className="rounded-lg bg-warn/10 px-3 py-2 text-[13px] text-warn ring-1 ring-inset ring-warn/25">
           Server errors are not being recorded yet. Run the system_events migration in Supabase to turn that on.
         </p>
@@ -147,7 +153,7 @@ export function SystemLogView({
             { value: "all", label: "All", count: counts.all },
             { value: "problems", label: "Problems", count: counts.problems },
             { value: "email", label: "Emails", count: counts.email },
-            { value: "error", label: "Errors", count: counts.error },
+            ...(platformView ? [{ value: "error" as const, label: "Errors", count: counts.error }] : []),
             { value: "link", label: "Sign-in links", count: counts.link },
           ]}
         />

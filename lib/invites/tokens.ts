@@ -48,6 +48,11 @@ export interface InvitationLookup {
   /** For greeting the person on the invitation page. */
   fullName: string | null;
   organizationName: string | null;
+  /** The account behind the invited profile. */
+  userId: string;
+  organizationId: string | null;
+  /** An account that already exists on Dossier, added to another organization: no onboarding, Continue is the whole acceptance. */
+  joinsExistingAccount: boolean;
 }
 
 /** Finds the invitation a code belongs to and says what it is worth now. */
@@ -55,13 +60,13 @@ export async function lookupInvitation(admin: AdminClient, code: string): Promis
   if (!isInviteCode(code)) return null;
   const { data: row } = await admin
     .from("invitations")
-    .select("id, profile_id, expires_at, revoked_at, window_started_at, window_count, continue_count")
+    .select("id, profile_id, expires_at, revoked_at, accepted_at, window_started_at, window_count, continue_count")
     .eq("token_hash", fingerprint(code))
     .maybeSingle();
   if (!row) return null;
   const { data: person } = await admin
     .from("profiles")
-    .select("has_onboarded, is_active, archived_at, full_name, organization_id")
+    .select("user_id, has_onboarded, is_active, archived_at, full_name, organization_id")
     .eq("id", row.profile_id)
     .maybeSingle();
   if (!person) return null;
@@ -74,8 +79,11 @@ export async function lookupInvitation(admin: AdminClient, code: string): Promis
     organizationName: (organization?.name as string | undefined)?.trim() || null,
     id: row.id as string,
     profileId: row.profile_id as string,
+    userId: (person.user_id as string | undefined) ?? (row.profile_id as string),
+    organizationId: (person.organization_id as string | null) ?? null,
+    joinsExistingAccount: Boolean(person.has_onboarded) && !row.accepted_at,
     state: invitationState(
-      { expiresAt: row.expires_at as string, revokedAt: row.revoked_at as string | null },
+      { expiresAt: row.expires_at as string, revokedAt: row.revoked_at as string | null, acceptedAt: (row.accepted_at as string | null) ?? null },
       {
         hasOnboarded: Boolean(person.has_onboarded),
         isActive: Boolean(person.is_active),

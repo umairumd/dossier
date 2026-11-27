@@ -72,39 +72,28 @@ function computeEmployeeStatus(
   return "active";
 }
 
-// Shared by getAllEmployees and getEmployeeDetail: walks listUsers() once
-// to build an id -> auth fields map. email/last_sign_in_at/invited_at all
+// Shared by getAllEmployees and getEmployeeDetail: one account_summaries call
+// builds a profile id -> auth fields map. email/last_sign_in_at/invited_at all
 // live on auth.users, which PostgREST never exposes, even to admins — the
-// Admin API (service-role client) is the only way to read them.
-async function loadAuthUsersById(): Promise<Map<string, AuthUserSummary>> {
-  const adminClient = createAdminClient();
+// service-role function is the only way to read them, and it only answers
+// for the profiles asked about.
+async function loadAuthUsersById(profileIds: string[]): Promise<Map<string, AuthUserSummary>> {
+  // Keyed by profile id; the function joins to the account behind each
+  // (account_summaries, service role only).
   const authUsersById = new Map<string, AuthUserSummary>();
-  let page = 1;
-
-  for (;;) {
-    const { data, error: listError } = await adminClient.auth.admin.listUsers(
-      { page, perPage: 200 },
-    );
-
-    if (listError) {
-      throw new Error("Failed to load employee account status.");
-    }
-
-    for (const authUser of data.users) {
-      authUsersById.set(authUser.id, {
-        email: authUser.email ?? null,
-        emailConfirmedAt: authUser.email_confirmed_at ?? null,
-        lastSignInAt: authUser.last_sign_in_at ?? null,
-        invitedAt: authUser.invited_at ?? null,
-      });
-    }
-
-    if (data.users.length < 200) {
-      break;
-    }
-    page += 1;
+  if (profileIds.length === 0) return authUsersById;
+  const { data, error } = await createAdminClient().rpc("account_summaries", { p_ids: profileIds });
+  if (error) {
+    throw new Error("Failed to load employee account status.");
   }
-
+  for (const row of (data ?? []) as { id: string; email: string | null; email_confirmed_at: string | null; last_sign_in_at: string | null; invited_at: string | null }[]) {
+    authUsersById.set(row.id, {
+      email: row.email ?? null,
+      emailConfirmedAt: row.email_confirmed_at ?? null,
+      lastSignInAt: row.last_sign_in_at ?? null,
+      invitedAt: row.invited_at ?? null,
+    });
+  }
   return authUsersById;
 }
 
@@ -264,7 +253,7 @@ export const getAllEmployees = cache(async (): Promise<EmployeeListItem[]> => {
   const supabase = await createClient();
 
   // Profiles, leave ledgers, account status and memberships in one round.
-  const [{ data: profiles, error }, remainingByProfile, authUsersById, lookups] =
+  const [{ data: profiles, error }, remainingByProfile, lookups] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -272,7 +261,6 @@ export const getAllEmployees = cache(async (): Promise<EmployeeListItem[]> => {
         .eq("exclude_from_attendance", false)
         .order("full_name", { ascending: true }),
       loadActiveLeaveRemainingByProfile(supabase),
-      loadAuthUsersById(),
       loadMembershipLookups(supabase),
     ]);
 
@@ -281,6 +269,7 @@ export const getAllEmployees = cache(async (): Promise<EmployeeListItem[]> => {
   }
 
   const profileRows = (profiles as unknown as ProfileRow[]) ?? [];
+  const authUsersById = await loadAuthUsersById(profileRows.map((profile) => profile.id));
 
   const employees = withMemberships(
     profileRows.map((profile) => {
@@ -341,17 +330,17 @@ export const getEmployeeDetail = cache(
 
     // Independent reads run together. Reports load only the two columns the
     // stats need; the report history card pages through full reports on its
-    // own (getReportsForAuthor). getUserById is one Admin API call, instead
-    // of walking every page of listUsers() to find one row.
+    // own (getReportsForAuthor). The account fields come from one
+    // account_summaries call for this profile alone.
     const [
       { data: profile, error },
-      { data: authUserData },
+      accountById,
       { data: reports, error: reportsError },
       settings,
       { data: attendanceRows },
     ] = await Promise.all([
       supabase.from("profiles").select(PROFILE_SELECT).eq("id", employeeId).maybeSingle(),
-      createAdminClient().auth.admin.getUserById(employeeId),
+      loadAuthUsersById([employeeId]),
       supabase
         .from("daily_reports")
         .select("report_date, submitted_at")
@@ -378,14 +367,7 @@ export const getEmployeeDetail = cache(
       throw new Error("Failed to load employee reports.");
     }
 
-    const authUser: AuthUserSummary | undefined = authUserData.user
-      ? {
-          email: authUserData.user.email ?? null,
-          emailConfirmedAt: authUserData.user.email_confirmed_at ?? null,
-          lastSignInAt: authUserData.user.last_sign_in_at ?? null,
-          invitedAt: authUserData.user.invited_at ?? null,
-        }
-      : undefined;
+    const authUser: AuthUserSummary | undefined = accountById.get(employeeId);
 
     const allReports = (reports as ReportStatsInput[]) ?? [];
 

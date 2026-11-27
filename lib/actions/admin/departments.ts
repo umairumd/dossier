@@ -43,7 +43,7 @@ export async function createDepartment(
   const supabase = await createClient();
   const { data: created, error } = await supabase
     .from("departments")
-    .insert({ name: validation.value.name })
+    .insert({ name: validation.value.name, organization_id: admin.organizationId })
     .select("id, name")
     .single();
 

@@ -39,6 +39,7 @@ export function OpeningActions({
   version,
   total,
   lastImport,
+  careersUrl,
 }: {
   openingId: string;
   slug: string;
@@ -48,12 +49,14 @@ export function OpeningActions({
   version: number | null;
   total: number;
   lastImport: { versionId: string; sourceName: string | null; applicants: number } | null;
+  /** This organization's careers site, or null when it has none. */
+  careersUrl: string | null;
 }) {
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmUndo, setConfirmUndo] = useState(false);
   const [pending, startTransition] = useTransition();
-  const link = careersLink(slug);
+  const link = careersLink(careersUrl, slug);
 
   function changeStatus(next: string) {
     if (next === status) return;

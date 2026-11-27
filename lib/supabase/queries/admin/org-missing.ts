@@ -14,7 +14,7 @@ export { getOrgRosterSize as getOrgTeamSize };
 
 export const getOrgMissingReportsToday = cache(
   async (): Promise<MissingReportRow[]> => {
-    await requireAdminUser();
+    const admin = await requireAdminUser();
 
     const settings = await getOrganizationSettings();
     const today = todayInTimezone(settings.timezone);
@@ -30,6 +30,7 @@ export const getOrgMissingReportsToday = cache(
         adminClient
           .from("profiles")
           .select("id, full_name, created_at, onboarded_at")
+          .eq("organization_id", admin.organizationId)
           .match(REPORTING_MATCH)
           .is("archived_at", null)
           .order("full_name", { ascending: true }),

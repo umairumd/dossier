@@ -10,7 +10,7 @@ export async function sendTaskReminders(orgId: string): Promise<{ dueTomorrow: n
   const { data: settings } = await admin
     .from("organization_settings")
     .select("timezone")
-    .eq("id", true)
+    .eq("organization_id", orgId)
     .maybeSingle();
   const today = todayInTimezone(settings?.timezone ?? "UTC");
   const tomorrow = shiftReportDate(today, 1);

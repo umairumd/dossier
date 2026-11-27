@@ -25,12 +25,13 @@ export interface OrgDepartment {
 }
 
 export const getOrgRosterSize = cache(async (): Promise<number> => {
-  await requireAdminUser();
+  const admin = await requireAdminUser();
 
   const adminClient = createAdminClient();
   const { count, error } = await adminClient
     .from("profiles")
     .select("id", { count: "exact", head: true })
+    .eq("organization_id", admin.organizationId)
     .match(REPORTING_MATCH)
     .is("archived_at", null);
 
@@ -45,7 +46,7 @@ export const getOrgReportsForDate = cache(
   async (
     date: string,
   ): Promise<{ members: OrgMemberReport[]; departments: OrgDepartment[] }> => {
-    await requireAdminUser();
+    const admin = await requireAdminUser();
 
     const adminClient = createAdminClient();
 
@@ -59,6 +60,7 @@ export const getOrgReportsForDate = cache(
       adminClient
         .from("profiles")
         .select("id, full_name, designation, avatar_url, avatar, is_remote, employment_type, created_at, onboarded_at")
+        .eq("organization_id", admin.organizationId)
         .match(REPORTING_MATCH)
         .is("archived_at", null)
         .order("full_name", { ascending: true }),
@@ -69,11 +71,13 @@ export const getOrgReportsForDate = cache(
       adminClient
         .from("departments")
         .select("id, name, department_managers(profile_id)")
+        .eq("organization_id", admin.organizationId)
         .is("archived_at", null)
         .order("name", { ascending: true }),
       adminClient
         .from("attendance_records")
         .select("profile_id, status")
+        .eq("org_id", admin.organizationId)
         .eq("date", date)
         .in("status", AWAY_STATUSES),
       // All assignments, filtered to the roster below: one round, not two.

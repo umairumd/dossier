@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createNotification } from "@/lib/notifications/create";
-import { requireAdminUser } from "@/lib/supabase/require-admin";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdminOver, requireAdminUser } from "@/lib/supabase/require-admin";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   computeAccruedForWindow,
@@ -102,9 +102,9 @@ export async function assignShiftAction(
   shiftType: ShiftType,
   effectiveFrom: string,
 ): Promise<AttendanceActionResult> {
-  const admin = await requireAdminUser();
+  const admin = await requireAdminOver(profileId);
 
-  if (!orgId || orgId.trim() === "") {
+  if (!orgId || orgId.trim() === "" || orgId !== admin.organizationId) {
     return { success: false, error: "Organization ID is required." };
   }
 
@@ -179,9 +179,10 @@ export async function saveAttendanceRecordAction(record: {
   leaveDeducted: number;
   notes?: string | null;
 }): Promise<AttendanceActionResult> {
-  const admin = await requireAdminUser();
+  const admin = await requireAdminOver(record.profileId);
+  if (record.orgId !== admin.organizationId) return { success: false, error: "Not authorized." };
   const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
+  const userData = { user: await getAuthUser() };
 
   const oldLeaveDeducted = await fetchExistingLeaveDeducted(
     supabase,
@@ -275,7 +276,7 @@ export async function reviewLeaveRequestAction(
   const admin = await requireAdminUser();
   const supabase = await createClient();
   const adminClient = createAdminClient();
-  const { data: userData } = await supabase.auth.getUser();
+  const userData = { user: await getAuthUser() };
 
   const { data: req, error: fetchError } = await supabase
     .from("leave_requests")
@@ -436,7 +437,8 @@ export async function initLeaveBalanceAction(
   orgId: string,
   joinDate: string,
 ): Promise<AttendanceActionResult> {
-  await requireAdminUser();
+  const admin = await requireAdminOver(profileId);
+  if (orgId !== admin.organizationId) return { success: false, error: "Not authorized." };
   const result = await insertLeaveBalanceRecord(
     createAdminClient(),
     profileId,
@@ -457,7 +459,7 @@ export async function adjustLeaveBalance(
   adjustment: number,
   note: string,
 ): Promise<AttendanceActionResult> {
-  await requireAdminUser();
+  await requireAdminOver(profileId);
 
   const trimmedNote = note.trim();
   if (trimmedNote.length < 10) {
@@ -471,10 +473,7 @@ export async function adjustLeaveBalance(
     };
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser();
 
   if (!user) {
     return { success: false, error: "Not authenticated." };
@@ -605,6 +604,7 @@ export async function runMonthlyAccrualAction(
   error?: string;
 }> {
   const admin = await requireAdminUser();
+  const orgId = admin.organizationId;
 
   const now = new Date();
   const currentYear = now.getFullYear();
@@ -636,6 +636,7 @@ export async function runMonthlyAccrualAction(
     adminClient
       .from("profiles")
       .select("id")
+      .eq("organization_id", orgId)
       .eq("is_active", true)
       .is("archived_at", null)
       .eq("exclude_from_attendance", false),
@@ -810,7 +811,7 @@ export async function clearAttendanceAction(
   employeeId: string,
   date: string,
 ): Promise<AttendanceActionResult> {
-  await requireAdminUser();
+  await requireAdminOver(employeeId);
   const supabase = await createClient();
 
   const { data: existing, error: fetchError } = await supabase
@@ -866,6 +867,7 @@ export async function markDayAsHolidayAction(
   const { data: profiles, error: profilesError } = await adminClient
     .from("profiles")
     .select("id")
+    .eq("organization_id", orgId)
     .eq("is_active", true)
     .is("archived_at", null)
     .eq("exclude_from_attendance", false);
@@ -958,20 +960,13 @@ export async function unmarkHolidayAction(
 ): Promise<{ success: boolean; error?: string }> {
   await requireAdminUser();
   const supabase = await createClient();
-  const { data: me } = await supabase.auth.getUser();
-  if (me.user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("organization_id")
-      .eq("id", me.user.id)
-      .maybeSingle();
-    if (profile?.organization_id) {
-      await createAdminClient()
-        .from("org_holidays")
-        .delete()
-        .eq("organization_id", profile.organization_id)
-        .eq("date", date);
-    }
+  {
+    const admin = await requireAdminUser();
+    await createAdminClient()
+      .from("org_holidays")
+      .delete()
+      .eq("organization_id", admin.organizationId)
+      .eq("date", date);
   }
 
   const { error } = await supabase
@@ -993,7 +988,7 @@ export async function fetchReportForAttendance(
   authorId: string,
   date: string,
 ): Promise<{ success: boolean; report?: DailyReport; error?: string }> {
-  await requireAdminUser();
+  await requireAdminOver(authorId);
 
   try {
     const report = await getReportByAuthorAndDate(authorId, date);
@@ -1123,7 +1118,7 @@ export async function previewContractStartChangeAction(
   | { success: true; preview: ContractStartPreview }
   | { success: false; error: string }
 > {
-  await requireAdminUser();
+  await requireAdminOver(profileId);
   const actor = await getCurrentProfile();
   if (!actor?.organization_id) {
     return { success: false, error: "Not authorized." };
@@ -1170,7 +1165,7 @@ export async function updateContractStartAction(
   profileId: string,
   yyyyMm: string,
 ): Promise<AttendanceActionResult> {
-  await requireAdminUser();
+  await requireAdminOver(profileId);
   const actor = await getCurrentProfile();
   if (!actor?.organization_id) {
     return { success: false, error: "Not authorized." };

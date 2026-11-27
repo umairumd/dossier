@@ -80,19 +80,21 @@ export const getOrganizationTrends = cache(
 
 /** Last 30 working days of company completion, plus the average of the 30 days before. */
 export const getCompanyCompletion = cache(async (): Promise<CompanyCompletion> => {
-  await requireAdminUser();
+  const me = await requireAdminUser();
   const admin = createAdminClient();
   const settings = await getOrganizationSettings();
   const since = dateNDaysAgo(59);
-  const [{ data: employees, error: employeesError }, { data: reports, error: reportsError }] =
-    await Promise.all([
-      admin
-        .from("profiles")
-        .select("id, full_name, created_at, onboarded_at")
-        .match(REPORTING_MATCH)
-        .is("archived_at", null),
-      admin.from("daily_reports").select("author_id, report_date").gte("report_date", since),
-    ]);
+  const { data: employees, error: employeesError } = await admin
+    .from("profiles")
+    .select("id, full_name, created_at, onboarded_at")
+    .eq("organization_id", me.organizationId)
+    .match(REPORTING_MATCH)
+    .is("archived_at", null);
+  const { data: reports, error: reportsError } = await admin
+    .from("daily_reports")
+    .select("author_id, report_date")
+    .in("author_id", (employees ?? []).map((row) => row.id as string))
+    .gte("report_date", since);
   if (employeesError || reportsError) {
     throw new Error("Failed to load company completion.");
   }

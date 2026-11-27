@@ -21,6 +21,7 @@ import { UserMenu } from "@/components/layout/user-menu";
 import type { NavSection } from "@/components/layout/nav-config";
 import type { Notification } from "@/types/notification";
 import type { Profile } from "@/types/profile";
+import type { Membership } from "@/lib/organizations/active";
 
 export function TopNav({
   mainSections,
@@ -29,11 +30,13 @@ export function TopNav({
   profile,
   notificationCount,
   notifications,
+  memberships = [],
 }: {
   mainSections: NavSection[];
   accountSections: NavSection[];
   orgName?: string;
   profile: Profile;
+  memberships?: Membership[];
   notificationCount: number;
   notifications: Notification[];
 }) {
@@ -132,7 +135,7 @@ export function TopNav({
           initialNotifications={notifications}
         />
         <div className="md:hidden">
-          <UserMenu profile={profile} />
+          <UserMenu profile={profile} memberships={memberships} />
         </div>
       </div>
     </header>

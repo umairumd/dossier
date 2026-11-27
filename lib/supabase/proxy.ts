@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { ORG_COOKIE, ORG_COOKIE_OPTIONS, isOrganizationId } from "@/lib/organizations/session-org-shared";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -57,7 +58,7 @@ export async function updateSession(request: NextRequest) {
   const { data: claimsData } = await supabase.auth.getClaims();
   const user = claimsData?.claims?.sub ? { id: claimsData.claims.sub } : null;
 
-  const isLoginRoute = request.nextUrl.pathname.startsWith("/login");
+  const isLoginRoute = request.nextUrl.pathname.startsWith("/login") || request.nextUrl.pathname.startsWith("/signup");
   const isForgotPasswordRoute =
     request.nextUrl.pathname.startsWith("/forgot-password");
   const isResetPasswordRoute =
@@ -88,7 +89,7 @@ export async function updateSession(request: NextRequest) {
   // given its password, goes to /mfa for the code before anything else. This
   // covers pages, server actions and API routes alike. (The database refuses
   // such a session too; see the two_step_sign_in migration.)
-  const claims = (claimsData?.claims ?? {}) as { aal?: string; app_metadata?: { two_step?: boolean } };
+  const claims = (claimsData?.claims ?? {}) as { aal?: string; app_metadata?: { two_step?: boolean; active_org?: string } };
   const needsCode = Boolean(user) && claims.app_metadata?.two_step === true && claims.aal !== "aal2";
   const isMfaRoute = request.nextUrl.pathname.startsWith("/mfa");
   if (needsCode && !isMfaRoute && !isCronRoute && !isAuthConfirmRoute) {
@@ -104,6 +105,13 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     return NextResponse.redirect(url);
+  }
+
+  // Pin this session to the organization it signed in to, so a switch on
+  // another device (which updates the account's last-used organization)
+  // does not move this one. lib/organizations/session-org.ts.
+  if (user && !isOrganizationId(request.cookies.get(ORG_COOKIE)?.value) && isOrganizationId(claims.app_metadata?.active_org)) {
+    supabaseResponse.cookies.set(ORG_COOKIE, claims.app_metadata.active_org, ORG_COOKIE_OPTIONS);
   }
 
   return supabaseResponse;

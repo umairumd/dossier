@@ -30,7 +30,6 @@ export const getOrganizationSettings = cache(
       .select(
         "report_deadline_hour_utc, org_name, timezone, working_days, report_deadline_hour_local",
       )
-      .eq("id", true)
       .maybeSingle();
 
     return {

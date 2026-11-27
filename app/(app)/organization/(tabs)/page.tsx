@@ -10,6 +10,7 @@ import { OrgScheduleForm } from "@/components/admin/org-schedule-form";
 import { OrgAttendanceForm } from "@/components/admin/org-attendance-form";
 import { OrgNoticesForm } from "@/components/admin/org-notices-form";
 import { OrgBillingForm } from "@/components/admin/org-billing-form";
+import { OrgDangerZone } from "@/components/admin/org-danger-zone";
 import { getBillingSettings } from "@/lib/supabase/queries/clients/invoices";
 import { getNoticeRules } from "@/lib/supabase/queries/notices";
 import { SettingsSkeleton } from "./settings-skeleton";
@@ -68,6 +69,8 @@ async function SettingsTab() {
       <OrgNoticesForm initial={noticeRules} />
 
       {billing ? <OrgBillingForm initial={billing} /> : null}
+
+      {profile.role === "owner" ? <OrgDangerZone organizationName={orgName ?? settings.orgName ?? "this organization"} /> : null}
     </TabPage>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { NavLinks } from "@/components/layout/nav-links";
 import { SidebarAccount } from "@/components/layout/user-menu";
+import type { Membership } from "@/lib/organizations/active";
 import type { NavSection } from "@/components/layout/nav-config";
 import { cn } from "@/lib/utils";
 import type { Profile } from "@/types/profile";
@@ -41,11 +42,13 @@ export function Sidebar({
   accountSections,
   orgName,
   profile,
+  memberships = [],
 }: {
   mainSections: NavSection[];
   accountSections: NavSection[];
   orgName?: string;
   profile: Profile;
+  memberships?: Membership[];
 }) {
   const collapsed = useSyncExternalStore(
     subscribeToCollapsed,
@@ -112,7 +115,7 @@ export function Sidebar({
 
       <div className="flex shrink-0 flex-col gap-2 border-t border-line pt-3">
         <NavLinks sections={accountSections} collapsed={collapsed} />
-        <SidebarAccount profile={profile} collapsed={collapsed} />
+        <SidebarAccount profile={profile} collapsed={collapsed} memberships={memberships} />
       </div>
     </aside>
   );

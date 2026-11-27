@@ -55,7 +55,7 @@ import { cn } from "@/lib/utils";
 
 const ROLE_TYPES = (Object.keys(QUESTION_TYPES) as QuestionType[]).filter((type) => type !== "email" && type !== "phone");
 
-export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; sharedSets: SharedSet[] }) {
+export function FormBuilder({ opening, sharedSets, careersUrl }: { opening: OpeningDetail; sharedSets: SharedSet[]; careersUrl: string | null }) {
   const router = useRouter();
   const [questions, setQuestions] = useState<Question[]>(opening.draftQuestions);
   const [selectedId, setSelectedId] = useState<string | null>(opening.draftQuestions[0]?.id ?? null);
@@ -185,7 +185,7 @@ export function FormBuilder({ opening, sharedSets }: { opening: OpeningDetail; s
   return (
     <div className="flex flex-col gap-8">
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <OpeningSettings opening={opening} />
+        <OpeningSettings opening={opening} careersUrl={careersUrl} />
         <SectionsPanel opening={opening} sharedSets={sharedSets} ownCount={questions.filter((question) => question.type !== "section" && !question.hidden).length} />
       </div>
 
@@ -767,7 +767,7 @@ function SectionPreview({ title, questions, children }: { title: string; questio
   );
 }
 
-function OpeningSettings({ opening }: { opening: OpeningDetail }) {
+function OpeningSettings({ opening, careersUrl }: { opening: OpeningDetail; careersUrl: string | null }) {
   const router = useRouter();
   const [editing, setEditing] = useState(opening.version === null && opening.draftQuestions.length === 0);
   const [title, setTitle] = useState(opening.title);
@@ -827,7 +827,7 @@ function OpeningSettings({ opening }: { opening: OpeningDetail }) {
               </button>
             )}
             <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-4">
-              <ShareLinks opening={opening} />
+              <ShareLinks opening={opening} careersUrl={careersUrl} />
               <Button variant="outline" size="sm" asChild>
                 <Link href={`/hiring/careers/${opening.slug}`}>
                   <Eye data-icon="inline-start" />
@@ -911,7 +911,7 @@ function OpeningSettings({ opening }: { opening: OpeningDetail }) {
  * goes straight to the internship questions), and a source to record where
  * applicants came from.
  */
-function ShareLinks({ opening }: { opening: OpeningDetail }) {
+function ShareLinks({ opening, careersUrl }: { opening: OpeningDetail; careersUrl: string | null }) {
   const [source, setSource] = useState<string>("none");
   const variants: { label: string; hint: string; position: PositionType | null }[] = [
     { label: "Whole role", hint: opening.positionTypes.length > 1 ? "Applicants choose the position" : POSITION_TYPES[opening.positionTypes[0]], position: null },
@@ -922,11 +922,11 @@ function ShareLinks({ opening }: { opening: OpeningDetail }) {
   const options = (position: PositionType | null) => ({ position, source: source === "none" ? null : source });
 
   async function copy(position: PositionType | null) {
-    const full = careersLink(opening.slug, options(position));
+    const full = careersLink(careersUrl, opening.slug, options(position));
     const link = full ?? careersPath(opening.slug, options(position));
     try {
       await navigator.clipboard.writeText(link);
-      toast.success(full ? "Link copied." : "Copied the path. Set NEXT_PUBLIC_CAREERS_URL for full links.");
+      toast.success(full ? "Link copied." : "Copied the path. This organization has no careers site linked yet.");
     } catch {
       toast.error(link);
     }

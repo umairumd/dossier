@@ -137,6 +137,6 @@ export function readBilling(raw: unknown): BillingSettings {
 export const getBillingSettings = cache(async (): Promise<BillingSettings | null> => {
   const ctx = await clientContext();
   if (!ctx || !ctx.finance) return null;
-  const { data } = await ctx.admin.from("organization_settings").select("billing").eq("id", true).maybeSingle();
+  const { data } = await ctx.admin.from("organization_settings").select("billing").eq("organization_id", ctx.orgId).maybeSingle();
   return readBilling(data?.billing);
 });

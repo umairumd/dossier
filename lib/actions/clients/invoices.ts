@@ -86,7 +86,7 @@ export async function createInvoice(input: InvoiceInput): Promise<Result<{ id: s
   const cleaned = cleanInput(input);
   if ("error" in cleaned) return { ok: false, error: cleaned.error as string };
 
-  const { data: settings } = await ctx.admin.from("organization_settings").select("billing").eq("id", true).maybeSingle();
+  const { data: settings } = await ctx.admin.from("organization_settings").select("billing").eq("organization_id", ctx.orgId).maybeSingle();
   const prefix = readBilling(settings?.billing).invoicePrefix;
   const year = Number(cleaned.row.issue_date.slice(0, 4));
   const { data: last } = await ctx.admin
@@ -243,7 +243,7 @@ export async function saveBillingSettings(input: BillingSettings): Promise<Resul
     invoicePrefix: (text(input.invoicePrefix, 8).toUpperCase().replace(/[^A-Z0-9]/g, "") || "INV"),
     accounts,
   };
-  const { error } = await ctx.admin.from("organization_settings").update({ billing }).eq("id", true);
+  const { error } = await ctx.admin.from("organization_settings").update({ billing }).eq("organization_id", ctx.orgId);
   if (error) return { ok: false, error: "Couldn't save the billing settings." };
   revalidatePath("/organization/settings");
   revalidatePath("/invoices", "layout");

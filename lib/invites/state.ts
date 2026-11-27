@@ -18,13 +18,18 @@ export type InvitationState =
   | "closed";
 
 export function invitationState(
-  invitation: { expiresAt: string; revokedAt: string | null },
+  invitation: { expiresAt: string; revokedAt: string | null; acceptedAt?: string | null },
   person: { hasOnboarded: boolean; isActive: boolean; archivedAt: string | null },
   now: Date = new Date(),
 ): InvitationState {
   // Finished wins: an old link opened after joining says "sign in", whatever
-  // else has happened to it since.
-  if (person.hasOnboarded) return "finished";
+  // else has happened to it since. An invitation that was accepted is
+  // finished; so is one for a person who finished onboarding before it was
+  // accepted (links from before acceptance was recorded). An existing account
+  // added to another organization has onboarded already, so there the
+  // acceptance is what counts.
+  if (invitation.acceptedAt) return "finished";
+  if (person.hasOnboarded && invitation.acceptedAt === undefined) return "finished";
   if (!person.isActive || person.archivedAt) return "closed";
   if (invitation.revokedAt) return "revoked";
   if (new Date(invitation.expiresAt).getTime() <= now.getTime()) return "expired";

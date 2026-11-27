@@ -73,11 +73,14 @@ async function emailsFor(admin: AdminClient, ids: string[]): Promise<Map<string,
     }
     return found;
   }
-  // Before the password_resets migration is run the lookup doesn't exist: ask one at a time.
+  // Before the account_lookups migration is run the function doesn't exist: resolve
+  // each profile's account and ask one at a time.
+  const { data: profiles } = await admin.from("profiles").select("id, user_id").in("id", ids);
   await Promise.all(
-    ids.map(async (id) => {
-      const { data: account } = await admin.auth.admin.getUserById(id);
-      if (account?.user?.email) found.set(id, account.user.email);
+    ((profiles ?? []) as { id: string; user_id: string | null }[]).map(async (profile) => {
+      if (!profile.user_id) return;
+      const { data: account } = await admin.auth.admin.getUserById(profile.user_id);
+      if (account?.user?.email) found.set(profile.id, account.user.email);
     }),
   );
   return found;

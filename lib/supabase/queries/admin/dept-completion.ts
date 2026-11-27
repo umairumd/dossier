@@ -49,7 +49,7 @@ function summarizeDepartment(
 // Home stats use distinct profiles instead (see getOrganizationSummary).
 export const getDeptCompletionForDate = cache(
   async (date: string): Promise<DeptCompletionRow[]> => {
-    await requireAdminUser();
+    const admin = await requireAdminUser();
 
     const adminClient = createAdminClient();
 
@@ -61,10 +61,12 @@ export const getDeptCompletionForDate = cache(
       adminClient
         .from("departments")
         .select("id, name")
+        .eq("organization_id", admin.organizationId)
         .is("archived_at", null),
       adminClient
         .from("profiles")
         .select("id, created_at, onboarded_at")
+        .eq("organization_id", admin.organizationId)
         .match(REPORTING_MATCH)
         .is("archived_at", null),
       adminClient.from("profile_departments").select("department_id, profile_id"),

@@ -68,7 +68,7 @@ export default async function TasksPage({
         ? getDepartmentBoard(boardId)
         : Promise.resolve([]),
     loadAudiencePool(me.organization_id),
-    createAdminClient().from("departments").select("id, name").is("archived_at", null).order("name"),
+    createAdminClient().from("departments").select("id, name").eq("organization_id", me.organization_id).is("archived_at", null).order("name"),
   ]);
 
   const assignable = pool

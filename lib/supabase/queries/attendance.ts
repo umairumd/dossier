@@ -26,7 +26,6 @@ export const getAttendanceSettings = cache(
       .select(
         "attendance_grace_minutes, fine_late_amount, fine_very_late_amount, fine_uninformed_amount, informed_leaves_per_month, shift_fulltime_start, shift_morning_start, shift_morning_end, shift_evening_start, shift_evening_end",
       )
-      .eq("id", true)
       .maybeSingle();
 
     return {
@@ -283,7 +282,7 @@ export async function saveAttendanceRecord(record: {
   await requireAdminUser();
   const supabase = await createClient();
 
-  const { data: userData } = await supabase.auth.getUser();
+  const userData = { user: await getAuthUser() };
 
   const { error } = await supabase.from("attendance_records").upsert(
     {

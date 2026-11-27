@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SiteSettingsEditor } from "@/components/hiring/site-settings";
-import { careersBase } from "@/lib/hiring/links";
+import { careersUrlFor } from "@/lib/hiring/careers-org";
 import { POSITION_TYPES } from "@/lib/hiring/schema";
 import { getHiringOverview, getSiteSettings } from "@/lib/supabase/queries/admin/hiring";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
@@ -22,7 +22,7 @@ export default async function CareersSitePage() {
     }));
   return (
     <div className="flex flex-col gap-6" data-page-wide="">
-      <SiteSettingsEditor initial={site} careersUrl={careersBase()} roles={roles} orgId={profile.organization_id ?? ""} />
+      <SiteSettingsEditor initial={site} careersUrl={careersUrlFor(profile.organization_id)} roles={roles} orgId={profile.organization_id ?? ""} />
     </div>
   );
 }
