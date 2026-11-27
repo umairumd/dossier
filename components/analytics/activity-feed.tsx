@@ -394,7 +394,7 @@ const EVENT_LABELS: Record<
   client_edited: (e) => {
     const action = metaString(e.metadata, "action");
     const status = metaString(e.metadata, "status");
-    const what = action === "managers_changed" ? "changed the account managers of" : status ? `set ${entityName(e.entity_name, "a client")} to ${status}` : null;
+    const what = action === "managers_changed" || action === "crew_changed" ? "changed the crew of" : status ? `set ${entityName(e.entity_name, "a client")} to ${status}` : null;
     return { lead: e.actor_name ?? "Someone", rest: what && action ? ` ${what} ${entityName(e.entity_name, "a client")}` : what ? ` ${what}` : ` updated ${entityName(e.entity_name, "a client")}` };
   },
   client_section_saved: (e) => ({ lead: e.actor_name ?? "Someone", rest: ` updated ${metaString(e.metadata, "title") ?? "a section"} for ${entityName(e.entity_name, "a client")}` }),

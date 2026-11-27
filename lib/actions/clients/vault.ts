@@ -22,7 +22,7 @@ async function vaultGate(clientId: string): Promise<VaultGate | { error: string 
   const ctx = await clientContext();
   if (!ctx) return { error: "Not allowed." };
   const gate = await gateClient(ctx, clientId);
-  if (!gate || !canSeeSensitive(ctx, gate)) return { error: "Only owners, admins and the client's account managers can use the vault." };
+  if (!gate || !canSeeSensitive(ctx, gate)) return { error: "Only owners, admins and crew members with Vault can use this client's vault." };
   const assurance = await getAuthAssurance();
   if (!assurance?.twoStep) return { error: "The vault needs two-step sign-in. Turn it on in Settings, then sign in again." };
   if (!assurance.aal2) return { error: "Sign out and in again with your authenticator code to open the vault." };
@@ -48,6 +48,7 @@ export async function addVaultEntry(clientId: string, input: { label: string; us
   });
   if (error) return { ok: false, error: "Couldn't save the entry." };
   revalidatePath(`/clients/${clientId}/vault`);
+  revalidatePath("/vault");
   return { ok: true };
 }
 
@@ -70,6 +71,7 @@ export async function updateVaultEntry(clientId: string, entryId: string, input:
   const { error } = await v.ctx.admin.from("client_vault").update(patch).eq("id", entryId).eq("client_id", clientId);
   if (error) return { ok: false, error: "Couldn't save the entry." };
   revalidatePath(`/clients/${clientId}/vault`);
+  revalidatePath("/vault");
   return { ok: true };
 }
 
@@ -78,6 +80,7 @@ export async function deleteVaultEntry(clientId: string, entryId: string): Promi
   if ("error" in v) return { ok: false, error: v.error };
   await v.ctx.admin.from("client_vault").delete().eq("id", entryId).eq("client_id", clientId);
   revalidatePath(`/clients/${clientId}/vault`);
+  revalidatePath("/vault");
   return { ok: true };
 }
 

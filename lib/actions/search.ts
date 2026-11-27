@@ -1,7 +1,7 @@
 "use server";
 
 import { hasTeam } from "@/lib/helpers/access";
-import { hasClientAccess } from "@/lib/clients/access";
+import { clientNav } from "@/lib/clients/access";
 import { CLIENT_STATUSES } from "@/lib/clients/types";
 import { HANDBOOK_KIND_LABELS } from "@/lib/handbook/format";
 import { STAGES } from "@/lib/hiring/schema";
@@ -101,7 +101,7 @@ export async function searchEverything(raw: string): Promise<SearchResults> {
           .limit(LIMIT)
       : Promise.resolve({ data: [] as { id: string; full_name: string; stage: string; opening: { title: string } | null }[] }),
     // Clients go through RLS too: can_see_client() knows about assignments.
-    hasClientAccess(profile)
+    (await clientNav()).clients
       ? supabase.from("clients").select("id, name, status").ilike("name", pattern).order("name").limit(LIMIT)
       : Promise.resolve({ data: [] as { id: string; name: string; status: string }[] }),
   ]);

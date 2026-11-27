@@ -34,10 +34,10 @@ the isolation rules: `docs/ORGANIZATIONS.md`.
 | People: My team · Everyone · Org chart · Birthdays · Invitations | `/people/team`, `/people`, `/people/org-chart`, `/people/birthdays`, `/people/invitations` | managers and supervisors · owner, admin (the last four) |
 | Employee profile | `/people/[id]` | owner, admin, managers and supervisors (scoped) |
 | Attendance | `/attendance` | everyone (members their own month; managers and supervisors also their team) |
-| Clients: Active · Prospects · Paused · Archived | `/clients`, `/clients/prospects`, `/clients/paused`, `/clients/archived` | owner, admin; members with client access (all, or assigned) |
-| Client: Overview · Intake · Files · Feedback · Invoices · Proposals · Vault · Activity | `/clients/[id]`, `/clients/[id]/intake`, … | whoever can see the client; Invoices needs finance, Proposals needs the proposals grant, Vault is leaders and the client's account managers |
-| Invoices: Open · Drafts · Paid · Void, editor | `/invoices`, `/invoices/drafts`, `/invoices/paid`, `/invoices/void`, `/invoices/new`, `/invoices/[id]` | leaders and members with finance |
-| Proposals (and agreements): In progress · Accepted · Archived, editor | `/documents`, `/documents/accepted`, `/documents/archived`, `/documents/[id]` | leaders and members with the proposals grant |
+| Clients: Active · Prospects · Paused · Archived | `/clients`, `/clients/prospects`, `/clients/paused`, `/clients/archived` | owner, admin; members with Clients "all", and anyone on a client's crew |
+| Client: Overview · Intake · Files · Feedback · Invoices · Proposals · Vault · Activity | `/clients/[id]`, `/clients/[id]/intake`, … | whoever can see the client; Invoices: leaders, Finance, or the crew's invoices switch; Vault: leaders or the crew's vault switch |
+| Invoices: Open · Drafts · Paid · Void, editor | `/invoices`, `/invoices/drafts`, `/invoices/paid`, `/invoices/void`, `/invoices/new`, `/invoices/[id]` | leaders, Finance, and crew members with the invoices switch (their clients) |
+| Proposals (and agreements): In progress · Accepted · Archived, editor | `/documents`, `/documents/accepted`, `/documents/archived`, `/documents/[id]` | everyone who sees a client (their clients) |
 | Organization: General · Departments · Report templates · Handbook · Storage · System log | `/organization`, `/organization/departments`, `/organization/files`, `/organization/system-log`, `/organization/templates` | owner, admin |
 | Settings | `/settings` | everyone |
 
@@ -163,11 +163,20 @@ everything. `lib/clients/access.ts` is the one gate: `clientContext()`,
 `gateClient()`, `canSeeSensitive()` (leaders and the client's account
 managers: pricing, internal notes, the vault).
 
-- **Directory** `/clients`: status tabs, search, health, account managers,
-  last activity, overdue count; row menu moves status with Undo. New client
-  dialog (basics + account managers; managers get a `client_assigned`
+- **Directory** `/clients`: status tabs, search, health, crew, last
+  activity, overdue count; row menu moves status with Undo. New client
+  dialog (basics + crew, who join as leads and get a `client_assigned`
   notification).
-- **Client page**: header (status, health, contact facts, managers), tabs.
+- **Crew** (header → Crew · N): who works on the client, Lead or Member,
+  and per person the Vault and Invoices switches (`components/clients/
+  crew-dialog.tsx`). Read-only for people who can't change it.
+- **Vault page** `/vault` (sidebar, for anyone with Vault on a client):
+  every login they may open, grouped by client, one search; same two-step
+  and logging as the client's tab.
+- **Client page**: header (status, health, contact facts, crew), tabs.
+  *Overview*: Needs attention (overdue invoices, stale or missing feedback,
+  proposals waiting, empty intake sections, no lead), About, Recent
+  activity; rail with Money, Crew, Intake progress and Contact.
   *Intake*: ten sections (`lib/clients/sections.ts`), each a card edited in
   place; every save keeps the previous content in `client_section_versions`.
   *Files*: R2 files owned by the client (`FILE_OWNERS.client`, 40 max).

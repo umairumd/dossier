@@ -64,7 +64,8 @@ export async function createClient(input: ClientInput, managerIds: string[] = []
     .select("id")
     .single();
   if (error || !data) return { ok: false, error: "Couldn't add the client." };
-  await setManagers(ctx, data.id, row.name, managerIds, true);
+  // Picked at creation: on the crew as leads; Vault and Invoices are given in the crew afterwards.
+  await syncCrew(ctx, data.id, row.name, managerIds.map((profileId) => ({ profileId, role: "lead", vault: false, invoices: false })), true);
   void logActivity({ orgId: ctx.orgId, eventType: "client_created", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: data.id, entityName: row.name });
   revalidateClient();
   return { ok: true, id: data.id };
@@ -123,37 +124,73 @@ export async function deleteClient(clientId: string): Promise<Result> {
   return { ok: true };
 }
 
-async function setManagers(ctx: ClientContext, clientId: string, clientName: string, managerIds: string[], fresh: boolean) {
-  const wanted = [...new Set(managerIds.filter((id) => UUID.test(id)))];
-  const { data: current } = fresh ? { data: [] as { profile_id: string }[] } : await ctx.admin.from("client_managers").select("profile_id").eq("client_id", clientId);
-  const have = new Set((current ?? []).map((row) => row.profile_id));
-  const toAdd = wanted.filter((id) => !have.has(id));
-  const toRemove = [...have].filter((id) => !wanted.includes(id));
-  if (toAdd.length) {
-    // Only people of this organization.
-    const { data: people } = await ctx.admin.from("profiles").select("id").in("id", toAdd).eq("organization_id", ctx.orgId);
-    const ids = (people ?? []).map((row) => row.id);
-    if (ids.length) await ctx.admin.from("client_managers").insert(ids.map((profile_id) => ({ client_id: clientId, profile_id })));
+export interface CrewInput {
+  profileId: string;
+  role: "lead" | "member";
+  vault: boolean;
+  invoices: boolean;
+}
+
+/**
+ * Makes the crew exactly `members`: adds, updates and removes seats. Only
+ * people of this organization; owners and admins always get both switches
+ * (they have everything anyway). New members are told.
+ */
+async function syncCrew(ctx: ClientContext, clientId: string, clientName: string, members: CrewInput[], fresh: boolean) {
+  const byId = new Map<string, CrewInput>();
+  for (const m of Array.isArray(members) ? members : []) {
+    if (!m || !UUID.test(m.profileId)) continue;
+    byId.set(m.profileId, { profileId: m.profileId, role: m.role === "lead" ? "lead" : "member", vault: Boolean(m.vault), invoices: Boolean(m.invoices) });
+  }
+  const ids = [...byId.keys()];
+  const { data: people } = ids.length
+    ? await ctx.admin.from("profiles").select("id, role").in("id", ids).eq("organization_id", ctx.orgId)
+    : { data: [] as { id: string; role: string }[] };
+  const leaders = new Set((people ?? []).filter((p) => p.role === "owner" || p.role === "admin").map((p) => p.id));
+  const valid = new Set((people ?? []).map((p) => p.id));
+  const wanted = [...byId.values()]
+    .filter((m) => valid.has(m.profileId))
+    .map((m) => (leaders.has(m.profileId) ? { ...m, vault: true, invoices: true } : m));
+
+  const { data: current } = fresh
+    ? { data: [] as { profile_id: string; role: string; vault: boolean; invoices: boolean }[] }
+    : await ctx.admin.from("client_managers").select("profile_id, role, vault, invoices").eq("client_id", clientId);
+  const have = new Map((current ?? []).map((row) => [row.profile_id as string, row]));
+  const added = wanted.filter((m) => !have.has(m.profileId));
+  const changed = wanted.filter((m) => {
+    const before = have.get(m.profileId);
+    return before && (before.role !== m.role || Boolean(before.vault) !== m.vault || Boolean(before.invoices) !== m.invoices);
+  });
+  const removed = [...have.keys()].filter((id) => !wanted.some((m) => m.profileId === id));
+
+  if (added.length) {
+    await ctx.admin.from("client_managers").insert(added.map((m) => ({ client_id: clientId, profile_id: m.profileId, role: m.role, vault: m.vault, invoices: m.invoices })));
     await Promise.all(
-      ids
-        .filter((id) => id !== ctx.me.id)
-        .map((id) =>
-          createNotification({ orgId: ctx.orgId, profileId: id, type: "client_assigned", title: `You're now an account manager of ${clientName}`, body: `Added by ${ctx.me.full_name}.`, entityType: "client", entityId: clientId }),
+      added
+        .filter((m) => m.profileId !== ctx.me.id)
+        .map((m) =>
+          createNotification({ orgId: ctx.orgId, profileId: m.profileId, type: "client_assigned", title: `You're on the crew of ${clientName}`, body: `Added by ${ctx.me.full_name}.`, entityType: "client", entityId: clientId }),
         ),
     );
   }
-  if (toRemove.length) await ctx.admin.from("client_managers").delete().eq("client_id", clientId).in("profile_id", toRemove);
-  return { toAdd, toRemove };
+  for (const m of changed) {
+    await ctx.admin.from("client_managers").update({ role: m.role, vault: m.vault, invoices: m.invoices }).eq("client_id", clientId).eq("profile_id", m.profileId);
+  }
+  if (removed.length) await ctx.admin.from("client_managers").delete().eq("client_id", clientId).in("profile_id", removed);
+  return { added: added.map((m) => m.profileId), changed: changed.map((m) => m.profileId), removed };
 }
 
-export async function setClientManagers(clientId: string, managerIds: string[]): Promise<Result> {
+/** Who is on a client's crew and what each may open. Leaders and "all clients" people. */
+export async function saveClientCrew(clientId: string, members: CrewInput[]): Promise<Result> {
   const ctx = await clientContext();
-  if (!ctx || !canManageClients(ctx)) return { ok: false, error: "Only owners, admins and people with all clients can change account managers." };
+  if (!ctx || !canManageClients(ctx)) return { ok: false, error: "Only owners, admins and people with all clients can change a crew." };
   const gate = await gateClient(ctx, clientId);
   if (!gate) return { ok: false, error: "Client not found." };
-  const { toAdd, toRemove } = await setManagers(ctx, clientId, gate.name, managerIds, false);
-  void logActivity({ orgId: ctx.orgId, eventType: "client_edited", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: clientId, entityName: gate.name, metadata: { action: "managers_changed", added: toAdd, removed: toRemove } });
+  const { added, changed, removed } = await syncCrew(ctx, clientId, gate.name, members, false);
+  void logActivity({ orgId: ctx.orgId, eventType: "client_edited", actorId: ctx.me.id, actorName: ctx.me.full_name, entityType: "client", entityId: clientId, entityName: gate.name, metadata: { action: "crew_changed", added, changed, removed } });
   revalidateClient(clientId);
+  revalidatePath("/vault");
+  revalidatePath("/invoices", "layout");
   return { ok: true };
 }
 
@@ -165,7 +202,7 @@ export async function saveClientSection(clientId: string, section: string, conte
   if (!gate) return { ok: false, error: "Client not found." };
   const definition = SECTION_BY_KEY.get(section);
   if (!definition) return { ok: false, error: "Unknown section." };
-  if (definition.sensitive && !canSeeSensitive(ctx, gate)) return { ok: false, error: "Only account managers, owners and admins can edit this section." };
+  if (definition.sensitive && !canSeeSensitive(ctx, gate)) return { ok: false, error: "Only owners, admins and crew members with Vault can edit this section." };
   const cleaned = cleanSectionContent(definition, content);
 
   const { data: existing } = await ctx.admin.from("client_sections").select("id, content, version").eq("client_id", clientId).eq("section", section).maybeSingle();

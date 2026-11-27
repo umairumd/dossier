@@ -169,14 +169,10 @@ export function AssignmentsCard(
                     <Briefcase className="size-3.5" />
                     Clients
                   </p>
-                  <span className={editable.employee.client_access === "none" ? "text-sm text-muted-foreground" : "text-sm font-medium"}>
+                  <span className="text-sm font-medium">
                     {CLIENT_ACCESS_LABELS[editable.employee.client_access]}
                   </span>
-                  {editable.employee.client_access !== "none" && (
-                    <span className="text-xs text-muted-foreground">
-                      {[editable.employee.finance && "Finance", editable.employee.documents && "Proposals"].filter(Boolean).join(" · ") || "Clients only"}
-                    </span>
-                  )}
+                  {editable.employee.finance ? <span className="text-xs text-muted-foreground">Finance on every client</span> : null}
                 </div>
                 <EditButton onClick={() => setAssignClientsOpen(true)} />
               </div>

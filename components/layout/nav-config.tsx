@@ -11,8 +11,7 @@ import {
   Receipt,
   Settings,
   UsersRound,
-  Zap,
-} from "lucide-react";
+  Zap, KeyRound } from "lucide-react";
 import type { ReactNode } from "react";
 import type { UserRole } from "@/types/profile";
 
@@ -39,6 +38,8 @@ export interface NavItem {
   requiresClients?: boolean;
   requiresFinance?: boolean;
   requiresDocuments?: boolean;
+  /** Owners, admins and crew members with the vault switch on some client. */
+  requiresVault?: boolean;
   // Small label after the name, e.g. "Soon". Set by AppShell.
   tag?: string;
 }
@@ -155,6 +156,13 @@ export const navSections: NavSection[] = [
         icon: <FilePen className="size-4" />,
         roles: ALL_ROLES,
         requiresDocuments: true,
+      },
+      {
+        label: "Vault",
+        href: "/vault",
+        icon: <KeyRound className="size-4" />,
+        roles: ALL_ROLES,
+        requiresVault: true,
       },
     ],
   },

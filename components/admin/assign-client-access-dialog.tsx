@@ -20,9 +20,11 @@ import type { EmployeeListItem } from "@/types/employee";
 
 type ClientAccess = EmployeeListItem["client_access"];
 
+// Being on a client's crew is enough to see it, so "none" and "assigned"
+// both mean "the clients they are on the crew of".
 export const CLIENT_ACCESS_LABELS: Record<ClientAccess, string> = {
-  none: "No access",
-  assigned: "Assigned clients only",
+  none: "Only their crews",
+  assigned: "Only their crews",
   all: "All clients",
 };
 
@@ -36,17 +38,17 @@ export function AssignClientAccessDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [clientAccess, setClientAccess] = useState<ClientAccess>(employee.client_access);
+  const [clientAccess, setClientAccess] = useState<ClientAccess>(employee.client_access === "all" ? "all" : "assigned");
   const [finance, setFinance] = useState(employee.finance);
-  const [documents, setDocuments] = useState(employee.documents);
+  // Kept as it is: proposals now follow the client (anyone who sees it).
+  const documents = employee.documents;
   const [isPending, startTransition] = useTransition();
 
   const handleOpenChange = (next: boolean) => {
     onOpenChange(next);
     if (next) {
-      setClientAccess(employee.client_access);
+      setClientAccess(employee.client_access === "all" ? "all" : "assigned");
       setFinance(employee.finance);
-      setDocuments(employee.documents);
     }
   };
 
@@ -62,15 +64,13 @@ export function AssignClientAccessDialog({
     });
   };
 
-  const off = clientAccess === "none";
-
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Client access</DialogTitle>
           <DialogDescription>
-            {employee.full_name} · what they can open in the Clients workspace. Pricing, internal notes and the vault stay with owners, admins and the client&apos;s account managers.
+            {employee.full_name} · across all clients. Per client (the crew, the vault, invoices) is set on each client under Crew. Owners and admins always see everything.
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-4">
@@ -81,25 +81,17 @@ export function AssignClientAccessDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">{CLIENT_ACCESS_LABELS.none}</SelectItem>
                 <SelectItem value="assigned">{CLIENT_ACCESS_LABELS.assigned}</SelectItem>
                 <SelectItem value="all">{CLIENT_ACCESS_LABELS.all}</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">Assigned means the clients they are an account manager of.</p>
+            <p className="text-xs text-muted-foreground">Only their crews: the clients they are put on. All clients: every client, without being on its crew.</p>
           </div>
           <div className="flex items-start gap-2">
-            <Checkbox id={`finance-${employee.id}`} checked={finance} disabled={off} onCheckedChange={(c) => setFinance(c === true)} />
+            <Checkbox id={`finance-${employee.id}`} checked={finance} onCheckedChange={(c) => setFinance(c === true)} />
             <div className="flex flex-col gap-0.5">
-              <Label htmlFor={`finance-${employee.id}`}>Finance</Label>
-              <p className="text-xs text-muted-foreground">Invoices and billing settings, for the clients they can see.</p>
-            </div>
-          </div>
-          <div className="flex items-start gap-2">
-            <Checkbox id={`documents-${employee.id}`} checked={documents} disabled={off} onCheckedChange={(c) => setDocuments(c === true)} />
-            <div className="flex flex-col gap-0.5">
-              <Label htmlFor={`documents-${employee.id}`}>Proposals</Label>
-              <p className="text-xs text-muted-foreground">Proposals and agreements (the Proposals section), for the clients they can see.</p>
+              <Label htmlFor={`finance-${employee.id}`}>Finance on every client</Label>
+              <p className="text-xs text-muted-foreground">Every invoice of the clients they see, and the billing settings. For someone like an accountant; otherwise give Invoices per client in its crew.</p>
             </div>
           </div>
         </DialogBody>

@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { InvoiceList } from "@/components/invoices/invoice-list";
 import { TabPage } from "@/components/shared/tab-page";
 import { Button } from "@/components/ui/button";
-import { clientContext } from "@/lib/clients/access";
+import { canBill, clientContext } from "@/lib/clients/access";
 import { formatMoney } from "@/lib/clients/money";
 import { listInvoices } from "@/lib/supabase/queries/clients/invoices";
 
@@ -13,7 +13,7 @@ export const metadata = { title: "Client · Invoices" };
 export default async function ClientInvoicesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await clientContext();
-  if (!ctx || !ctx.finance) notFound();
+  if (!ctx || !canBill(ctx, id)) notFound();
   const invoices = await listInvoices(id);
   const open = invoices.filter((i) => i.status === "sent");
   const outstanding = open.reduce((sum, i) => sum + i.total, 0);

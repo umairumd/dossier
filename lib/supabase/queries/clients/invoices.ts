@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { clientContext, gateClient, managedClientIds, type ClientContext } from "@/lib/clients/access";
+import { billableClientIds, canBill, clientContext, gateClient, managedClientIds, type ClientContext } from "@/lib/clients/access";
 import type { BillingSettings, Invoice, InvoiceItem, InvoiceStatus } from "@/lib/clients/types";
 
 const INVOICE_COLUMNS =
@@ -82,14 +82,22 @@ async function itemsFor(ctx: ClientContext, invoiceIds: string[]): Promise<Map<s
   return out;
 }
 
-/** Every invoice this person may see (finance only), newest first; optionally one client's. */
+/**
+ * Every invoice this person may see, newest first; optionally one client's.
+ * Finance sees the invoices of every client they can see; anyone else, the
+ * clients whose crew they are on with the invoices switch.
+ */
 export const listInvoices = cache(async (clientId?: string): Promise<Invoice[]> => {
   const ctx = await clientContext();
-  if (!ctx || !ctx.finance) return [];
-  if (clientId && !(await gateClient(ctx, clientId))) return [];
+  if (!ctx || !ctx.billsAny) return [];
+  if (clientId && (!canBill(ctx, clientId) || !(await gateClient(ctx, clientId)))) return [];
   let query = ctx.admin.from("invoices").select(INVOICE_COLUMNS).eq("organization_id", ctx.orgId).order("issue_date", { ascending: false }).order("number", { ascending: false }).limit(500);
   if (clientId) query = query.eq("client_id", clientId);
-  else if (ctx.access === "assigned") {
+  else if (!ctx.finance) {
+    const ids = billableClientIds(ctx);
+    if (ids.length === 0) return [];
+    query = query.in("client_id", ids);
+  } else if (ctx.access === "assigned") {
     const ids = await managedClientIds(ctx);
     if (ids.length === 0) return [];
     query = query.in("client_id", ids);
@@ -105,11 +113,11 @@ export const listInvoices = cache(async (clientId?: string): Promise<Invoice[]> 
 
 export const getInvoice = cache(async (invoiceId: string): Promise<Invoice | null> => {
   const ctx = await clientContext();
-  if (!ctx || !ctx.finance || !/^[0-9a-f-]{36}$/i.test(invoiceId)) return null;
+  if (!ctx || !ctx.billsAny || !/^[0-9a-f-]{36}$/i.test(invoiceId)) return null;
   const { data } = await ctx.admin.from("invoices").select(INVOICE_COLUMNS).eq("id", invoiceId).eq("organization_id", ctx.orgId).maybeSingle();
   if (!data) return null;
   const row = data as unknown as Row;
-  if (!(await gateClient(ctx, row.client_id))) return null;
+  if (!canBill(ctx, row.client_id) || !(await gateClient(ctx, row.client_id))) return null;
   const items = await itemsFor(ctx, [row.id]);
   return toInvoice(row, items.get(row.id) ?? [], new Date().toISOString().slice(0, 10));
 });
@@ -142,10 +150,10 @@ export function readBilling(raw: unknown): BillingSettings {
   };
 }
 
-/** Business profile and bank accounts; finance people only. */
+/** Business profile and bank accounts; anyone who may make an invoice. */
 export const getBillingSettings = cache(async (): Promise<BillingSettings | null> => {
   const ctx = await clientContext();
-  if (!ctx || !ctx.finance) return null;
+  if (!ctx || !ctx.billsAny) return null;
   const { data } = await ctx.admin.from("organization_settings").select("billing").eq("organization_id", ctx.orgId).maybeSingle();
   return readBilling(data?.billing);
 });

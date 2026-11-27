@@ -15,7 +15,7 @@ export interface SectionDefinition {
   key: string;
   title: string;
   description: string;
-  /** Owners, admins and account managers only (not "all clients"). */
+  /** Owners, admins and crew members with the Vault switch only. */
   sensitive?: boolean;
   /** The card while nothing is filled in: what is missing and the button that starts it. */
   empty: { title: string; text: string; action: string };
@@ -126,7 +126,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
   {
     key: "pricing",
     title: "Pricing & commercials",
-    description: "What they pay, for what, and the terms. Finance and account managers.",
+    description: "What they pay, for what, and the terms. Owners, admins and crew members with Vault.",
     empty: { title: "No pricing set yet", text: "Record what they pay, for what, and on which terms.", action: "Set up pricing" },
     sensitive: true,
     fields: [

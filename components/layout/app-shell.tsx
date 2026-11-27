@@ -1,5 +1,5 @@
 import { hasTeam, isLeader, managesTeam } from "@/lib/helpers/access";
-import { canDraftDocuments, canSeeFinance, hasClientAccess } from "@/lib/clients/access";
+import { clientNav } from "@/lib/clients/access";
 import { navSections } from "@/components/layout/nav-config";
 import { CommandPalette } from "@/components/layout/command-palette";
 import { BuddyDialogProvider } from "@/components/layout/buddy-dialog";
@@ -27,6 +27,8 @@ export async function AppShell({
   // role-blocked: an Employee simply never sees a "People" or
   // "Organization" header, rather than seeing an "Admin" section they
   // can't use.
+  // The client side depends on crew seats, not only the profile.
+  const clientAccess = await clientNav();
   const sections = navSections
     .map((section) => ({
       ...section,
@@ -43,9 +45,10 @@ export async function AppShell({
         if (item.requiresReportingOrTeam && !profile.is_reporting && !hasTeam(profile)) {
           return false;
         }
-        if (item.requiresClients && !hasClientAccess(profile)) return false;
-        if (item.requiresFinance && !(hasClientAccess(profile) && canSeeFinance(profile))) return false;
-        if (item.requiresDocuments && !(hasClientAccess(profile) && canDraftDocuments(profile))) return false;
+        if (item.requiresClients && !clientAccess.clients) return false;
+        if (item.requiresFinance && !clientAccess.invoices) return false;
+        if (item.requiresDocuments && !clientAccess.proposals) return false;
+        if (item.requiresVault && !clientAccess.vault) return false;
         return true;
       }),
     }))

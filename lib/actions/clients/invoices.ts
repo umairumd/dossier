@@ -34,9 +34,10 @@ export interface InvoiceInput {
 const isDate = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const num = (value: unknown, fallback = 0) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
 
+/** Someone who may make invoices for at least one client; each action then checks its client's gate. */
 async function financeContext() {
   const ctx = await clientContext();
-  if (!ctx || !ctx.finance) return null;
+  if (!ctx || !ctx.billsAny) return null;
   return ctx;
 }
 
@@ -85,6 +86,7 @@ export async function createInvoice(input: InvoiceInput): Promise<Result<{ id: s
   if (!ctx) return { ok: false, error: "Only people with finance access can create invoices." };
   const gate = await gateClient(ctx, input.clientId);
   if (!gate) return { ok: false, error: "Client not found." };
+  if (!gate.invoices) return { ok: false, error: "You don't have invoices for this client." };
   const cleaned = cleanInput(input);
   if ("error" in cleaned) return { ok: false, error: cleaned.error as string };
 
@@ -128,7 +130,7 @@ export async function updateInvoice(invoiceId: string, input: InvoiceInput): Pro
   if (!existing) return { ok: false, error: "Invoice not found." };
   if (existing.status !== "draft") return { ok: false, error: "Only drafts can be edited. Void it and create a new one instead." };
   const gate = await gateClient(ctx, existing.client_id);
-  if (!gate) return { ok: false, error: "Not allowed." };
+  if (!gate || !gate.invoices) return { ok: false, error: "Not allowed." };
   const cleaned = cleanInput({ ...input, clientId: existing.client_id });
   if ("error" in cleaned) return { ok: false, error: cleaned.error as string };
   const { error } = await ctx.admin.from("invoices").update({ ...cleaned.row, updated_at: new Date().toISOString() }).eq("id", invoiceId);
@@ -146,7 +148,7 @@ export async function setInvoiceStatus(invoiceId: string, status: InvoiceStatus)
   const { data: invoice } = await ctx.admin.from("invoices").select("client_id, status, number, total, currency").eq("id", invoiceId).eq("organization_id", ctx.orgId).maybeSingle();
   if (!invoice) return { ok: false, error: "Invoice not found." };
   const gate = await gateClient(ctx, invoice.client_id);
-  if (!gate) return { ok: false, error: "Not allowed." };
+  if (!gate || !gate.invoices) return { ok: false, error: "Not allowed." };
   const allowed: Record<InvoiceStatus, InvoiceStatus[]> = {
     draft: ["sent", "void"],
     sent: ["paid", "void", "draft"],
@@ -182,7 +184,7 @@ export async function sendInvoice(invoiceId: string, input: { email: string; mes
   if (!invoice) return { ok: false, error: "Invoice not found." };
   if (invoice.status === "void" || invoice.status === "paid") return { ok: false, error: `This invoice is ${invoice.status}.` };
   const gate = await gateClient(ctx, invoice.client_id);
-  if (!gate) return { ok: false, error: "Not allowed." };
+  if (!gate || !gate.invoices) return { ok: false, error: "Not allowed." };
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Enter the email to send it to." };
   const client = invoice.clients as unknown as { name: string; contact_name: string | null } | null;
@@ -214,6 +216,8 @@ export async function deleteDraftInvoice(invoiceId: string): Promise<Result> {
   if (!ctx) return { ok: false, error: "Not allowed." };
   const { data: invoice } = await ctx.admin.from("invoices").select("client_id, status").eq("id", invoiceId).eq("organization_id", ctx.orgId).maybeSingle();
   if (!invoice) return { ok: false, error: "Invoice not found." };
+  const gate = await gateClient(ctx, invoice.client_id);
+  if (!gate || !gate.invoices) return { ok: false, error: "Not allowed." };
   if (invoice.status !== "draft") return { ok: false, error: "Only drafts can be deleted; void it instead." };
   await ctx.admin.from("invoices").delete().eq("id", invoiceId);
   revalidate(invoice.client_id, invoiceId);
@@ -221,8 +225,9 @@ export async function deleteDraftInvoice(invoiceId: string): Promise<Result> {
 }
 
 export async function saveBillingSettings(input: BillingSettings): Promise<Result> {
+  // The organization's business details and bank accounts: owners, admins and Finance.
   const ctx = await financeContext();
-  if (!ctx) return { ok: false, error: "Not allowed." };
+  if (!ctx || !ctx.finance) return { ok: false, error: "Not allowed." };
   const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
   const accounts: BankAccount[] = (Array.isArray(input.accounts) ? input.accounts : [])
     .map((a) => ({

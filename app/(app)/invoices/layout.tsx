@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
-import { canSeeFinance, hasClientAccess } from "@/lib/clients/access";
-import { getCurrentProfile } from "@/lib/supabase/queries/profile";
+import { clientNav } from "@/lib/clients/access";
 
 export default async function InvoicesLayout({ children }: { children: React.ReactNode }) {
-  const profile = await getCurrentProfile();
-  if (!profile || !hasClientAccess(profile) || !canSeeFinance(profile)) redirect("/");
+  // Finance on every invoice, or the invoices switch on at least one client.
+  if (!(await clientNav()).invoices) redirect("/");
   return <>{children}</>;
 }

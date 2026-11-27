@@ -291,22 +291,29 @@ Every policy is scoped to the active organization (see `docs/ORGANIZATIONS.md`):
 a role applies inside one organization, and an account that belongs to
 several has a separate profile, with its own role, in each.
 
-## Client Grants (not roles)
+## Clients: crew and grants (not roles)
 
-Clients, invoices and documents are opened by grants on a member's profile,
-set by owners and admins on the Assignments card (`setPersonGrants`):
+Owners and admins have everything on every client. Everyone else gets in
+through a client's **crew** (`client_managers`, managed from the client's
+header → Crew, `saveClientCrew`) or a person-level grant:
 
-| Grant | Values | Opens |
-|---|---|---|
-| `client_access` | `none` · `assigned` (clients they are an account manager of) · `all` | the Clients section, intake, files, feedback, activity |
-| `finance` | on/off (needs client access) | Invoices, the client's Invoices tab, Billing settings |
-| `documents` | on/off (needs client access) | Proposals (and agreements), the client's Proposals tab |
+| Per client (crew seat) | Opens |
+|---|---|
+| on the crew (Lead or Member) | the client: overview, intake (not Pricing/Internal), files, feedback, proposals, activity |
+| `vault` switch | the client's logins, Pricing and Internal notes; the Vault page in the sidebar |
+| `invoices` switch | the client's invoices and money; Invoices in the sidebar |
 
-Owners and admins have everything without grants. Pricing, internal notes
-and the vault are "sensitive": leaders and the client's own account managers
-only, whatever the grant (`canSeeSensitive`). RLS: `can_see_client(uuid)`
-and `current_profile_finance()`; the server actions re-check through
-`clientContext()` / `gateClient()` before using the service role.
+| Per person (Assignments card → Clients) | Opens |
+|---|---|
+| `client_access` = `all` | every client without being on its crew (`none`/`assigned` both mean "their crews") |
+| `finance` | invoices of every client they see, and Billing settings (e.g. an accountant) |
+
+Leads are the client's main people (shown first, any number); being Lead
+grants nothing extra. `documents` is kept on profiles but no longer gates
+anything: proposals follow the client. RLS: `can_see_client(uuid)` (crew
+counts), `can_bill_client(uuid)`, and the `client_vault` policy (vault
+switch); the server re-checks through `clientContext()` / `gateClient()`
+(`canBill`, `canOpenVault`) before using the service role.
 
 ## Future Role Expansion
 

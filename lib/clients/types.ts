@@ -17,10 +17,26 @@ export const HEALTH: Record<HealthStatus, { label: string; tone: "ok" | "warning
   at_risk: { label: "At risk", tone: "danger" },
 };
 
+/** A person who can be put on a client's crew. */
 export interface ClientManager {
   id: string;
   full_name: string;
   avatar: unknown | null;
+  /** Job title, e.g. "Project Manager". */
+  designation?: string | null;
+  /** Owners and admins have everything on every client. */
+  leader?: boolean;
+}
+
+export type CrewRole = "lead" | "member";
+
+/** Someone on a client's crew, with what they may open there. */
+export interface CrewMember extends ClientManager {
+  crewRole: CrewRole;
+  /** Logins, Pricing and Internal notes (always true for owners and admins). */
+  vault: boolean;
+  /** Invoices and money (always true for owners and admins). */
+  invoices: boolean;
 }
 
 export interface ClientRow {
@@ -42,7 +58,8 @@ export interface ClientRow {
   createdAt: string;
   updatedAt: string;
   archivedAt: string | null;
-  managers: ClientManager[];
+  /** The crew: leads first, then by name. */
+  crew: CrewMember[];
   /** Latest thing that happened on the client, for the directory. */
   lastActivityAt: string | null;
   openInvoices: number;

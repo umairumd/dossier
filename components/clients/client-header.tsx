@@ -15,7 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { ClientManager, ClientStatus } from "@/lib/clients/types";
 import type { ClientDetail } from "@/lib/supabase/queries/clients/clients";
 import { ClientStatusBadge, HealthBadge } from "./badges";
-import { ClientManagersDialog } from "./client-managers-dialog";
+import { CrewDialog } from "./crew-dialog";
 import { EditClientDialog } from "./edit-client-dialog";
 
 const MOVES: Record<ClientStatus, { to: ClientStatus; label: string; Icon: typeof Play }[]> = {
@@ -100,29 +100,23 @@ export function ClientHeader({ client, candidates, canManage, leader }: { client
         }
         action={
           <>
-            <button
-              type="button"
-              onClick={() => (canManage ? setManagersOpen(true) : undefined)}
-              disabled={!canManage}
-              className="inline-flex h-9 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground outline-none transition-colors enabled:hover:bg-fill-hover enabled:hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
-              aria-label="Account managers"
-            >
-              {client.managers.length === 0 ? (
+            <Button variant="outline" onClick={() => setManagersOpen(true)} aria-label={`Crew of ${client.name}`} className="gap-2 pl-1.5">
+              {client.crew.length === 0 ? (
                 <>
-                  <Users className="size-4" />
-                  {canManage ? "Assign managers" : "Unassigned"}
+                  <Users data-icon="inline-start" />
+                  {canManage ? "Add crew" : "No crew"}
                 </>
               ) : (
                 <>
                   <span className="flex -space-x-1.5">
-                    {client.managers.slice(0, 4).map((m) => (
+                    {client.crew.slice(0, 3).map((m) => (
                       <MemberAvatar key={m.id} userId={m.id} name={m.full_name} avatar={m.avatar} size="sm" className="ring-2 ring-background" />
                     ))}
                   </span>
-                  <span className="max-sm:hidden">{client.managers.map((m) => m.full_name.split(" ")[0]).join(", ")}</span>
+                  Crew · {client.crew.length}
                 </>
               )}
-            </button>
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline">
@@ -139,7 +133,7 @@ export function ClientHeader({ client, candidates, canManage, leader }: { client
                 {canManage ? (
                   <DropdownMenuItem onSelect={() => setManagersOpen(true)}>
                     <Users className="size-4" />
-                    Account managers
+                    Crew
                   </DropdownMenuItem>
                 ) : null}
                 {canManage ? <DropdownMenuSeparator /> : null}
@@ -166,7 +160,7 @@ export function ClientHeader({ client, candidates, canManage, leader }: { client
         }
       />
       <EditClientDialog client={client} open={editOpen} onOpenChange={setEditOpen} />
-      {canManage ? <ClientManagersDialog client={client} candidates={candidates} open={managersOpen} onOpenChange={setManagersOpen} /> : null}
+      <CrewDialog client={client} candidates={candidates} canManage={canManage} open={managersOpen} onOpenChange={setManagersOpen} />
       <AlertDialog open={deleteOpen} onOpenChange={(o) => (o ? null : setDeleteOpen(false))}>
         <AlertDialogContent>
           <AlertDialogHeader>

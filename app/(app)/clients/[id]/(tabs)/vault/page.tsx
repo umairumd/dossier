@@ -47,7 +47,7 @@ export default async function ClientVaultPage({ params }: { params: Promise<{ id
     );
   }
   return (
-    <TabPage description={`${entries.length} ${entries.length === 1 ? "entry" : "entries"} · owners, admins and this client's account managers · every reveal is logged`} action={<NewVaultEntryButton clientId={id} />}>
+    <TabPage description={`${entries.length} ${entries.length === 1 ? "entry" : "entries"} · owners, admins and crew members with Vault · every reveal is logged`} action={<NewVaultEntryButton clientId={id} />}>
       <VaultList clientId={id} entries={entries} />
     </TabPage>
   );

@@ -1,9 +1,10 @@
 import { cache } from "react";
 import type { ActivityLogEntry } from "@/types/activity";
-import { clientContext, gateClient, managedClientIds, canSeeSensitive, type ClientContext } from "@/lib/clients/access";
+import { canBill, clientContext, gateClient, managedClientIds, canSeeSensitive, vaultClientIds, type ClientContext } from "@/lib/clients/access";
 import { CLIENT_SECTIONS, sectionFilled } from "@/lib/clients/sections";
 import type {
   ClientManager,
+  CrewMember,
   ClientRow,
   ClientSection,
   ClientStatus,
@@ -37,7 +38,7 @@ type ClientDbRow = {
   archived_at: string | null;
 };
 
-function toRow(row: ClientDbRow, managers: ClientManager[], extra: { lastActivityAt: string | null; openInvoices: number; overdueInvoices: number }): ClientRow {
+function toRow(row: ClientDbRow, crew: CrewMember[], extra: { lastActivityAt: string | null; openInvoices: number; overdueInvoices: number }): ClientRow {
   return {
     id: row.id,
     name: row.name,
@@ -57,28 +58,38 @@ function toRow(row: ClientDbRow, managers: ClientManager[], extra: { lastActivit
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     archivedAt: row.archived_at,
-    managers,
+    crew,
     ...extra,
   };
 }
 
-async function managersFor(ctx: ClientContext, clientIds: string[]): Promise<Map<string, ClientManager[]>> {
-  const out = new Map<string, ClientManager[]>();
+/** The crew of each client: leads first, then by name. Owners and admins count as having both switches. */
+async function managersFor(ctx: ClientContext, clientIds: string[]): Promise<Map<string, CrewMember[]>> {
+  const out = new Map<string, CrewMember[]>();
   if (clientIds.length === 0) return out;
   const { data } = await ctx.admin
     .from("client_managers")
-    .select("client_id, profiles(id, full_name, avatar, is_active, archived_at)")
+    .select("client_id, role, vault, invoices, profiles(id, full_name, avatar, designation, role, is_active, archived_at)")
     .in("client_id", clientIds);
-  type P = { id: string; full_name: string; avatar: unknown | null; is_active: boolean; archived_at: string | null };
-  for (const row of data ?? []) {
-    const embedded = row.profiles as unknown as P | P[] | null;
-    const profile = Array.isArray(embedded) ? embedded[0] : embedded;
+  type P = { id: string; full_name: string; avatar: unknown | null; designation: string | null; role: string; is_active: boolean; archived_at: string | null };
+  for (const row of (data ?? []) as unknown as { client_id: string; role: string | null; vault: boolean | null; invoices: boolean | null; profiles: P | P[] | null }[]) {
+    const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
     if (!profile || !profile.is_active || profile.archived_at) continue;
+    const leader = profile.role === "owner" || profile.role === "admin";
     const list = out.get(row.client_id) ?? [];
-    list.push({ id: profile.id, full_name: profile.full_name, avatar: profile.avatar });
+    list.push({
+      id: profile.id,
+      full_name: profile.full_name,
+      avatar: profile.avatar,
+      designation: profile.designation,
+      leader,
+      crewRole: row.role === "lead" ? "lead" : "member",
+      vault: leader || Boolean(row.vault),
+      invoices: leader || Boolean(row.invoices),
+    });
     out.set(row.client_id, list);
   }
-  for (const list of out.values()) list.sort((a, b) => a.full_name.localeCompare(b.full_name));
+  for (const list of out.values()) list.sort((a, b) => (a.crewRole === b.crewRole ? a.full_name.localeCompare(b.full_name) : a.crewRole === "lead" ? -1 : 1));
   return out;
 }
 
@@ -99,8 +110,8 @@ export const listClients = cache(async (): Promise<ClientRow[]> => {
   const today = new Date().toISOString().slice(0, 10);
   const [managers, { data: invoices }, { data: activity }] = await Promise.all([
     managersFor(ctx, ids),
-    ids.length && ctx.finance
-      ? ctx.admin.from("invoices").select("client_id, status, due_date").in("client_id", ids).eq("status", "sent")
+    ids.some((id) => canBill(ctx, id))
+      ? ctx.admin.from("invoices").select("client_id, status, due_date").in("client_id", ids.filter((id) => canBill(ctx, id))).eq("status", "sent")
       : Promise.resolve({ data: [] as { client_id: string; status: string; due_date: string | null }[] }),
     ids.length
       ? ctx.admin.from("activity_log").select("entity_id, created_at").eq("entity_type", "client").in("entity_id", ids).order("created_at", { ascending: false }).limit(500)
@@ -126,7 +137,7 @@ export const listClients = cache(async (): Promise<ClientRow[]> => {
 export interface ClientDetail extends ClientRow {
   /** This person may see pricing, internal notes and the vault. */
   sensitive: boolean;
-  /** This person is an account manager. */
+  /** This person is on the crew. */
   manages: boolean;
   sectionsFilled: number;
   sectionsTotal: number;
@@ -149,7 +160,7 @@ export const getClient = cache(async (clientId: string): Promise<ClientDetail | 
     sectionFilled(definition, (sections ?? []).find((s) => s.section === definition.key)?.content as Record<string, unknown> | undefined),
   ).length;
   const row = toRow(data as unknown as ClientDbRow, managers.get(clientId) ?? [], { lastActivityAt: null, openInvoices: 0, overdueInvoices: 0 });
-  return { ...row, sensitive, manages: gate.manages, sectionsFilled: filled, sectionsTotal: visible.length };
+  return { ...row, sensitive, manages: gate.onCrew, sectionsFilled: filled, sectionsTotal: visible.length };
 });
 
 /** The sections this person may see, with who last saved them. */
@@ -238,18 +249,57 @@ export const getClientVault = cache(async (clientId: string): Promise<VaultEntry
   });
 });
 
-/** People who can be account managers: anyone active in the organization. */
+export interface VaultGroup {
+  client: { id: string; name: string; status: string };
+  entries: VaultEntry[];
+}
+
+/**
+ * The Vault page: every client whose vault this person may open, with its
+ * logins. Owners and admins: every client that has logins. Crew members with
+ * the vault switch: those clients, even while still empty. One request for
+ * all the logins.
+ */
+export const getVaultOverview = cache(async (): Promise<VaultGroup[] | null> => {
+  const ctx = await clientContext();
+  if (!ctx || !ctx.vaultAny) return null;
+  const scoped = ctx.leader ? null : vaultClientIds(ctx);
+  if (scoped && scoped.length === 0) return [];
+  let entriesQuery = ctx.admin
+    .from("client_vault")
+    .select("id, client_id, label, username, url, notes, created_at, updated_at, creator:profiles!client_vault_created_by_fkey(full_name)")
+    .eq("organization_id", ctx.orgId)
+    .order("label");
+  if (scoped) entriesQuery = entriesQuery.in("client_id", scoped);
+  const { data: entryRows } = await entriesQuery;
+  type R = { id: string; client_id: string; label: string; username: string | null; url: string | null; notes: string | null; created_at: string; updated_at: string; creator: { full_name: string } | { full_name: string }[] | null };
+  const rows = (entryRows ?? []) as unknown as R[];
+  const clientIds = scoped ?? [...new Set(rows.map((row) => row.client_id))];
+  if (clientIds.length === 0) return [];
+  const { data: clients } = await ctx.admin.from("clients").select("id, name, status").eq("organization_id", ctx.orgId).in("id", clientIds).order("name");
+  return ((clients ?? []) as { id: string; name: string; status: string }[]).map((client) => ({
+    client,
+    entries: rows
+      .filter((row) => row.client_id === client.id)
+      .map((row) => {
+        const creator = Array.isArray(row.creator) ? row.creator[0] : row.creator;
+        return { id: row.id, label: row.label, username: row.username, url: row.url, notes: row.notes, createdByName: creator?.full_name ?? null, createdAt: row.created_at, updatedAt: row.updated_at };
+      }),
+  }));
+});
+
+/** People who can be on a crew: anyone active in the organization. */
 export const getManagerCandidates = cache(async (): Promise<ClientManager[]> => {
   const ctx = await clientContext();
   if (!ctx) return [];
   const { data } = await ctx.admin
     .from("profiles")
-    .select("id, full_name, avatar")
+    .select("id, full_name, avatar, designation, role")
     .eq("organization_id", ctx.orgId)
     .eq("is_active", true)
     .is("archived_at", null)
     .order("full_name");
-  return (data ?? []).map((row) => ({ id: row.id, full_name: row.full_name, avatar: row.avatar }));
+  return (data ?? []).map((row) => ({ id: row.id, full_name: row.full_name, avatar: row.avatar, designation: row.designation, leader: row.role === "owner" || row.role === "admin" }));
 });
 
 export const getClientActivity = cache(async (clientId: string): Promise<ActivityLogEntry[]> => {

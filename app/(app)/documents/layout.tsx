@@ -1,9 +1,7 @@
 import { redirect } from "next/navigation";
-import { canDraftDocuments, hasClientAccess } from "@/lib/clients/access";
-import { getCurrentProfile } from "@/lib/supabase/queries/profile";
+import { clientNav } from "@/lib/clients/access";
 
 export default async function DocumentsLayout({ children }: { children: React.ReactNode }) {
-  const profile = await getCurrentProfile();
-  if (!profile || !hasClientAccess(profile) || !canDraftDocuments(profile)) redirect("/");
+  if (!(await clientNav()).proposals) redirect("/");
   return <>{children}</>;
 }

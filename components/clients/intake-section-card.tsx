@@ -101,7 +101,7 @@ export function IntakeSectionCard({ clientId, definition, section }: { clientId:
       router.refresh();
     });
 
-  const lock = definition.sensitive ? <Lock className="size-3.5 text-muted-foreground" aria-label="Owners, admins and account managers only" /> : null;
+  const lock = definition.sensitive ? <Lock className="size-3.5 text-muted-foreground" aria-label="Owners, admins and crew members with Vault only" /> : null;
 
   return (
     <>

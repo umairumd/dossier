@@ -62,7 +62,7 @@ export function NewClientDialog({ candidates, canAdd }: { candidates: ClientMana
         <DialogBody className="max-h-[70vh] overflow-y-auto">
           <ClientFields values={values} onChange={setValues} idPrefix="new-client" />
           <div className="flex flex-col gap-2">
-            <p className="field-label">Account managers</p>
+            <p className="field-label">Crew</p>
             {candidates.length === 0 ? (
               <p className="text-sm text-muted-foreground">No active people to pick from.</p>
             ) : (
@@ -87,7 +87,7 @@ export function NewClientDialog({ candidates, canAdd }: { candidates: ClientMana
                 })}
               </div>
             )}
-            <p className="text-xs text-muted-foreground">Optional now. Account managers see pricing, internal notes and the vault, and get notified.</p>
+            <p className="text-xs text-muted-foreground">Optional now. They join as leads and are told; give Vault and Invoices per person under Crew afterwards.</p>
           </div>
         </DialogBody>
         <DialogFooter>

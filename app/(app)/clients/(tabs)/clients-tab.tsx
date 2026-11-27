@@ -39,7 +39,7 @@ export function ClientsTabSkeleton() {
         <Skeleton className="h-9 w-full rounded-lg" />
         <DataListSkeleton
           columns="minmax(0,1.6fr) minmax(0,1.2fr) minmax(0,1fr) 7rem 6rem 2.5rem"
-          header={["Client", "Services", "Account managers", "Health", "Last activity", ""]}
+          header={["Client", "Services", "Crew", "Health", "Last activity", ""]}
           rows={5}
           cells={["text", "text", "text", "text", "text", "action"]}
         />

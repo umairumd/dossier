@@ -84,20 +84,27 @@ function EntryDialog({ clientId, entry, open, onOpenChange }: { clientId: string
   );
 }
 
-export function NewVaultEntryButton({ clientId }: { clientId: string }) {
+export function NewVaultEntryButton({ clientId, compact = false }: { clientId: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus data-icon="inline-start" />
-        New entry
-      </Button>
+      {compact ? (
+        <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setOpen(true)}>
+          <Plus data-icon="inline-start" />
+          Add login
+        </Button>
+      ) : (
+        <Button onClick={() => setOpen(true)}>
+          <Plus data-icon="inline-start" />
+          New entry
+        </Button>
+      )}
       <EntryDialog clientId={clientId} entry={null} open={open} onOpenChange={setOpen} />
     </>
   );
 }
 
-function VaultRow({ clientId, entry }: { clientId: string; entry: VaultEntry }) {
+export function VaultRow({ clientId, entry }: { clientId: string; entry: VaultEntry }) {
   const router = useRouter();
   const [secret, setSecret] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
