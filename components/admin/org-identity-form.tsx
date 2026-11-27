@@ -5,11 +5,14 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Field, SaveBar, SettingsSection } from "@/components/shared/settings-section";
 import { updateOrgName } from "@/lib/actions/admin/organization-settings";
+import { OrgLogoField } from "@/components/admin/org-logo-field";
 
 export function OrgIdentityForm({
   initialName,
+  initialLogo,
 }: {
   initialName: string | null;
+  initialLogo: string | null;
 }) {
   const [saved, setSaved] = useState(initialName ?? "");
   const [name, setName] = useState(initialName ?? "");
@@ -36,7 +39,7 @@ export function OrgIdentityForm({
   return (
     <SettingsSection
       title="Identity"
-      description="How your organization appears in Dossier."
+      description="How your organization appears in Dossier and on what it sends out."
       onSubmit={handleSubmit}
       footer={<SaveBar dirty={dirty} pending={isPending} onReset={() => setName(saved)} />}
     >
@@ -48,6 +51,7 @@ export function OrgIdentityForm({
           placeholder="Your organization name"
         />
       </Field>
+      <OrgLogoField initialLogo={initialLogo} />
     </SettingsSection>
   );
 }

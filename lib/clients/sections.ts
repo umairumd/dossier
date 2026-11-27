@@ -17,6 +17,8 @@ export interface SectionDefinition {
   description: string;
   /** Owners, admins and account managers only (not "all clients"). */
   sensitive?: boolean;
+  /** The card while nothing is filled in: what is missing and the button that starts it. */
+  empty: { title: string; text: string; action: string };
   fields: SectionField[];
 }
 
@@ -25,6 +27,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "business",
     title: "Business & brand",
     description: "What the client does, who they are and how they talk.",
+    empty: { title: "No business profile yet", text: "Capture what they sell, who they are and how they sound.", action: "Set up the business" },
     fields: [
       { key: "about", label: "About the business", kind: "textarea", rows: 4, placeholder: "What they sell, to whom, since when…" },
       { key: "industry", label: "Industry", kind: "text" },
@@ -37,6 +40,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "engagement",
     title: "Services & engagement",
     description: "What we do for them, how often, and what done looks like.",
+    empty: { title: "No engagement set yet", text: "Define what we deliver, how often, and what done looks like.", action: "Set up the engagement" },
     fields: [
       { key: "services", label: "Services", kind: "list", placeholder: "Social media management, SEO…" },
       { key: "deliverables", label: "Monthly deliverables", kind: "list", placeholder: "12 posts, 4 reels, 1 blog…" },
@@ -50,6 +54,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "audience",
     title: "Target audience",
     description: "Who the client wants to reach and what moves them.",
+    empty: { title: "No audience defined yet", text: "Define who they want to reach and what moves them.", action: "Define the audience" },
     fields: [
       { key: "segments", label: "Audience segments", kind: "list", placeholder: "One segment per line" },
       { key: "pains", label: "Pain points", kind: "list" },
@@ -61,6 +66,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "competitors",
     title: "Competitors & market",
     description: "Who else is in the room, and how the client compares.",
+    empty: { title: "No competitors added yet", text: "List who else is in the room and how the client compares.", action: "Add competitors" },
     fields: [
       { key: "competitors", label: "Competitors", kind: "list", placeholder: "Name — what they do well" },
       { key: "positioning", label: "Positioning", kind: "textarea", rows: 3 },
@@ -71,6 +77,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "visual",
     title: "Visual brand",
     description: "Logo, colours, type and the dos and don'ts.",
+    empty: { title: "No visual brand yet", text: "Keep the colours, type, assets and the dos and don'ts in one place.", action: "Set up the visual brand" },
     fields: [
       { key: "colors", label: "Colours", kind: "list", placeholder: "#1A1A1A — primary" },
       { key: "fonts", label: "Typography", kind: "list" },
@@ -82,6 +89,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "social",
     title: "Social profiles",
     description: "Where the client lives online.",
+    empty: { title: "No profiles yet", text: "Link the client's accounts so everyone works from the right ones.", action: "Add profiles" },
     fields: [
       { key: "instagram", label: "Instagram", kind: "url" },
       { key: "facebook", label: "Facebook", kind: "url" },
@@ -95,6 +103,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "content",
     title: "Content & marketing direction",
     description: "Themes, pillars, campaigns and what has worked before.",
+    empty: { title: "No content direction yet", text: "Write down the pillars, campaigns and what has worked before.", action: "Set the direction" },
     fields: [
       { key: "pillars", label: "Content pillars", kind: "list" },
       { key: "campaigns", label: "Campaigns in mind", kind: "list" },
@@ -106,6 +115,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "technical",
     title: "Technical & platforms",
     description: "Website, hosting, tools and who holds the keys.",
+    empty: { title: "No platforms noted yet", text: "Note the website, hosting, tools and who holds the keys.", action: "Add platforms" },
     fields: [
       { key: "website_platform", label: "Website platform", kind: "text", placeholder: "WordPress, Shopify…" },
       { key: "hosting", label: "Hosting / domain", kind: "text" },
@@ -117,6 +127,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "pricing",
     title: "Pricing & commercials",
     description: "What they pay, for what, and the terms. Finance and account managers.",
+    empty: { title: "No pricing set yet", text: "Record what they pay, for what, and on which terms.", action: "Set up pricing" },
     sensitive: true,
     fields: [
       { key: "retainer", label: "Retainer / fee", kind: "text", placeholder: "PKR 150,000 / month" },
@@ -131,6 +142,7 @@ export const CLIENT_SECTIONS: SectionDefinition[] = [
     key: "internal",
     title: "Internal notes",
     description: "Things the team should know that the client never sees.",
+    empty: { title: "No internal notes yet", text: "What the team should know that the client never sees.", action: "Add notes" },
     sensitive: true,
     fields: [
       { key: "notes", label: "Notes", kind: "textarea", rows: 6 },

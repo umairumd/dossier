@@ -23,6 +23,7 @@ export interface InvoiceInput {
   currency: string;
   issueDate: string;
   dueDate: string | null;
+  period: string;
   discountAmount: number;
   taxRate: number;
   notes: string;
@@ -67,6 +68,7 @@ function cleanInput(input: InvoiceInput) {
       currency: input.currency,
       issue_date: input.issueDate,
       due_date: input.dueDate,
+      period: typeof input.period === "string" && input.period.trim() ? input.period.trim().slice(0, 60) : null,
       discount_amount: totals.discountAmount,
       tax_rate: taxRate,
       subtotal: totals.subtotal,
@@ -239,6 +241,7 @@ export async function saveBillingSettings(input: BillingSettings): Promise<Resul
     taxId: text(input.taxId, 80),
     email: text(input.email, 120),
     phone: text(input.phone, 40),
+    website: text(input.website, 120),
     terms: text(input.terms, 2000),
     invoicePrefix: (text(input.invoicePrefix, 8).toUpperCase().replace(/[^A-Z0-9]/g, "") || "INV"),
     accounts,

@@ -13,7 +13,7 @@ export default async function ClientIntakePage({ params }: { params: Promise<{ i
   const visible = CLIENT_SECTIONS.filter((d) => client.sensitive || !d.sensitive);
   return (
     <TabPage description={`${client.sectionsFilled} of ${client.sectionsTotal} sections filled in. Every save keeps the previous version.`}>
-      <div className="flex flex-col gap-4">
+      <div className="grid items-stretch gap-4 md:grid-cols-2">
         {visible.map((definition) => (
           <IntakeSectionCard key={definition.key} clientId={id} definition={definition} section={sections.find((s) => s.section === definition.key) ?? null} />
         ))}

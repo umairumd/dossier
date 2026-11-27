@@ -41,7 +41,7 @@ function TabIntro({ description, action, phoneAction }: { description?: ReactNod
       {action ? (
         <div
           data-page-actions
-          className={cn("shrink-0 max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-2", !phoneAction && "max-sm:hidden")}
+          className={cn("flex shrink-0 items-center gap-2 max-sm:w-full", !phoneAction && "max-sm:hidden")}
         >
           {action}
         </div>

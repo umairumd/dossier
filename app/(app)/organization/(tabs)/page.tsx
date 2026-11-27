@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/supabase/queries/profile";
-import { getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
+import { getOrganizationLogo, getOrganizationSettings } from "@/lib/supabase/queries/organization-settings";
 import { getAttendanceSettings } from "@/lib/supabase/queries/attendance";
 import { getOrganizationName } from "@/lib/supabase/queries/organization";
 import { TabPage } from "@/components/shared/tab-page";
@@ -29,13 +29,14 @@ export default function OrganizationSettingsPage() {
 }
 
 async function SettingsTab() {
-  const [profile, settings, orgName, attendanceSettings, noticeRules, billing] = await Promise.all([
+  const [profile, settings, orgName, attendanceSettings, noticeRules, billing, logo] = await Promise.all([
     getCurrentProfile(),
     getOrganizationSettings(),
     getOrganizationName(),
     getAttendanceSettings(),
     getNoticeRules(),
     getBillingSettings(),
+    getOrganizationLogo(),
   ]);
 
   if (profile?.role !== "owner" && profile?.role !== "admin") {
@@ -44,7 +45,7 @@ async function SettingsTab() {
 
   return (
     <TabPage description={`How ${orgName ?? settings.orgName ?? "your organization"} works in Dossier.`}>
-      <OrgIdentityForm initialName={orgName ?? settings.orgName} />
+      <OrgIdentityForm initialName={orgName ?? settings.orgName} initialLogo={logo} />
 
       <OrgScheduleForm
         initialTimezone={settings.timezone}

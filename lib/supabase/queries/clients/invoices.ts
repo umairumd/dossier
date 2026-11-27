@@ -3,7 +3,7 @@ import { clientContext, gateClient, managedClientIds, type ClientContext } from 
 import type { BillingSettings, Invoice, InvoiceItem, InvoiceStatus } from "@/lib/clients/types";
 
 const INVOICE_COLUMNS =
-  "id, client_id, number, currency, status, issue_date, due_date, subtotal, discount_amount, tax_rate, tax_amount, total, notes, bank_account_id, public_token, sent_at, paid_at, created_at, updated_at, client:clients!invoices_client_id_fkey(name), creator:profiles!invoices_created_by_fkey(full_name)";
+  "id, client_id, number, currency, status, issue_date, due_date, period, subtotal, discount_amount, tax_rate, tax_amount, total, notes, bank_account_id, public_token, sent_at, paid_at, created_at, updated_at, client:clients!invoices_client_id_fkey(name), creator:profiles!invoices_created_by_fkey(full_name)";
 
 type Row = {
   id: string;
@@ -13,6 +13,7 @@ type Row = {
   status: InvoiceStatus;
   issue_date: string;
   due_date: string | null;
+  period: string | null;
   subtotal: number | string;
   discount_amount: number | string;
   tax_rate: number | string;
@@ -42,6 +43,7 @@ function toInvoice(row: Row, items: InvoiceItem[], today: string): Invoice {
     status: row.status,
     issueDate: row.issue_date,
     dueDate: row.due_date,
+    period: row.period ?? null,
     subtotal: num(row.subtotal),
     discountAmount: num(row.discount_amount),
     taxRate: num(row.tax_rate),
@@ -63,12 +65,16 @@ function toInvoice(row: Row, items: InvoiceItem[], today: string): Invoice {
 async function itemsFor(ctx: ClientContext, invoiceIds: string[]): Promise<Map<string, InvoiceItem[]>> {
   const out = new Map<string, InvoiceItem[]>();
   if (invoiceIds.length === 0) return out;
-  const { data } = await ctx.admin
-    .from("invoice_items")
-    .select("id, invoice_id, position, description, quantity, unit_price, amount")
-    .in("invoice_id", invoiceIds)
-    .order("position");
-  for (const row of data ?? []) {
+  // In batches: hundreds of ids in one filter make the request URL too long.
+  const batches: string[][] = [];
+  for (let i = 0; i < invoiceIds.length; i += 100) batches.push(invoiceIds.slice(i, i + 100));
+  const results = await Promise.all(
+    batches.map((ids) =>
+      ctx.admin.from("invoice_items").select("id, invoice_id, position, description, quantity, unit_price, amount").in("invoice_id", ids).order("position"),
+    ),
+  );
+  const data = results.flatMap((r) => r.data ?? []);
+  for (const row of data) {
     const list = out.get(row.invoice_id) ?? [];
     list.push({ id: row.id, position: row.position, description: row.description, quantity: num(row.quantity), unitPrice: num(row.unit_price), amount: num(row.amount) });
     out.set(row.invoice_id, list);
@@ -92,7 +98,9 @@ export const listInvoices = cache(async (clientId?: string): Promise<Invoice[]> 
   if (error) throw new Error("Failed to load invoices.");
   const rows = (data ?? []) as unknown as Row[];
   const today = new Date().toISOString().slice(0, 10);
-  return rows.map((row) => toInvoice(row, [], today));
+  // Lines too: the list shows them and search matches them.
+  const items = await itemsFor(ctx, rows.map((row) => row.id));
+  return rows.map((row) => toInvoice(row, items.get(row.id) ?? [], today));
 });
 
 export const getInvoice = cache(async (invoiceId: string): Promise<Invoice | null> => {
@@ -127,6 +135,7 @@ export function readBilling(raw: unknown): BillingSettings {
     taxId: text("taxId"),
     email: text("email"),
     phone: text("phone"),
+    website: text("website"),
     terms: text("terms"),
     invoicePrefix: text("invoicePrefix") || "INV",
     accounts,

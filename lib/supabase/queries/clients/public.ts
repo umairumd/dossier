@@ -11,7 +11,7 @@ export async function getInvoiceByToken(token: string): Promise<{ invoice: Invoi
   const admin = createAdminClient();
   const { data } = await admin
     .from("invoices")
-    .select("id, organization_id, client_id, number, currency, status, issue_date, due_date, subtotal, discount_amount, tax_rate, tax_amount, total, notes, bank_account_id, public_token, sent_at, paid_at, created_at, updated_at, client:clients!invoices_client_id_fkey(name)")
+    .select("id, organization_id, client_id, number, currency, status, issue_date, due_date, period, subtotal, discount_amount, tax_rate, tax_amount, total, notes, bank_account_id, public_token, sent_at, paid_at, created_at, updated_at, client:clients!invoices_client_id_fkey(name)")
     .eq("public_token", token)
     .maybeSingle();
   if (!data || data.status === "draft") return null;
@@ -27,6 +27,7 @@ export async function getInvoiceByToken(token: string): Promise<{ invoice: Invoi
     status: data.status,
     issueDate: data.issue_date,
     dueDate: data.due_date,
+    period: (data.period as string | null) ?? null,
     subtotal: Number(data.subtotal),
     discountAmount: Number(data.discount_amount),
     taxRate: Number(data.tax_rate),

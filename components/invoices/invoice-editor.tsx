@@ -25,6 +25,13 @@ type Line = { key: string; description: string; quantity: string; unitPrice: str
 const newLine = (): Line => ({ key: Math.random().toString(36).slice(2), description: "", quantity: "1", unitPrice: "" });
 const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
 
+/** "November 2026" for the month `offset` months from the date's month. */
+function monthLabel(iso: string, offset = 0): string {
+  const d = new Date(`${iso.slice(0, 7)}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + offset);
+  return d.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 /** Drafts are edited here; new invoices start here too. Totals are worked out as you type. */
 export function InvoiceEditor({ invoice, clients, billing, initialClientId }: { invoice?: Invoice; clients: ClientOption[]; billing: BillingSettings; initialClientId?: string }) {
   const router = useRouter();
@@ -34,6 +41,8 @@ export function InvoiceEditor({ invoice, clients, billing, initialClientId }: { 
   const [currency, setCurrency] = useState(invoice?.currency ?? firstClient?.currency ?? "PKR");
   const [issueDate, setIssueDate] = useState(invoice?.issueDate ?? today);
   const [dueDate, setDueDate] = useState(invoice?.dueDate ?? addDays(today, 14));
+  // New invoices bill the month they are issued in (paid in advance); last month is one tap away.
+  const [period, setPeriod] = useState(invoice ? (invoice.period ?? "") : monthLabel(today));
   const [lines, setLines] = useState<Line[]>(() =>
     invoice && invoice.items.length > 0
       ? invoice.items.map((i) => ({ key: i.id, description: i.description, quantity: String(i.quantity), unitPrice: String(i.unitPrice) }))
@@ -69,6 +78,7 @@ export function InvoiceEditor({ invoice, clients, billing, initialClientId }: { 
       currency,
       issueDate,
       dueDate: dueDate || null,
+      period,
       discountAmount: Number(discount) || 0,
       taxRate: Number(taxRate) || 0,
       notes,
@@ -142,6 +152,14 @@ export function InvoiceEditor({ invoice, clients, billing, initialClientId }: { 
             </Field>
             <Field label="Due date" htmlFor="inv-due">
               <Input id="inv-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </Field>
+            <Field label="Billing period" htmlFor="inv-period" hint="Printed under the date. Empty prints the due date instead.">
+              <Input id="inv-period" list="inv-period-options" value={period} maxLength={60} onChange={(e) => setPeriod(e.target.value)} placeholder={monthLabel(issueDate || today)} />
+              <datalist id="inv-period-options">
+                <option value={monthLabel(issueDate || today)} />
+                <option value={monthLabel(issueDate || today, -1)} />
+                <option value={monthLabel(issueDate || today, 1)} />
+              </datalist>
             </Field>
           </CardContent>
         </Card>

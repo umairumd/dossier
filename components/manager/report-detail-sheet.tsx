@@ -25,7 +25,8 @@ import { MemberAvatar } from "@/components/shared/member-avatar";
 import { SubmissionStatusBadge } from "@/components/manager/submission-status-badge";
 import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog";
 import { getSubmissionStatus } from "@/lib/reports/submission-status";
-import { ThumbsUpButton } from "@/components/reports/thumbs-up";
+import { CommentThumbsUp, ThumbsUpButton } from "@/components/reports/thumbs-up";
+import { readCommentReactions, type CommentReactions } from "@/lib/actions/report-reactions";
 import type { ReactionsByReport } from "@/lib/supabase/queries/report-reactions";
 import { ReportFields } from "@/components/reports/report-fields";
 import { ReportTaskNotes } from "@/components/reports/report-task-notes";
@@ -104,6 +105,8 @@ export function ReportDetailSheet({
     : null;
   // Whoever can open a report can comment on it, its author included.
   const showComments = adminView || showProfileLink || isOwnReport;
+  // Nobody thumbs up their own report.
+  const canReactHere = Boolean(current) && !isOwnReport && current?.report.author_id !== currentUserId;
   const canModerateComments =
     viewerRole === "owner" || viewerRole === "admin";
   const canEditOwnToday = Boolean(
@@ -141,6 +144,23 @@ export function ReportDetailSheet({
   const known = activeReportId ? knownComments(activeReportId) : undefined;
   const comments = known ?? [];
   const commentsLoading = Boolean(activeReportId) && known === undefined;
+
+  // Thumbs up on the comments: one request for the comments shown that we
+  // have no counts for yet; toggles update this map in place.
+  const [commentReactions, setCommentReactions] = useState<Record<string, CommentReactions>>({});
+  const missingReactionIds = comments.map((c) => c.id).filter((id) => !(id in commentReactions)).join(",");
+  useEffect(() => {
+    if (!missingReactionIds) return;
+    let cancelled = false;
+    readCommentReactions(missingReactionIds.split(","))
+      .then((found) => {
+        if (!cancelled) setCommentReactions((current) => ({ ...current, ...found }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [missingReactionIds]);
 
   const isMac =
     typeof navigator !== "undefined" &&
@@ -330,13 +350,6 @@ export function ReportDetailSheet({
                   </div>
                 </DialogDescription>
                 <div className="flex items-center gap-2">
-                  <ThumbsUpButton
-                    key={current.report.id}
-                    reportId={current.report.id}
-                    initial={reactions?.[current.report.id]}
-                    canReact={!isOwnReport && current.report.author_id !== currentUserId}
-                    size="md"
-                  />
                   {canEditOwnToday && (
                     <Button variant="outline" size="sm" asChild>
                       <Link href="/reports?report=open">Edit report</Link>
@@ -398,6 +411,13 @@ export function ReportDetailSheet({
                           </div>
                           <RichText text={c.body} className="mt-0.5" />
                         </div>
+                        <div className="flex shrink-0 items-start gap-0.5">
+                        <CommentThumbsUp
+                          commentId={c.id}
+                          value={commentReactions[c.id]}
+                          canReact={Boolean(c.profiles?.id) && c.profiles?.id !== currentUserId}
+                          onChange={(next) => setCommentReactions((current) => ({ ...current, [c.id]: next }))}
+                        />
                         {canDeleteComment(c) && (
                           <ConfirmActionDialog
                             trigger={
@@ -427,6 +447,7 @@ export function ReportDetailSheet({
                             }}
                           />
                         )}
+                        </div>
                       </div>
                     );
                   })}
@@ -434,9 +455,17 @@ export function ReportDetailSheet({
               )}
             </div>
 
-            {showComments && (
-              <div className="shrink-0 border-t border-edge bg-fill-subtle px-4 py-3">
-                <div className="flex items-end gap-2 rounded-xl bg-fill-hover p-1.5 pl-3 ring-1 ring-inset ring-edge focus-within:ring-ring/60">
+            {showComments ? (
+              <div className="flex shrink-0 items-end gap-2 border-t border-edge bg-fill-subtle p-3">
+                {/* Reacting and commenting live together at the bottom, like a chat. */}
+                <ThumbsUpButton
+                  key={current.report.id}
+                  reportId={current.report.id}
+                  initial={reactions?.[current.report.id]}
+                  canReact={canReactHere}
+                  size="lg"
+                />
+                <div className="flex min-w-0 flex-1 items-end gap-2 rounded-xl bg-fill-hover p-1.5 pl-3 ring-1 ring-inset ring-edge focus-within:ring-ring/60">
                   <Textarea
                     value={commentBody}
                     onChange={(e) => setCommentBody(e.target.value)}
@@ -464,7 +493,17 @@ export function ReportDetailSheet({
                   </Button>
                 </div>
               </div>
-            )}
+            ) : canReactHere || (reactions?.[current.report.id]?.count ?? 0) > 0 ? (
+              <div className="flex shrink-0 border-t border-edge bg-fill-subtle p-3">
+                <ThumbsUpButton
+                  key={current.report.id}
+                  reportId={current.report.id}
+                  initial={reactions?.[current.report.id]}
+                  canReact={canReactHere}
+                  size="lg"
+                />
+              </div>
+            ) : null}
           </>
         )}
       </DialogContent>

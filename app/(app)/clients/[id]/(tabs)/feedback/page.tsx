@@ -16,7 +16,11 @@ export default async function ClientFeedbackPage({ params }: { params: Promise<{
       description={
         <span className="flex items-center gap-2">
           <HealthBadge status={client.healthStatus} score={client.healthScore} />
-          <span>{entries.length === 0 ? "from the last five entries" : `${entries.length} ${entries.length === 1 ? "entry" : "entries"}`}</span>
+          <span>
+            {entries.length === 0
+              ? "Add one after each check-in. Health comes from the last five."
+              : `${entries.length} ${entries.length === 1 ? "entry" : "entries"} · health from the last ${Math.min(entries.length, 5)}`}
+          </span>
         </span>
       }
       action={

@@ -105,6 +105,8 @@ export interface Invoice {
   status: InvoiceStatus;
   issueDate: string;
   dueDate: string | null;
+  /** "November 2026": the billing period printed on the invoice. */
+  period: string | null;
   subtotal: number;
   discountAmount: number;
   taxRate: number;
@@ -167,6 +169,8 @@ export interface BillingSettings {
   taxId: string;
   email: string;
   phone: string;
+  /** Printed under the contact lines of the invoice, e.g. www.inomadigital.com */
+  website: string;
   terms: string;
   invoicePrefix: string;
   accounts: BankAccount[];

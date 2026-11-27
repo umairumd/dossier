@@ -52,11 +52,14 @@ export function OrgBillingForm({ initial }: { initial: BillingSettings }) {
         <Field label="Phone" htmlFor="billing-phone">
           <Input id="billing-phone" value={form.phone} onChange={(e) => set("phone", e.target.value)} />
         </Field>
+        <Field label="Website" htmlFor="billing-website">
+          <Input id="billing-website" value={form.website} placeholder="www.example.com" onChange={(e) => set("website", e.target.value)} />
+        </Field>
         <Field label="Tax / registration number" htmlFor="billing-tax">
           <Input id="billing-tax" value={form.taxId} onChange={(e) => set("taxId", e.target.value)} />
         </Field>
         <div className="sm:col-span-2">
-          <Field label="Address" htmlFor="billing-address">
+          <Field label="Address" htmlFor="billing-address" hint="The invoice prints it on one line, e.g. Sheridan, Wyoming, USA.">
             <Textarea id="billing-address" rows={2} value={form.address} onChange={(e) => set("address", e.target.value)} />
           </Field>
         </div>

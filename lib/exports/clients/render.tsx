@@ -12,10 +12,14 @@ import { ClientDocumentPdf } from "./document-pdf";
 async function letterhead(orgId: string) {
   const admin = createAdminClient();
   const [{ data: settings }, { data: org }] = await Promise.all([
-    admin.from("organization_settings").select("billing").eq("organization_id", orgId).maybeSingle(),
+    admin.from("organization_settings").select("billing, logo").eq("organization_id", orgId).maybeSingle(),
     admin.from("organizations").select("name").eq("id", orgId).maybeSingle(),
   ]);
-  return { billing: readBilling(settings?.billing), orgName: (org?.name as string | undefined) ?? "" };
+  return {
+    billing: readBilling(settings?.billing),
+    orgName: (org?.name as string | undefined) ?? "",
+    logo: (settings?.logo as string | null | undefined) ?? null,
+  };
 }
 
 function pdfResponse(pdf: Buffer, fileName: string, inline: boolean) {
@@ -31,15 +35,24 @@ function pdfResponse(pdf: Buffer, fileName: string, inline: boolean) {
 }
 
 export async function renderInvoicePdf(invoice: Invoice, orgId: string, inline: boolean) {
-  const { billing, orgName } = await letterhead(orgId);
+  const [{ billing, orgName, logo }, { data: client }] = await Promise.all([
+    letterhead(orgId),
+    createAdminClient().from("clients").select("name, contact_name, location, phone").eq("id", invoice.clientId).eq("organization_id", orgId).maybeSingle(),
+  ]);
   const account = billing.accounts.find((a) => a.id === invoice.bankAccountId) ?? null;
-  const pdf = await renderToBuffer(<InvoiceDocument invoice={invoice} billing={billing} account={account} orgName={orgName} />);
+  const details = {
+    name: (client?.name as string | undefined) ?? invoice.clientName,
+    contactName: (client?.contact_name as string | null | undefined) ?? null,
+    location: (client?.location as string | null | undefined) ?? null,
+    phone: (client?.phone as string | null | undefined) ?? null,
+  };
+  const pdf = await renderToBuffer(<InvoiceDocument invoice={invoice} billing={billing} account={account} orgName={orgName} logo={logo} client={details} />);
   return pdfResponse(pdf, `${invoice.number}.pdf`, inline);
 }
 
 export async function renderDocumentPdf(document: ClientDocument, orgId: string, inline: boolean) {
-  const { billing, orgName } = await letterhead(orgId);
-  const pdf = await renderToBuffer(<ClientDocumentPdf document={document} billing={billing} orgName={orgName} />);
+  const { billing, orgName, logo } = await letterhead(orgId);
+  const pdf = await renderToBuffer(<ClientDocumentPdf document={document} billing={billing} orgName={orgName} logo={logo} />);
   const kind = document.kind === "proposal" ? "Proposal" : "Agreement";
   return pdfResponse(pdf, `${kind} - ${document.title}.pdf`, inline);
 }

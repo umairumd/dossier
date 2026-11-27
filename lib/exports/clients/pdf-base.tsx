@@ -2,7 +2,7 @@
 // fonts, colours and the letterhead. A4, Geist, the same grey scale as the
 // employee record so everything Dossier prints looks like one family.
 import path from "node:path";
-import { Font, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Font, Image, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { BillingSettings } from "@/lib/clients/types";
 
 const FONT_DIR = path.join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans");
@@ -60,10 +60,16 @@ export const base = StyleSheet.create({
 });
 
 /** The organization's name and contact lines, top of page one. */
-export function Letterhead({ billing, orgName }: { billing: BillingSettings; orgName: string }) {
+export function Letterhead({ billing, orgName, logo = null }: { billing: BillingSettings; orgName: string; logo?: string | null }) {
   const lines = [billing.address, [billing.email, billing.phone].filter(Boolean).join(" · "), billing.taxId ? `Reg. ${billing.taxId}` : ""].filter(Boolean);
   return (
     <View>
+      {logo ? (
+        <View style={{ flexDirection: "row", marginBottom: 8 }}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text */}
+          <Image src={logo} style={{ height: 30, maxWidth: 180, objectFit: "contain" }} />
+        </View>
+      ) : null}
       <Text style={{ fontSize: 13, fontWeight: 600, color: C.ink }}>{billing.businessName || orgName}</Text>
       {lines.map((line, i) => (
         <Text key={i} style={base.small}>{line}</Text>

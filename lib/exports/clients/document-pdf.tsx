@@ -23,14 +23,14 @@ const s = StyleSheet.create({
 
 const KIND: Record<ClientDocument["kind"], string> = { proposal: "Proposal", agreement: "Agreement" };
 
-export function ClientDocumentPdf({ document, billing, orgName }: { document: ClientDocument; billing: BillingSettings; orgName: string }) {
+export function ClientDocumentPdf({ document, billing, orgName, logo = null }: { document: ClientDocument; billing: BillingSettings; orgName: string; logo?: string | null }) {
   registerPdfFonts();
   const from = billing.businessName || orgName;
   return (
     <Document title={`${KIND[document.kind]} · ${document.title}`} author={from}>
       <Page size="A4" style={base.page}>
         <View style={s.top}>
-          <Letterhead billing={billing} orgName={orgName} />
+          <Letterhead billing={billing} orgName={orgName} logo={logo} />
           <View>
             <Text style={s.kind}>{KIND[document.kind]}</Text>
             <Text style={[base.small, { textAlign: "right" }]}>{formatDate((document.sentAt ?? document.updatedAt).slice(0, 10))}</Text>

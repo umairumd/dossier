@@ -53,3 +53,10 @@ export function getDeadlineContext(
     workingDays: settings.workingDays,
   };
 }
+
+/** The organization's logo (a data: URI) for its settings page; null when none is set. */
+export const getOrganizationLogo = cache(async (): Promise<string | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("organization_settings").select("logo").maybeSingle();
+  return (data?.logo as string | null | undefined) ?? null;
+});
