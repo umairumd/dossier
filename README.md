@@ -14,14 +14,28 @@ Used every day by a team of 15+ at Inoma Digital.
 
 <table>
   <tr>
-    <td><img src="./docs/assets/screenshots/employees.jpg" alt="People" /></td>
-    <td><img src="./docs/assets/screenshots/team-members.jpg" alt="Team members" /></td>
+    <td width="50%"><img src="./docs/assets/screenshots/home.jpg" alt="Home: the buddy, today's report and the team's progress" /><br /><sub>Home: the buddy, today's report and the team's progress</sub></td>
+    <td width="50%"><img src="./docs/assets/screenshots/people.jpg" alt="People" /><br /><sub>People</sub></td>
   </tr>
   <tr>
-    <td><img src="./docs/assets/screenshots/track-reports.jpg" alt="Reports" /></td>
-    <td><img src="./docs/assets/screenshots/settings.jpg" alt="Settings" /></td>
+    <td width="50%"><img src="./docs/assets/screenshots/reports.jpg" alt="Daily reports" /><br /><sub>Daily reports</sub></td>
+    <td width="50%"><img src="./docs/assets/screenshots/attendance.jpg" alt="Attendance" /><br /><sub>Attendance</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/assets/screenshots/tasks.jpg" alt="Task boards, client work included" /><br /><sub>Task boards, client work included</sub></td>
+    <td width="50%"><img src="./docs/assets/screenshots/client-overview.jpg" alt="A client: timeline, briefing and the month's work" /><br /><sub>A client: timeline, briefing and the month's work</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/assets/screenshots/hiring-board.jpg" alt="Hiring board" /><br /><sub>Hiring board</sub></td>
+    <td width="50%"><img src="./docs/assets/screenshots/careers-site.jpg" alt="Careers site editor with live preview" /><br /><sub>Careers site editor with live preview</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="./docs/assets/screenshots/invoice.jpg" alt="Invoice with PDF preview" /><br /><sub>Invoice with PDF preview</sub></td>
+    <td width="50%"><img src="./docs/assets/screenshots/buddy-wardrobe.jpg" alt="Buddy wardrobe" /><br /><sub>Buddy wardrobe</sub></td>
   </tr>
 </table>
+
+<sub>Screenshots from a demo organization with made-up people and clients.</sub>
 
 ---
 
