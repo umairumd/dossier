@@ -197,7 +197,7 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
                   <ImageField label="Logo on white pages" hint="Usually the coloured logo." value={site.logoOnLightUrl} dark={null} orgId={orgId} onChange={(value) => set("logoOnLightUrl", value)} />
                 </div>
                 <Field label="Main website" hint="Linked from the header.">
-                  <Input value={site.mainSiteUrl ?? ""} placeholder="https://www.inomadigital.com" onChange={(event) => set("mainSiteUrl", event.target.value || null)} />
+                  <Input value={site.mainSiteUrl ?? ""} placeholder="https://www.yourcompany.com" onChange={(event) => set("mainSiteUrl", event.target.value || null)} />
                 </Field>
               </Section>
               <Section title="Colours">
@@ -327,7 +327,7 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
                   )}
                 />
                 <Field label="Contact email" hint="For questions about applying. Leave empty to hide it.">
-                  <Input type="email" value={site.contactEmail ?? ""} placeholder="careers@inomadigital.com" onChange={(event) => set("contactEmail", event.target.value || null)} />
+                  <Input type="email" value={site.contactEmail ?? ""} placeholder="careers@yourcompany.com" onChange={(event) => set("contactEmail", event.target.value || null)} />
                 </Field>
               </Section>
               <Section title="When the link is shared">
@@ -338,7 +338,7 @@ export function SiteSettingsEditor({ initial, careersUrl, roles, orgId }: { init
                   <Textarea rows={2} value={site.seo.description} maxLength={SITE_LIMITS.seoDescription} onChange={(event) => set("seo", { ...site.seo, description: event.target.value })} />
                 </Field>
                 <div className="flex flex-col gap-0.5 rounded-xl border border-edge p-3">
-                  <span className="text-[11px] text-muted-foreground">{careersUrl ? new URL(careersUrl).host : "careers.inomadigital.com"}</span>
+                  <span className="text-[11px] text-muted-foreground">{careersUrl ? new URL(careersUrl).host : "careers.yourcompany.com"}</span>
                   <span className="text-sm font-medium text-info">{site.seo.title}</span>
                   <span className="text-[12.5px] text-muted-foreground">{site.seo.description}</span>
                 </div>
@@ -530,7 +530,7 @@ function ListEditor<T>({ items, max, empty, addLabel, onChange, render }: { item
 export function SitePreview({ site, roles, page, listKind }: { site: SiteSettings; roles: PreviewRole[]; page: "home" | "list" | "role" | "thanks"; listKind: "remote" | "onsite" }) {
   const vars = siteCssVars(site) as React.CSSProperties;
   const t = (key: SiteCopyKey, values: Record<string, string | number> = {}) => copyText(site.copy, key, values);
-  const sample = roles.length ? roles : [{ title: "Video Editor", workType: "remote" as const, positions: ["Full-time"] }];
+  const sample = roles.length ? roles : [{ title: "Example role", workType: "remote" as const, positions: ["Full-time"] }];
   const shown = page === "list" ? sample.filter((role) => role.workType === listKind) : sample;
   const border = "color-mix(in oklab, var(--site-text) 11%, transparent)";
   const onBand = page === "home" || page === "list";

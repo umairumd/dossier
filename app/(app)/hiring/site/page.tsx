@@ -13,8 +13,11 @@ export default async function CareersSitePage() {
   const profile = await getCurrentProfile();
   if (profile?.role !== "owner" && profile?.role !== "admin") notFound();
   const [{ site }, { openings }] = await Promise.all([getSiteSettings(), getHiringOverview()]);
-  const roles = openings
-    .filter((opening) => opening.status === "open" && opening.version !== null)
+  // The roles the site lists (open, with a published form); before any form is
+  // published, the open roles stand in so the preview shows real titles.
+  const open = openings.filter((opening) => opening.status === "open");
+  const published = open.filter((opening) => opening.version !== null);
+  const roles = (published.length ? published : open)
     .map((opening) => ({
       title: opening.title,
       workType: opening.workType,
