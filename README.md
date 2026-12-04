@@ -8,6 +8,14 @@ Dossier brings a team's daily operations into one connected workspace: people an
 
 Used every day by a team of 15+ at Inoma Digital.
 
+### Highlights
+
+- **One task system everywhere.** A client's monthly work board is made of the same tasks as the team boards; move a card on either and both update.
+- **Data isolated per organization in the database.** Row-level security scopes every row to its organization and the viewer's role, so a bug in a page can't leak another team's data.
+- **Careers site with no database keys.** The public site is a separate app that talks to Dossier only through signed requests.
+- **Fast by design.** Pages fetch in parallel and are measured by network round trips, not rows ([docs/PERFORMANCE.md](./docs/PERFORMANCE.md)).
+- **Built for real use.** Two-step sign-in, nightly file backups, a daily email cap, a system log, and checks on every push.
+
 ---
 
 ## Screenshots
@@ -133,13 +141,20 @@ docs/                       # Architecture, features, performance, design and gu
 
 ## Development
 
-```bash
-cp .env.example .env.local   # fill in your values
-npm install
-npm run dev
-```
+1. Create a Supabase project.
+2. Copy `.env.example` to `.env.local` and fill in the Supabase URL, anon key and service-role key. The comments in `.env.example` say which keys each optional feature (email, files, AI, careers site) needs; email, for one, is skipped and logged when its keys are missing.
+3. Run the SQL files in `supabase/migrations/` in filename order in the Supabase SQL Editor.
+4. Install and start:
 
-Migrations in `supabase/migrations/` are applied manually in the Supabase SQL Editor.
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+5. Sign up at `http://localhost:3000` and create your organization.
+6. Optional sample data: `npm run seed-showcase -- --owner you@example.com` adds a demo organization, Northwind Studio, with made-up people, reports, attendance, tasks, hiring and clients, and makes your account its owner. `npm run seed-showcase:remove` deletes it again. See [docs/DEMO_SETUP.md](./docs/DEMO_SETUP.md).
+
+Before pushing, run `npm run check` (types, lint and rule checks). CI runs the same checks.
 
 ---
 

@@ -9,7 +9,7 @@ This guide provides test scenarios, QA checklists, and procedures for internal t
 ### Prerequisites
 
 1. Application deployed and accessible
-2. Demo data seeded (see [Demo Setup](./DEMO_SETUP.md))
+2. Demo data seeded (see [Demo Setup](../DEMO_SETUP.md))
 3. Test credentials available
 
 ### Demo Credentials
@@ -348,6 +348,6 @@ When reporting bugs, please include:
 
 ## Related Documentation
 
-- [Demo Setup](./DEMO_SETUP.md) — Creating test data
+- [Demo Setup](../DEMO_SETUP.md) — Creating test data
 - [Emergency Recovery](./EMERGENCY_RECOVERY.md) — Fixing locked accounts
 - [Test Plan](./TEST_PLAN.md) — Comprehensive testing strategy

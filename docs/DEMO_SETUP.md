@@ -1,225 +1,39 @@
-# Dossier — Demo Environment Setup
+# Dossier: demo data
 
-This guide explains how to set up a complete demo environment for testing Dossier.
+`scripts/seed-showcase.ts` builds a complete demo organization, **Northwind Studio**, with made-up people and clients. It is what the README screenshots were taken from.
 
----
+## Create it
 
-## Quick Start
-
-```bash
-# Run the demo seeder (automatically loads .env.local)
-npm run seed-demo
-```
-
-The script automatically loads environment variables from `.env.local` — no manual exports needed.
-
-By default the seeder targets the org slug `acme`. Override with:
+You need an account in your Dossier (sign up first), and `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
 
 ```bash
-SEED_ORG_SLUG=your-org-slug npm run seed-demo
+npm run seed-showcase -- --owner you@example.com
 ```
 
----
+Your account becomes the owner of Northwind Studio as a second organization; switch to it from the organization menu. Eleven demo accounts are created at `@northwind-demo.test` with random passwords nobody knows, so they can't sign in.
 
-## What Gets Created
+Without `--owner`, the script uses the single owner of the organization in `HIRING_ORGANIZATION_ID`.
 
-### Departments
+## What it fills
 
-| Department | Manager |
-|------------|---------|
-| Engineering | Sarah Chen |
-| Design | Marcus Johnson |
-| Sales | David Park |
-| Customer Support | (unassigned) |
+- 12 people with departments, managers, supervisors, shifts, personal details and buddies with earned wearables
+- A report template and three weeks of daily reports, with reactions and comments; today about half the team has reported
+- Attendance, leave requests and balances
+- Announcements, handbook pages and task boards
+- Hiring: a careers site, two open roles and twelve applicants
+- Clients: three clients with crew, contacts, brand kit, rules, services, plans, work, feedback, notes and a timeline, plus two invoices and a proposal
 
-### Users
+## Options
 
-All confirmed demo users use the password: **`demo123!`**
+| Variable | Default | Use |
+|---|---|---|
+| `SHOWCASE_TZ` | this machine's time zone | The studio's time zone. Pick one where it is working hours now, and set the browser to the same zone, so times look natural. |
+| `SHOWCASE_WEEK` | Mon to Fri, plus today | Working days as numbers, Sunday = 0. |
 
-| Email | Name | Role | Department |
-|-------|------|------|------------|
-| owner@dossier-demo.com | Alex Morgan | Owner | - |
-| hr@dossier-demo.com | Jordan Smith | Admin | - |
-| eng.lead@dossier-demo.com | Sarah Chen | Manager | Engineering |
-| design.lead@dossier-demo.com | Marcus Johnson | Manager | Design |
-| sales.lead@dossier-demo.com | David Park | Manager | Sales |
-| alice@dossier-demo.com | Alice Rivera | Member | Engineering |
-| bob@dossier-demo.com | Bob Patel | Member | Engineering |
-| carol@dossier-demo.com | Carol Williams | Member | Design |
-| dave@dossier-demo.com | Dave Kim | Member | Sales |
-| eva@dossier-demo.com | Eva Martinez | Member | Customer Support |
-| invited@dossier-demo.com | Invited Member | Member | Engineering (Pending invite) |
-
-### Report History
-
-- ~3 weeks of daily reports for all confirmed users
-- Realistic patterns: weekdays only, ~85% completion rate
-- Mix of on-time and late submissions
-- Variety of accomplishments, blockers, and notes
-
----
-
-## Demo Credentials Summary
-
-```
-Password for all confirmed demo accounts: demo123!
-
-Owner:      owner@dossier-demo.com
-Admin:      hr@dossier-demo.com
-Manager:    eng.lead@dossier-demo.com
-            design.lead@dossier-demo.com
-            sales.lead@dossier-demo.com
-Member:     alice@dossier-demo.com
-            bob@dossier-demo.com
-            carol@dossier-demo.com
-            dave@dossier-demo.com
-            eva@dossier-demo.com
-```
-
----
-
-## Script Options
-
-### Seed Everything (Default)
-```bash
-npm run seed-demo
-```
-Creates departments, users, assigns managers, and generates report history.
-
-### Reset and Reseed
-```bash
-npm run seed-demo:reset
-```
-Deletes all demo users and their data, then creates fresh demo data.
-
-### Reports Only
-```bash
-npx tsx scripts/seed-demo.ts --reports
-```
-Only generates reports for existing demo users (skips user creation).
-
----
-
-## Prerequisites
-
-1. **Supabase Project** with migrations applied
-2. **Environment file** (`.env.local`) with required variables
-3. An organization row whose `slug` matches `SEED_ORG_SLUG` (default: `acme`)
-
-### Setting Up Environment Variables
-
-Create a `.env.local` file in your project root:
+## Remove it
 
 ```bash
-# .env.local (automatically loaded, not committed to git)
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-# Optional — defaults to "acme"
-# SEED_ORG_SLUG=acme
+npm run seed-showcase:remove
 ```
 
-Get these values from: **Supabase Dashboard → Project Settings → API**
-
-The scripts automatically load environment variables from these files (in priority order):
-1. `.env.local` (highest priority)
-2. `.env.development.local`
-3. `.env.development`
-4. `.env` (lowest priority)
-
----
-
-## Idempotency
-
-The seeder is safe to run multiple times:
-- Existing departments are skipped
-- Existing users are skipped
-- Existing reports for a date are skipped
-- Only missing data is created
-
----
-
-## Testing Different Scenarios
-
-### As Admin
-1. Sign in as `hr@dossier-demo.com`
-2. View organization overview
-3. Manage employees (invite, edit, archive)
-4. Manage departments
-5. View organization-wide analytics
-
-### As Manager
-1. Sign in as `eng.lead@dossier-demo.com`
-2. View team dashboard and completion rates
-3. Browse team reports by date
-4. View missing reports
-5. View individual employee profiles
-
-### As Employee
-1. Sign in as `alice@dossier-demo.com`
-2. View personal dashboard and streak
-3. Submit today's report
-4. View report history
-
-### Testing Invitations
-1. Sign in as admin
-2. Navigate to Employees or Invitations page
-3. Click "Invite Link" for `invited@dossier-demo.com`
-4. Click "Generate Invite Link" to create a fresh link
-5. Copy the link
-6. Open in incognito/new browser
-7. Complete the signup flow (set password)
-
----
-
-## Cleaning Up
-
-### Remove All Demo Data
-```bash
-npm run seed-demo:reset
-```
-
-### Manual Cleanup via SQL
-```sql
--- Find all demo users (emails live in auth.users)
-SELECT id, email FROM auth.users WHERE email LIKE '%@dossier-demo.com';
-
--- Delete via Supabase Dashboard → Authentication → Users
--- Or use the recovery CLI:
--- npx tsx scripts/recovery-cli.ts list-admins
-```
-
----
-
-## Troubleshooting
-
-### "Missing required environment variables"
-Create a `.env.local` file in your project root with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. See [Prerequisites](#prerequisites) above.
-
-### "Organization slug 'acme' not found"
-Create an organization with slug `acme`, or run with `SEED_ORG_SLUG` set to your existing org slug.
-
-### "Failed to create user: email_exists"
-The user already exists. This is fine — the seeder will continue with other users.
-
-### "Profile update failed"
-The user was created but profile couldn't be updated. The `handle_new_user` trigger may need more time. Re-run the seeder.
-
-### Reports not showing
-Make sure the user is confirmed (not pending). Check that `report_date` matches your timezone expectations.
-
----
-
-## Security Notes
-
-- Demo users use the `@dossier-demo.com` domain to avoid colliding with real addresses
-- Demo password is intentionally simple for testing
-- **Never run this on production** without understanding the implications
-- The service role key has full database access — keep it secret
-
----
-
-## Related Documentation
-
-- [Emergency Recovery](./EMERGENCY_RECOVERY.md) — Recover locked admin accounts
-- [Manual Testing Guide](./internal/MANUAL_TESTING_GUIDE.md) — QA checklist and scenarios
-- [Development Guide](./DEVELOPMENT_GUIDE.md) — Local setup instructions
+Deletes the demo accounts, your Northwind profile and the organization. It refuses to run if a real account belongs only to Northwind Studio.
